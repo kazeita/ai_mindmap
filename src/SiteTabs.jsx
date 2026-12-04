@@ -8,6 +8,7 @@ export const TABS = [
   { id: "amber", path: "/amber-heart", label: "Amber Heart", title: "The Amber Heart" },
   { id: "yoasobi", path: "/yoasobi", label: "YOASOBI", title: "YOASOBI in orbit · latest releases" },
   { id: "fib", path: "/fib-lab", label: "Fib Lab", title: "Fib Lab · two truths and a lie, science edition", badge: "New" },
+  { id: "calendar", path: "/calendar", label: "Calendar", title: "Calendar Maker · Lịch tháng", badge: "New" },
 ];
 
 export const tabForPath = (path) =>

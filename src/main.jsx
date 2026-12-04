@@ -84,6 +84,11 @@ function Site() {
           </Suspense>
         )}
       </div>
+      <div className="site-view" hidden={active !== 'calendar'}>
+        {visited.has('calendar') && (
+          <iframe className="site-story-frame" src="/calendar-maker.html" title="Calendar Maker" />
+        )}
+      </div>
     </>
   )
 }
