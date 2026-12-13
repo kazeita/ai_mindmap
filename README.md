@@ -100,6 +100,10 @@ Decision record, kill criteria and roadmap: [docs/draft-board.md](docs/draft-boa
 
 Progress is stored in the browser only.
 
+## Today (eighth tab)
+
+`/today` opens with a slow sunrise over misty hills, then two lines: *"The beginning of everything…"* and *"Starts today."* After that, a small box asks for one thing to begin today. The answer is kept in the browser for that day only. **↺ watch the sunrise again** replays the opening. If the device asks for reduced motion, the scene starts already finished. The page is in [`src/today/`](src/today/).
+
 ## License
 
 MIT
