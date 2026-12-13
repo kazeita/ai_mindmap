@@ -1,0 +1,136 @@
+/* Today: a sunrise, then two lines. Timeline (seconds from opening):
+   0 dusk-blue sky, sun below the hills · 0–8 sun climbs, sky warms
+   1.8 date · 2.4 first line · 5.0 second line · 7.4 the intention box */
+
+.td{
+  --ink:#3b2d4f;
+  position:relative;overflow:hidden;isolation:isolate;
+  min-height:calc(100svh - 53px);
+  display:flex;flex-direction:column;align-items:center;
+  font-family:'Fraunces Variable',Georgia,'Times New Roman',serif;
+  color:var(--ink);
+}
+
+/* sky: a dawn layer fades away to reveal the morning one underneath */
+.td-sky{position:absolute;inset:0;z-index:-3}
+.td-sky-day{background:linear-gradient(180deg,#b9d0ec 0%,#dcd9ee 30%,#f8dcd2 58%,#ffe6c4 74%,#fff1dc 100%)}
+.td-sky-dawn{
+  background:linear-gradient(180deg,#3a3c6e 0%,#6c5f95 35%,#c48aa0 62%,#efb59a 80%,#f6caa6 100%);
+  animation:td-fade-out 6.5s cubic-bezier(.4,0,.3,1) .4s forwards;
+}
+
+.td-scene{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.td-scene *{transform-box:view-box}
+
+.td-rise{animation:td-rise 8s cubic-bezier(.22,.7,.25,1) forwards;transform:translateY(240px)}
+.td-rays{transform-origin:800px 520px;opacity:0;animation:td-fade-in 4s ease 3s forwards,td-spin 140s linear infinite}
+
+.td-cloud{fill:#fff;opacity:.0;animation:td-cloud-in 5s ease 1.5s forwards}
+.td-cloud-a{animation:td-cloud-in 5s ease 1.5s forwards,td-drift 70s linear infinite alternate}
+.td-cloud-b{animation:td-cloud-in 5s ease 2s forwards,td-drift 90s linear infinite alternate-reverse}
+.td-cloud-c{animation:td-cloud-in 5s ease 2.6s forwards,td-drift 60s linear infinite alternate}
+
+.td-bird{fill:none;stroke:#4a3d5c;stroke-width:2.2;stroke-linecap:round;opacity:0}
+.td-bird path{transform-origin:center;animation:td-flap .9s ease-in-out infinite alternate}
+.td-bird-1{animation:td-fly-1 26s linear 4s infinite}
+.td-bird-2{animation:td-fly-2 30s linear 5.2s infinite}
+.td-bird-2 path{animation-duration:.75s}
+.td-bird-3{animation:td-fly-3 28s linear 6s infinite}
+.td-bird-3 path{animation-duration:1.05s}
+
+/* hills warm up as the light arrives */
+.td-hill-1{fill:#8e7aa6;animation:td-hill-1 7s ease .3s forwards}
+.td-hill-2{fill:#6f5b8a;animation:td-hill-2 7s ease .3s forwards}
+.td-hill-3{fill:#54456f;animation:td-hill-3 7s ease .3s forwards}
+.td-hill-4{fill:#3f3457;animation:td-hill-4 7s ease .3s forwards}
+.td-mist{filter:blur(6px);opacity:0}
+.td-mist-a{animation:td-mist-in 6s ease 1s forwards,td-slide 40s ease-in-out infinite alternate}
+.td-mist-b{animation:td-mist-in 6s ease 1.6s forwards,td-slide 55s ease-in-out infinite alternate-reverse}
+
+.td-motes{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.td-motes span{
+  position:absolute;border-radius:50%;background:#fff8e6;opacity:0;
+  box-shadow:0 0 8px 2px rgba(255,240,200,.7);
+  animation-name:td-mote;animation-timing-function:ease-in-out;animation-iteration-count:infinite;
+}
+
+/* words */
+.td-words{margin-top:clamp(70px,16vh,170px);padding:0 24px;text-align:center}
+.td-date{
+  margin:0 0 22px;font-size:13px;letter-spacing:.28em;text-transform:uppercase;font-weight:500;
+  color:#5a4a6e;opacity:0;animation:td-appear 2s ease 1.8s forwards;
+}
+.td h1{margin:0;font-weight:400}
+.td-line{display:block;opacity:0;filter:blur(8px);text-shadow:0 0 28px rgba(255,248,236,.85)}
+.td-line-1{
+  font-size:clamp(28px,5.2vw,60px);line-height:1.15;letter-spacing:-.01em;font-variation-settings:"opsz" 144,"SOFT" 100;
+  animation:td-reveal 2.4s cubic-bezier(.2,.6,.2,1) 2.4s forwards;
+}
+.td-line-2{
+  margin-top:.5em;font-size:clamp(34px,6.6vw,80px);line-height:1.05;font-style:italic;font-weight:500;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+  background:linear-gradient(90deg,#c0566b,#e08a4f 55%,#d4683f);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:none;
+  animation:td-reveal 2.6s cubic-bezier(.2,.6,.2,1) 5s forwards;
+}
+
+.td-bottom{
+  margin-top:auto;padding:28px 20px calc(30px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;
+  opacity:0;transform:translateY(10px);animation:td-appear 1.6s ease 7.4s forwards;
+}
+.td-intent{
+  width:min(460px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:18px 20px;border-radius:20px;
+  background:rgba(255,250,244,.62);border:1px solid rgba(255,255,255,.7);
+  -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+  box-shadow:0 10px 40px rgba(60,40,80,.18);
+}
+.td-intent-label{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#6a5a7a}
+.td-field{display:flex;gap:8px;width:100%}
+.td-field input{
+  flex:1;min-width:0;padding:11px 14px;border-radius:12px;border:1px solid rgba(90,70,110,.2);
+  background:rgba(255,255,255,.85);font:inherit;font-size:16px;color:var(--ink);outline:none;
+}
+.td-field input:focus{border-color:#d9825a;box-shadow:0 0 0 3px rgba(224,138,79,.2)}
+.td-field button{
+  padding:0 18px;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:600;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#d9705f,#e59a50);box-shadow:0 4px 14px rgba(217,112,95,.35);
+}
+.td-field button:disabled{opacity:.45;cursor:default;box-shadow:none}
+.td-intent-text{margin:0;font-size:22px;font-style:italic;text-align:center;line-height:1.3;overflow-wrap:anywhere}
+.td-link{
+  background:none;border:0;padding:4px 6px;font:inherit;font-size:13px;color:#6a5a7a;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(106,90,122,.35);
+}
+.td-link:hover{color:var(--ink)}
+.td-replay{text-decoration:none;color:rgba(255,246,236,.85);text-shadow:0 1px 6px rgba(50,30,70,.4)}
+.td-replay:hover{color:#fff}
+
+@keyframes td-fade-out{to{opacity:0}}
+@keyframes td-fade-in{to{opacity:.75}}
+@keyframes td-rise{to{transform:translateY(0)}}
+@keyframes td-spin{to{transform:rotate(360deg)}}
+@keyframes td-cloud-in{to{opacity:.75}}
+@keyframes td-drift{from{transform:translateX(-60px)}to{transform:translateX(80px)}}
+@keyframes td-slide{from{transform:translateX(-120px)}to{transform:translateX(120px)}}
+@keyframes td-mist-in{to{opacity:1}}
+@keyframes td-flap{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
+@keyframes td-fly-1{0%{opacity:0;transform:translate(-80px,300px)}6%{opacity:.8}90%{opacity:.8}100%{opacity:0;transform:translate(1700px,190px)}}
+@keyframes td-fly-2{0%{opacity:0;transform:translate(-120px,330px)}6%{opacity:.7}90%{opacity:.7}100%{opacity:0;transform:translate(1700px,240px)}}
+@keyframes td-fly-3{0%{opacity:0;transform:translate(-60px,280px)}6%{opacity:.75}90%{opacity:.75}100%{opacity:0;transform:translate(1700px,210px)}}
+@keyframes td-hill-1{to{fill:#e7b9c2}}
+@keyframes td-hill-2{to{fill:#cf98ad}}
+@keyframes td-hill-3{to{fill:#a77a9c}}
+@keyframes td-hill-4{to{fill:#7a5f86}}
+@keyframes td-mote{0%{opacity:0;transform:translateY(0)}30%{opacity:.9}100%{opacity:0;transform:translateY(-140px)}}
+@keyframes td-appear{to{opacity:1;transform:none}}
+@keyframes td-reveal{
+  0%{opacity:0;filter:blur(8px);transform:translateY(10px);letter-spacing:.04em}
+  100%{opacity:1;filter:blur(0);transform:none;letter-spacing:-.01em}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .td *,.td *::before{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}
+  .td-motes,.td-birds{display:none}
+}
