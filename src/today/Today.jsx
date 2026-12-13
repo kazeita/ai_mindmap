@@ -14,6 +14,9 @@ function loadIntention() {
   }
 }
 
+// With reduced motion the poster frame stands in for the video.
+const REDUCED_MOTION = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
 // Specks of light drifting up through the morning air. Fixed seeds so the
 // scene looks the same on every visit.
 const MOTES = Array.from({ length: 18 }, (_, i) => {
@@ -26,70 +29,6 @@ const MOTES = Array.from({ length: 18 }, (_, i) => {
     duration: `${10 + r(5) * 10}s`,
   };
 });
-
-function Scene() {
-  return (
-    <svg className="td-scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <radialGradient id="td-sun" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fffaf0" />
-          <stop offset="55%" stopColor="#ffe7b8" />
-          <stop offset="100%" stopColor="#ffd59a" />
-        </radialGradient>
-        <radialGradient id="td-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fff2d6" stopOpacity="0.9" />
-          <stop offset="35%" stopColor="#ffd9b0" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#ffc8a8" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="td-ray" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff6e0" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#fff6e0" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="td-mist" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0" />
-          <stop offset="50%" stopColor="#fff" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <filter id="td-blur-ray" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="10" />
-        </filter>
-        <filter id="td-soft" x="-20%" y="-50%" width="140%" height="200%">
-          <feGaussianBlur stdDeviation="14" />
-        </filter>
-      </defs>
-
-      {/* the sun climbs from behind the far hills, its rays turning slowly */}
-      <g className="td-rise">
-        <circle cx="800" cy="520" r="420" fill="url(#td-glow)" />
-        <g className="td-rays" filter="url(#td-blur-ray)">
-          {Array.from({ length: 12 }, (_, i) => (
-            <polygon key={i} points="800,520 770,-240 830,-240" fill="url(#td-ray)" transform={`rotate(${i * 30} 800 520)`} />
-          ))}
-        </g>
-        <circle cx="800" cy="520" r="74" fill="url(#td-sun)" />
-      </g>
-
-      <g className="td-clouds" filter="url(#td-soft)">
-        <ellipse className="td-cloud td-cloud-a" cx="300" cy="230" rx="190" ry="26" />
-        <ellipse className="td-cloud td-cloud-b" cx="1250" cy="170" rx="230" ry="22" />
-        <ellipse className="td-cloud td-cloud-c" cx="1050" cy="330" rx="150" ry="18" />
-      </g>
-
-      <g className="td-birds">
-        <g className="td-bird td-bird-1"><path d="M0 0 q 7 -7 14 0 q 7 -7 14 0" /></g>
-        <g className="td-bird td-bird-2"><path d="M0 0 q 5 -5 10 0 q 5 -5 10 0" /></g>
-        <g className="td-bird td-bird-3"><path d="M0 0 q 6 -6 12 0 q 6 -6 12 0" /></g>
-      </g>
-
-      <path className="td-hill td-hill-1" d="M0 610 C 200 560 360 545 520 575 S 860 540 1040 565 S 1380 545 1600 575 L1600 900 L0 900Z" />
-      <rect className="td-mist td-mist-a" x="-400" y="560" width="2400" height="90" fill="url(#td-mist)" />
-      <path className="td-hill td-hill-2" d="M0 690 C 180 640 380 630 560 668 S 940 690 1120 650 S 1440 630 1600 660 L1600 900 L0 900Z" />
-      <rect className="td-mist td-mist-b" x="-400" y="650" width="2400" height="80" fill="url(#td-mist)" />
-      <path className="td-hill td-hill-3" d="M0 775 C 240 725 480 735 700 765 S 1100 795 1300 755 S 1520 735 1600 745 L1600 900 L0 900Z" />
-      <path className="td-hill td-hill-4" d="M0 860 C 300 820 600 830 900 850 S 1400 838 1600 828 L1600 900 L0 900Z" />
-    </svg>
-  );
-}
 
 function Intention() {
   const [text, setText] = useState(loadIntention);
@@ -148,9 +87,19 @@ function Morning({ onReplay }) {
   );
   return (
     <section className="td">
-      <div className="td-sky td-sky-day" />
-      <div className="td-sky td-sky-dawn" />
-      <Scene />
+      <video
+        className="td-video"
+        src="/today/morning-road.mp4"
+        poster="/today/morning-road.jpg"
+        autoPlay={!REDUCED_MOTION}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+      />
+      <div className="td-scrim" />
+      <div className="td-veil" />
       <div className="td-motes" aria-hidden="true">
         {MOTES.map((m, i) => (
           <span
@@ -171,7 +120,7 @@ function Morning({ onReplay }) {
       <div className="td-bottom">
         <Intention />
         <button type="button" className="td-link td-replay" onClick={onReplay}>
-          ↺ watch the sunrise again
+          ↺ watch the morning again
         </button>
       </div>
     </section>
