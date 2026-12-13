@@ -8,6 +8,7 @@ const DraftBoard = lazy(() => import('./draft-board/DraftBoard.jsx'))
 const EndlessWay = lazy(() => import('./stories/EndlessWay.jsx'))
 const YoasobiSpace = lazy(() => import('./yoasobi/YoasobiSpace.jsx'))
 const FibLab = lazy(() => import('./fib-lab/FibLab.jsx'))
+const Today = lazy(() => import('./today/Today.jsx'))
 
 const path = window.location.pathname
 const isV1 = path === '/v1' || path.startsWith('/v1/')
@@ -87,6 +88,13 @@ function Site() {
       <div className="site-view" hidden={active !== 'calendar'}>
         {visited.has('calendar') && (
           <iframe className="site-story-frame" src="/calendar-maker.html" title="Calendar Maker" />
+        )}
+      </div>
+      <div className="site-view" hidden={active !== 'today'}>
+        {visited.has('today') && (
+          <Suspense fallback={<p className="site-loading">…</p>}>
+            <Today />
+          </Suspense>
         )}
       </div>
     </>
