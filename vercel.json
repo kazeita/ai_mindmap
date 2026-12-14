@@ -1,5 +1,36 @@
 {
   "rewrites": [
-    { "source": "/((?!api/|assets/|.*\\..*).*)", "destination": "/index.html" }
+    {
+      "source": "/draft-board",
+      "destination": "/draft-board/index.html"
+    },
+    {
+      "source": "/endless-way",
+      "destination": "/endless-way/index.html"
+    },
+    {
+      "source": "/amber-heart",
+      "destination": "/amber-heart/index.html"
+    },
+    {
+      "source": "/yoasobi",
+      "destination": "/yoasobi/index.html"
+    },
+    {
+      "source": "/fib-lab",
+      "destination": "/fib-lab/index.html"
+    },
+    {
+      "source": "/calendar",
+      "destination": "/calendar/index.html"
+    },
+    {
+      "source": "/today",
+      "destination": "/today/index.html"
+    },
+    {
+      "source": "/((?!api/|assets/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
   ]
 }

@@ -104,6 +104,16 @@ Progress is stored in the browser only.
 
 `/today` opens on a looping video of a misty morning road, revealed through a soft warm-light fade, then two lines: *"The beginning of everything…"* and *"Starts today."* After that, a small box asks for one thing to begin today. The answer is kept in the browser for that day only. **↺ watch the morning again** replays the opening. If the device asks for reduced motion, the video stays still on its first frame and the words appear at once. The page is in [`src/today/`](src/today/). The video is [`public/today/morning-road.mp4`](public/today/morning-road.mp4): 720×1280, no audio, with its last two seconds crossfaded into the first so the loop has no jump. `morning-road.jpg` is the poster shown while it loads.
 
+## Search engines and AI assistants (GEO)
+
+The site is a single-page app, so without help every route would serve the same empty page to crawlers that don't run JavaScript, which includes most AI assistants. At build time [`scripts/seo.js`](scripts/seo.js) fixes that:
+
+- **A page per app:** each tab gets its own `<path>/index.html` with its own title, description, canonical link, Open Graph and Twitter tags, and schema.org JSON-LD (`WebApplication`, `ShortStory` or `MusicPlaylist`, plus `FAQPage` and breadcrumbs where they apply). `vercel.json` points each tab's path at its page.
+- **Readable text:** inside `#root` each page carries a plain-text summary, key facts, FAQs and links to the other apps. Endless Way's page includes the full story. React replaces this as soon as the app loads; the summary only becomes visible after 2 seconds, for visitors without JavaScript.
+- **Site files:** `llms.txt` (a short guide to the site for AI assistants), `llms-full.txt` (every app in detail), `sitemap.xml` and `robots.txt`, which welcomes the main AI crawlers by name and keeps `/api/` out.
+
+All of this text lives in [`src/seo/pages.js`](src/seo/pages.js), one entry per tab, and the app uses the same entries to update the title, description and canonical link when you switch tabs. When you add a tab, add an entry there and a rewrite in `vercel.json`. Keep the text factual: AI assistants quote it as it is. The site address is `SITE.url` in that file.
+
 ## License
 
 MIT

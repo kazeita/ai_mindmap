@@ -2,7 +2,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef,
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import AppV2 from './AppV2.jsx'
-import SiteTabs, { TABS, tabForPath } from './SiteTabs.jsx'
+import SiteTabs, { tabForPath } from './SiteTabs.jsx'
+import { syncHead } from './seo/pages.js'
 
 const DraftBoard = lazy(() => import('./draft-board/DraftBoard.jsx'))
 const EndlessWay = lazy(() => import('./stories/EndlessWay.jsx'))
@@ -36,7 +37,7 @@ function Site() {
   }, [show])
 
   useLayoutEffect(() => {
-    document.title = TABS.find((t) => t.id === active).title
+    syncHead(active)
     window.scrollTo(0, scrollByTab.current[active] || 0)
   }, [active])
 
