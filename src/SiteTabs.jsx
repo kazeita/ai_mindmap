@@ -1,15 +1,16 @@
 import { useEffect, useRef } from "react";
 import "./site-tabs.css";
+import { pageById } from "./seo/pages.js";
 
 export const TABS = [
-  { id: "map", path: "/", label: "AI Map", title: "Reasoning Map - AI Mindmap" },
-  { id: "draft", path: "/draft-board", label: "Draft Board", title: "Draft Board · fair teams for pickup games", badge: "New" },
-  { id: "endless", path: "/endless-way", label: "Endless Way", title: "Endless Way" },
-  { id: "amber", path: "/amber-heart", label: "Amber Heart", title: "The Amber Heart" },
-  { id: "yoasobi", path: "/yoasobi", label: "YOASOBI", title: "YOASOBI in orbit · latest releases" },
-  { id: "fib", path: "/fib-lab", label: "Fib Lab", title: "Fib Lab · two truths and a lie, science edition", badge: "New" },
-  { id: "calendar", path: "/calendar", label: "Calendar", title: "Calendar Maker · Lịch tháng", badge: "New" },
-  { id: "today", path: "/today", label: "Today", title: "Today · the beginning of everything", badge: "New" },
+  { id: "map", path: "/", label: "AI Map", title: pageById.map.title },
+  { id: "draft", path: "/draft-board", label: "Draft Board", title: pageById.draft.title, badge: "New" },
+  { id: "endless", path: "/endless-way", label: "Endless Way", title: pageById.endless.title },
+  { id: "amber", path: "/amber-heart", label: "Amber Heart", title: pageById.amber.title },
+  { id: "yoasobi", path: "/yoasobi", label: "YOASOBI", title: pageById.yoasobi.title },
+  { id: "fib", path: "/fib-lab", label: "Fib Lab", title: pageById.fib.title, badge: "New" },
+  { id: "calendar", path: "/calendar", label: "Calendar", title: pageById.calendar.title, badge: "New" },
+  { id: "today", path: "/today", label: "Today", title: pageById.today.title, badge: "New" },
 ];
 
 export const tabForPath = (path) =>

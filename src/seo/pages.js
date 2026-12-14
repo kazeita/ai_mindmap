@@ -1,0 +1,200 @@
+// What each app says about itself to search engines and AI assistants.
+// One entry per tab. The build (scripts/seo.js) turns these into a page per
+// route with its own title, description, structured data and a plain-text
+// summary that crawlers can read without running JavaScript; the app keeps
+// the title, description and canonical link in step when you switch tabs.
+//
+// Keep it factual: answers here get quoted by AI assistants as-is.
+
+export const SITE = {
+  name: "Promes",
+  url: "https://promes.vercel.app",
+  description:
+    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
+};
+
+export const PAGES = [
+  {
+    id: "map",
+    path: "/",
+    name: "Promes AI Map",
+    title: "Promes AI Map · explore any problem as a map of questions",
+    description:
+      "Describe a problem and Promes AI Map turns it into a map of yes/no questions. Answer them to narrow down the cause, then get a short step-by-step plan. Free, in your browser.",
+    type: "WebApplication",
+    category: "LifestyleApplication",
+    summary: [
+      "Promes AI Map is a free web app for thinking through a problem. You describe what is going on in your own words, and an AI suggests five short yes/no questions about possible causes.",
+      "Each answer narrows the map: say yes to a question to branch deeper into it, or no to set it aside. Along the way you can ask for a plain-language explanation of any question or type your own answer. When the picture is clear, the app sums up what you found and gives three to six concrete steps you can take today.",
+    ],
+    facts: [
+      "Works for everyday problems as well as technical ones: sleep, work, money, relationships, a slow laptop.",
+      "Replies in the language you write in.",
+      "Uses Google's Gemini model through the site's own server; there is no account or sign-up.",
+      "You can undo a step or start over at any time.",
+    ],
+    faq: [
+      ["What is Promes AI Map?", "A free web app that turns a problem you describe into a branching map of yes/no questions, then gives a summary and a step-by-step plan."],
+      ["How do I use it?", "Type what problem you are trying to solve and press “Map it”. Answer yes or no to the questions; each answer branches deeper or rules something out."],
+      ["Do I need an account?", "No. Open the page and start typing."],
+    ],
+  },
+  {
+    id: "draft",
+    path: "/draft-board",
+    name: "Draft Board",
+    title: "Draft Board · fair teams for pickup games",
+    description:
+      "Split a pickup group into fair teams for futsal, football, basketball, badminton or office game nights. Balances skill, positions and who plays together, and learns from every result. Free, no sign-up.",
+    type: "WebApplication",
+    category: "SportsApplication",
+    summary: [
+      "Draft Board splits a recurring pickup group into fair teams. Paste the roster from your group chat, give each player a rough 1–5 tier, and it builds balanced teams in a click.",
+      "It balances more than skill: keep-apart and keep-together rules, positions (for example one goalkeeper per team), newcomers and rotating teammates week to week. After each game you log the result, and its ratings, which carry an uncertainty in the style of OpenSkill, get more accurate over time.",
+    ],
+    facts: [
+      "Built for futsal and football, basketball, badminton, and office or club game nights.",
+      "Players can rate each other privately by passing one phone around.",
+      "Copy the teams as text for the group chat, or share a read-only link that shows names only.",
+      "A built-in blind fairness test mixes in random splits, so you can check whether Draft Board games really are closer.",
+      "Everything is stored in your browser. There is no account, no server and no AI.",
+    ],
+    faq: [
+      ["How does Draft Board make fair teams?", "It balances player ratings, positions and your keep-apart and keep-together rules, and updates the ratings from the results you log."],
+      ["Do players need to sign up?", "No. Only the organiser uses the app; players just receive the teams as text or a link."],
+      ["Which sports does it work for?", "Any team game with a recurring group, such as futsal, football, basketball, badminton or office game nights."],
+    ],
+  },
+  {
+    id: "endless",
+    path: "/endless-way",
+    name: "Endless Way",
+    title: "Endless Way · a travel story",
+    description:
+      "Endless Way is a short crossover travel story: Elaina, the traveling witch from Wandering Witch, rides with Kino and her talking motorrad Hermes from Kino's Journey. Read it free online.",
+    type: "ShortStory",
+    about: ["Wandering Witch: The Journey of Elaina", "Kino's Journey"],
+    characters: ["Elaina", "Kino", "Hermes"],
+    summary: [
+      "Endless Way is a short travel story told by Elaina, the traveling witch from Wandering Witch: The Journey of Elaina. She meets Kino and the talking motorrad Hermes from Kino's Journey, climbs on the back of the motorcycle, and travels with them.",
+      "It is fan fiction: a quiet, funny road story that becomes a romance, ending with the two travelers choosing the same road toward the horizon.",
+    ],
+    fullText: true,
+  },
+  {
+    id: "amber",
+    path: "/amber-heart",
+    name: "The Amber Heart",
+    title: "The Amber Heart · from the travel journal of Elaina, the Ashen Witch",
+    description:
+      "The Amber Heart is a short fantasy story from the travel journal of Elaina, the Ashen Witch: a stranger rains croissants on her, turns out to be a dragon, and asks for back something she sold two years ago.",
+    type: "ShortStory",
+    about: ["Wandering Witch: The Journey of Elaina"],
+    characters: ["Elaina"],
+    textUrl: "/stories/amber-heart.html",
+    summary: [
+      "The Amber Heart is a short story written as a page from the travel journal of Elaina, the Ashen Witch, the traveling witch from Wandering Witch: The Journey of Elaina. It is fan fiction.",
+      "In a market town, a stranger casts a cake-creating spell that rains croissants on Elaina, turns out to be a dragon, and asks for back something she sold two years ago for a very good price. The story follows the road in order: the bakery, above the clouds, Estelia, the lighthouse, the southern sky, the singing valley and the last chapter.",
+    ],
+  },
+  {
+    id: "yoasobi",
+    path: "/yoasobi",
+    name: "YOASOBI music boxes",
+    title: "YOASOBI music boxes · favourite songs and latest releases",
+    description:
+      "Play YOASOBI songs from a grid of colourful music boxes: a shelf of favourites, then the latest releases, in Spotify's player with previous, next and repeat. Free, in your browser.",
+    type: "MusicPlaylist",
+    summary: [
+      "YOASOBI music boxes is a page for listening to the Japanese duo YOASOBI. Each song is a coloured box; click one and it plays straight away in Spotify's embedded player.",
+      "The page has a shelf of favourites followed by the latest releases, newest first. The player has previous, next and repeat buttons, where repeat cycles between off, the whole shelf and the current song.",
+    ],
+    facts: [
+      "Log in to Spotify in the same browser to hear full tracks instead of previews.",
+      "On phones the player sits above the grid, and a small bar takes over once it scrolls away.",
+    ],
+    tracks: true,
+  },
+  {
+    id: "fib",
+    path: "/fib-lab",
+    name: "Fib Lab",
+    title: "Fib Lab · two truths and a lie, science edition",
+    description:
+      "Fib Lab is a free science trivia game: each level shows three statements, two true and one lie, and you spot the lie. 10,120 levels on life, chemistry, physics, space, the human body and Earth.",
+    type: "WebApplication",
+    category: "GameApplication",
+    summary: [
+      "Fib Lab is a science version of the party game “two truths and a lie”. Each level shows three short statements about science. Two are true and one is a lie, often a popular myth, and you pick the lie. After you answer, a short explanation says what is actually true.",
+      "The game is written for people with no science background, like a quiz night rather than an exam.",
+    ],
+    facts: [
+      "10,120 levels in six subjects: life, chemistry, physics, space, the human body and Earth.",
+      "Levels 1–120 are written by hand.",
+      "Levels 121–10,120 are written by AI when a player reaches them. The game labels them as AI-written and not fact-checked, and players can ask for a different question.",
+      "Progress is saved in your browser; there is no account.",
+    ],
+    faq: [
+      ["How do you play Fib Lab?", "Read the three statements, two true and one false, and tap the one you think is the lie. An explanation follows each answer."],
+      ["How many levels does Fib Lab have?", "10,120: 120 hand-written levels, then 10,000 written by AI as you reach them."],
+      ["Is Fib Lab free?", "Yes. It runs in the browser with no sign-up."],
+    ],
+  },
+  {
+    id: "calendar",
+    path: "/calendar",
+    name: "Calendar Maker · Lịch tháng",
+    title: "Calendar Maker · Lịch tháng có âm lịch",
+    description:
+      "Make a printable monthly calendar with Vietnamese lunar dates (âm lịch). Choose fonts, colours and print margins, then download one month as PNG or all 12 months as a ZIP. Tạo lịch tháng có âm lịch, tải PNG.",
+    type: "WebApplication",
+    category: "UtilitiesApplication",
+    lang: "vi",
+    summary: [
+      "Calendar Maker (Lịch tháng) makes a printable monthly calendar that shows both solar dates and Vietnamese lunar dates (âm lịch). Pick a month and year, then adjust the fonts, sizes, colours, bold text and print margins in the side panel and watch the preview update.",
+      "When it looks right, download this month as a PNG in A4 landscape at 1× to 4× resolution, or all 12 months at once as a ZIP file.",
+      "Tạo lịch tháng in được, có cả ngày dương và ngày âm lịch. Tùy chỉnh phông chữ, cỡ chữ, màu và lề in, rồi tải PNG tháng này hoặc cả 12 tháng (ZIP).",
+    ],
+    textUrl: "/calendar-maker.html",
+  },
+  {
+    id: "today",
+    path: "/today",
+    name: "Today",
+    title: "Today · the beginning of everything starts today",
+    description:
+      "A calm morning page: a misty sunrise road, the words “The beginning of everything… starts today”, and a place to write one small thing to begin today. Free, private, in your browser.",
+    type: "WebApplication",
+    category: "LifestyleApplication",
+    image: "/today/morning-road.jpg",
+    summary: [
+      "Today is a short, calm page for starting the day. It opens on a looping video of a misty country road at sunrise, and two lines appear: “The beginning of everything…” and then “Starts today.”",
+      "Below them, a small box asks for one small thing to begin today. What you write is kept only in your browser and only for that day; the next morning the box is empty again.",
+    ],
+  },
+];
+
+export const pageById = Object.fromEntries(PAGES.map((p) => [p.id, p]));
+
+// Point the description, canonical link and share tags at the open tab.
+// The built pages already carry these tags; in dev they are created here.
+export function syncHead(id) {
+  const page = pageById[id];
+  if (!page) return;
+  const set = (selector, make, attr, value) => {
+    let el = document.head.querySelector(selector);
+    if (!el) {
+      el = document.createElement(make.tag);
+      for (const [k, v] of Object.entries(make.attrs)) el.setAttribute(k, v);
+      document.head.appendChild(el);
+    }
+    el.setAttribute(attr, value);
+  };
+  const href = SITE.url + page.path;
+  document.title = page.title;
+  set('meta[name="description"]', { tag: "meta", attrs: { name: "description" } }, "content", page.description);
+  set('link[rel="canonical"]', { tag: "link", attrs: { rel: "canonical" } }, "href", href);
+  set('meta[property="og:url"]', { tag: "meta", attrs: { property: "og:url" } }, "content", href);
+  set('meta[property="og:title"]', { tag: "meta", attrs: { property: "og:title" } }, "content", page.title);
+  set('meta[property="og:description"]', { tag: "meta", attrs: { property: "og:description" } }, "content", page.description);
+}
