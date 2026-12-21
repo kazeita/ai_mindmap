@@ -112,9 +112,33 @@ Provide a brief diagnostic summary.`;
 
 /* ───────────────────────── visual atoms ───────────────────────── */
 
+// Small, stable irregularities so the map doesn't look stamped from one
+// template: each card gets its own spacing, width and corner roundness.
+// Seeded by the card's text, so nothing shifts between renders or reloads.
+function seeded(seed) {
+  let a = 2166136261;
+  for (const ch of String(seed)) a = Math.imul(a ^ ch.codePointAt(0), 16777619);
+  return (lo, hi) => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return Math.round(lo + (((t ^ (t >>> 14)) >>> 0) / 4294967296) * (hi - lo));
+  };
+}
+
+function cardShape(seed, { radius, py, px, width }) {
+  const r = seeded(seed);
+  const corner = () => `${r(radius - 7, radius + 5)}px`;
+  return {
+    borderRadius: [corner(), corner(), corner(), corner()].join(" "),
+    padding: `${r(py - 4, py + 4)}px ${r(px - 6, px + 6)}px`,
+    ...(width ? { maxWidth: r(width - 50, width + 30) } : {}),
+  };
+}
+
 function RootCard({ problem }) {
   return (
-    <motion.div layout className="root-card">
+    <motion.div layout className="root-card" style={cardShape(problem, { radius: 18, py: 18, px: 26, width: 560 })}>
       <span className="tag">your problem</span>
       <p className="root-text">{problem}</p>
     </motion.div>
@@ -124,7 +148,11 @@ function RootCard({ problem }) {
 function ParentCard({ label, question, tooltip, source }) {
   const isUser = source === "user";
   return (
-    <motion.div layout className={`parent-card ${isUser ? "from-user" : ""}`}>
+    <motion.div
+      layout
+      className={`parent-card ${isUser ? "from-user" : ""}`}
+      style={cardShape(label, { radius: 16, py: 14, px: 22, width: 520 })}
+    >
       <span className="tag">{isUser ? "you added" : "exploring"}</span>
       <h3 className="parent-text">{label}</h3>
       {question && <p className="parent-sub">{question}</p>}
@@ -135,7 +163,11 @@ function ParentCard({ label, question, tooltip, source }) {
 
 function ChosenBadge({ kw }) {
   return (
-    <motion.div layoutId={`kw-${kw.id}`} className="chosen-badge">
+    <motion.div
+      layoutId={`kw-${kw.id}`}
+      className="chosen-badge"
+      style={{ padding: `${seeded(kw.label)(8, 12)}px ${seeded(kw.label + "x")(15, 22)}px` }}
+    >
       <span className="check">✓</span>
       <span className="chosen-label">{kw.label}</span>
     </motion.div>
@@ -148,6 +180,7 @@ function RejectedChip({ kw, onReopen }) {
       layoutId={`kw-${kw.id}`}
       onClick={() => onReopen(kw)}
       className="rejected-chip"
+      style={{ ...cardShape(kw.label, { radius: 12, py: 8, px: 14 }), marginTop: seeded(kw.id)(0, 5) }}
       whileHover={{ opacity: 1, y: -2 }}
       title="click to reconsider"
     >
@@ -179,9 +212,13 @@ function ActiveCard({ kw, onYes, onNo, onDetails, onInsight, busy }) {
     <motion.div
       layoutId={`kw-${kw.id}`}
       className="active-wrap"
+      style={{ maxWidth: seeded(kw.question || kw.label)(410, 470) }}
       transition={{ type: "spring", stiffness: 220, damping: 28 }}
     >
-      <div className={`active-card ${busy ? "busy" : ""}`}>
+      <div
+        className={`active-card ${busy ? "busy" : ""}`}
+        style={cardShape(kw.question || kw.label, { radius: 22, py: 26, px: 26 })}
+      >
         <button
           className="btn-info"
           onClick={() => onDetails(kw)}
@@ -245,8 +282,9 @@ function ActiveCard({ kw, onYes, onNo, onDetails, onInsight, busy }) {
   );
 }
 
-function Connector({ short }) {
-  return <div className={short ? "connector short" : "connector"} />;
+function Connector({ short, seed = "" }) {
+  const height = short ? seeded(seed)(18, 30) : seeded(seed)(26, 48);
+  return <div className={short ? "connector short" : "connector"} style={{ height }} />;
 }
 
 function LoadingBlock({ label = "thinking…" }) {
@@ -259,6 +297,11 @@ function LoadingBlock({ label = "thinking…" }) {
 }
 
 /* ───────────────────────── level ───────────────────────── */
+
+function rowRhythm(seed) {
+  const r = seeded(seed + "row");
+  return { gap: r(16, 32), padding: `${r(2, 14)}px 0 ${r(10, 24)}px` };
+}
 
 function LevelView({
   level,
@@ -288,10 +331,10 @@ function LevelView({
             />}
       </div>
 
-      {(showActiveArea || rejected.length > 0) && <Connector />}
+      {(showActiveArea || rejected.length > 0) && <Connector seed={parentLabel} />}
 
       {(showActiveArea || rejected.length > 0) && (
-        <div className="level-row">
+        <div className="level-row" style={rowRhythm(parentLabel)}>
           {rejected.length > 0 && (
             <div className="rejected-stack">
               <AnimatePresence>
@@ -868,7 +911,7 @@ export default function AppV2() {
 
                   {levels.map((lv, i) => (
                     <div className="level-wrap" key={i}>
-                      {i > 0 && <Connector short />}
+                      {i > 0 && <Connector short seed={lv.parentLabel} />}
                       <LevelView
                         level={lv}
                         isCurrent={i === levels.length - 1}
