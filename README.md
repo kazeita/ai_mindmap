@@ -1,4 +1,4 @@
-# Reasoning Map - AI Mindmap
+# Promes Mindmap
 
 An interactive diagnostic tool that helps you explore problems through an AI-powered reasoning map. Describe a problem, and the app generates diagnostic keywords that branch into deeper investigations.
 Preview here: https://promes.vercel.app/
@@ -7,16 +7,15 @@ Preview here: https://promes.vercel.app/
 ## Features
 
 - **Interactive Problem Mapping**: Describe any problem and explore it like a mind map
-- **AI-Powered Diagnostics**: Uses Claude AI to generate contextual diagnostic keywords
+- **AI-Powered Diagnostics**: Uses Google's Gemini model to generate contextual diagnostic keywords
 - **Branch Exploration**: Dig deeper into specific diagnostic paths
 - **Answer Insights**: Get AI-generated summaries of your investigation path and answers
-- **Model Fallback**: Automatically switches between Claude Sonnet and Haiku models with rate-limit handling
 - **Dark UI**: Modern, minimal design with smooth interactions
 
 ## Prerequisites
 
 - Node.js 16+
-- An Anthropic API key (for Claude access)
+- A Google Gemini API key
 
 ## Setup
 
@@ -31,17 +30,18 @@ cd ai_mindmap
 npm install
 ```
 
-3. Set up your Anthropic API key:
+3. Set up your Gemini API key in a `.env` file (keep it out of git):
 ```bash
-export ANTHROPIC_API_KEY="your-api-key-here"
+GEMINI_API_KEY="your-api-key-here"
 ```
+On Vercel, add `GEMINI_API_KEY` under Project Settings → Environment Variables instead.
 
 4. Start the development server:
 ```bash
 npm run dev
 ```
 
-The app will be available at `http://localhost:3000`
+The app will be available at `http://localhost:3000`. `npm run dev` serves the front end only; the AI calls go through the Vercel function in `api/chat.js`, so to run those locally use `npx vercel dev`.
 
 ## How to Use
 
@@ -56,20 +56,16 @@ The app will be available at `http://localhost:3000`
 
 - **Frontend**: React 18 with Hooks
 - **Build Tool**: Vite
-- **AI API**: Anthropic Claude API
+- **AI API**: Google Gemini API, called from the Vercel function in `api/chat.js`
 - **Styling**: Inline CSS with custom fonts (Syne, DM Mono)
 
 ## Model Configuration
 
-The app uses a priority list of models:
-1. Claude Sonnet 4 (20250514)
-2. Claude Haiku 4.5 (20251001)
-
-It automatically falls back to the next model on rate limits or errors.
+All AI requests go through `api/chat.js`, which calls `gemini-3.1-flash-lite`. The function only accepts requests from the site itself and rate-limits each visitor; over the limit it answers with HTTP 429 and asks them to try again in a few minutes.
 
 ## Draft Board (second tab)
 
-The site now has two tabs: **AI Map** (`/`, the app above) and **Draft Board** (`/draft-board`).
+The site now has two tabs: **Mindmap** (`/`, the app above) and **Draft Board** (`/draft-board`).
 
 Draft Board splits a pickup group (futsal, basketball, badminton, office nights) into fair teams:
 

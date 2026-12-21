@@ -17,14 +17,14 @@ export const PAGES = [
   {
     id: "map",
     path: "/",
-    name: "Promes AI Map",
-    title: "Promes AI Map · explore any problem as a map of questions",
+    name: "Promes Mindmap",
+    title: "Promes Mindmap · explore any problem as a map of questions",
     description:
-      "Describe a problem and Promes AI Map turns it into a map of yes/no questions. Answer them to narrow down the cause, then get a short step-by-step plan. Free, in your browser.",
+      "Describe a problem and Promes Mindmap turns it into a map of yes/no questions. Answer them to narrow down the cause, then get a short step-by-step plan. Free, in your browser.",
     type: "WebApplication",
     category: "LifestyleApplication",
     summary: [
-      "Promes AI Map is a free web app for thinking through a problem. You describe what is going on in your own words, and an AI suggests five short yes/no questions about possible causes.",
+      "Promes Mindmap is a free web app for thinking through a problem. You describe what is going on in your own words, and an AI suggests five short yes/no questions about possible causes.",
       "Each answer narrows the map: say yes to a question to branch deeper into it, or no to set it aside. Along the way you can ask for a plain-language explanation of any question or type your own answer. When the picture is clear, the app sums up what you found and gives three to six concrete steps you can take today.",
     ],
     facts: [
@@ -34,7 +34,7 @@ export const PAGES = [
       "You can undo a step or start over at any time.",
     ],
     faq: [
-      ["What is Promes AI Map?", "A free web app that turns a problem you describe into a branching map of yes/no questions, then gives a summary and a step-by-step plan."],
+      ["What is Promes Mindmap?", "A free web app that turns a problem you describe into a branching map of yes/no questions, then gives a summary and a step-by-step plan."],
       ["How do I use it?", "Type what problem you are trying to solve and press “Map it”. Answer yes or no to the questions; each answer branches deeper or rules something out."],
       ["Do I need an account?", "No. Open the page and start typing."],
     ],

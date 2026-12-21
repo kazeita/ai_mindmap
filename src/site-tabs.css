@@ -19,7 +19,7 @@
   color:#4338ca;background:#e8e9ff;border-radius:999px;padding:2px 6px;
 }
 
-/* the AI Map fills the viewport below the tab bar instead of adding a scrollbar */
+/* the Mindmap fills the viewport below the tab bar instead of adding a scrollbar */
 .site-view > .app{min-height:calc(100vh - 53px)}
 .site-loading{text-align:center;color:#6b7280;font-size:14px;padding:80px 16px}
 
