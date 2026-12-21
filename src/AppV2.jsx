@@ -126,8 +126,8 @@ function seeded(seed) {
   };
 }
 
-// How strongly everything varies. 1 was too subtle to notice.
-const JITTER = 4;
+// How strongly everything varies: 1 was too subtle to notice, 4 too messy.
+const JITTER = 2.5;
 
 // base, minus up to `below` or plus up to `above` (both scaled by JITTER),
 // never less than `min` so text doesn't touch a border.
