@@ -1,7 +1,7 @@
 # Draft Board: decision record and V1 plan
 
 26 Sep 2026. Built from the *Idea Shortlist — Build Brief* (Innovative Ideas project).
-Live as a new tab at `/draft-board`, next to the AI Map (which is unchanged).
+Live as a new tab at `/draft-board`, next to the Mindmap (which is unchanged).
 
 ## 1. Ranking of the four candidates
 
@@ -73,7 +73,7 @@ Tests: `npm test` runs 26 engine tests (balancer optimality against brute force,
 ## Code map
 
 ```
-src/main.jsx                 site tabs: AI Map (/) and Draft Board (/draft-board), both kept alive
+src/main.jsx                 site tabs: Mindmap (/) and Draft Board (/draft-board), both kept alive
 src/SiteTabs.jsx             tab bar
 src/draft-board/
   DraftBoard.jsx             state, persistence, section switcher, shared-link view

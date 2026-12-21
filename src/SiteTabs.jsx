@@ -3,7 +3,7 @@ import "./site-tabs.css";
 import { pageById } from "./seo/pages.js";
 
 export const TABS = [
-  { id: "map", path: "/", label: "AI Map", title: pageById.map.title },
+  { id: "map", path: "/", label: "Mindmap", title: pageById.map.title },
   { id: "draft", path: "/draft-board", label: "Draft Board", title: pageById.draft.title, badge: "New" },
   { id: "endless", path: "/endless-way", label: "Endless Way", title: pageById.endless.title },
   { id: "amber", path: "/amber-heart", label: "Amber Heart", title: pageById.amber.title },

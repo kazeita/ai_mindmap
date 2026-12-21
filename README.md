@@ -1,4 +1,4 @@
-# Reasoning Map - AI Mindmap
+# Promes Mindmap
 
 An interactive diagnostic tool that helps you explore problems through an AI-powered reasoning map. Describe a problem, and the app generates diagnostic keywords that branch into deeper investigations.
 Preview here: https://promes.vercel.app/
@@ -69,7 +69,7 @@ It automatically falls back to the next model on rate limits or errors.
 
 ## Draft Board (second tab)
 
-The site now has two tabs: **AI Map** (`/`, the app above) and **Draft Board** (`/draft-board`).
+The site now has two tabs: **Mindmap** (`/`, the app above) and **Draft Board** (`/draft-board`).
 
 Draft Board splits a pickup group (futsal, basketball, badminton, office nights) into fair teams:
 

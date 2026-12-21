@@ -828,7 +828,7 @@ export default function AppV2() {
     <>
       <div className="app">
         <header className="header">
-          <h1 onClick={handleReset}>Promes AI Map</h1>
+          <h1 onClick={handleReset}>Promes Mindmap</h1>
           <p>describe a problem — explore it as a friendly map</p>
           {submitted && <div className="model-badge">{MODEL_LABEL}</div>}
         </header>
