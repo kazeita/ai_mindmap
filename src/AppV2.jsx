@@ -126,13 +126,22 @@ function seeded(seed) {
   };
 }
 
+// How strongly everything varies. 1 was too subtle to notice.
+const JITTER = 4;
+
+// base, minus up to `below` or plus up to `above` (both scaled by JITTER),
+// never less than `min` so text doesn't touch a border.
+function vary(r, base, below, above, min = 0) {
+  return Math.max(min, r(base - below * JITTER, base + above * JITTER));
+}
+
 function cardShape(seed, { radius, py, px, width }) {
   const r = seeded(seed);
-  const corner = () => `${r(radius - 7, radius + 5)}px`;
+  const corner = () => `${vary(r, radius, 7, 5, 2)}px`;
   return {
     borderRadius: [corner(), corner(), corner(), corner()].join(" "),
-    padding: `${r(py - 4, py + 4)}px ${r(px - 6, px + 6)}px`,
-    ...(width ? { maxWidth: r(width - 50, width + 30) } : {}),
+    padding: `${vary(r, py, 4, 4, 6)}px ${vary(r, px, 6, 6, 8)}px`,
+    ...(width ? { maxWidth: vary(r, width, 50, 30, 260) } : {}),
   };
 }
 
@@ -166,7 +175,7 @@ function ChosenBadge({ kw }) {
     <motion.div
       layoutId={`kw-${kw.id}`}
       className="chosen-badge"
-      style={{ padding: `${seeded(kw.label)(8, 12)}px ${seeded(kw.label + "x")(15, 22)}px` }}
+      style={{ padding: `${vary(seeded(kw.label), 10, 2, 2, 4)}px ${vary(seeded(kw.label + "x"), 18, 3, 4, 8)}px` }}
     >
       <span className="check">✓</span>
       <span className="chosen-label">{kw.label}</span>
@@ -180,7 +189,7 @@ function RejectedChip({ kw, onReopen }) {
       layoutId={`kw-${kw.id}`}
       onClick={() => onReopen(kw)}
       className="rejected-chip"
-      style={{ ...cardShape(kw.label, { radius: 12, py: 8, px: 14 }), marginTop: seeded(kw.id)(0, 5) }}
+      style={{ ...cardShape(kw.label, { radius: 12, py: 8, px: 14 }), marginTop: vary(seeded(kw.id), 0, 0, 5) }}
       whileHover={{ opacity: 1, y: -2 }}
       title="click to reconsider"
     >
@@ -212,7 +221,7 @@ function ActiveCard({ kw, onYes, onNo, onDetails, onInsight, busy }) {
     <motion.div
       layoutId={`kw-${kw.id}`}
       className="active-wrap"
-      style={{ maxWidth: seeded(kw.question || kw.label)(410, 470) }}
+      style={{ maxWidth: vary(seeded(kw.question || kw.label), 440, 30, 30, 300) }}
       transition={{ type: "spring", stiffness: 220, damping: 28 }}
     >
       <div
@@ -283,7 +292,7 @@ function ActiveCard({ kw, onYes, onNo, onDetails, onInsight, busy }) {
 }
 
 function Connector({ short, seed = "" }) {
-  const height = short ? seeded(seed)(18, 30) : seeded(seed)(26, 48);
+  const height = short ? vary(seeded(seed), 24, 6, 6, 6) : vary(seeded(seed), 37, 11, 11, 8);
   return <div className={short ? "connector short" : "connector"} style={{ height }} />;
 }
 
@@ -300,7 +309,7 @@ function LoadingBlock({ label = "thinking…" }) {
 
 function rowRhythm(seed) {
   const r = seeded(seed + "row");
-  return { gap: r(16, 32), padding: `${r(2, 14)}px 0 ${r(10, 24)}px` };
+  return { gap: vary(r, 24, 8, 8, 4), padding: `${vary(r, 8, 6, 6)}px 0 ${vary(r, 17, 7, 7)}px` };
 }
 
 function LevelView({
