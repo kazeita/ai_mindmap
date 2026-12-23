@@ -82,7 +82,6 @@ Decision record, kill criteria and roadmap: [docs/draft-board.md](docs/draft-boa
 
 - **Endless Way** (`/endless-way`): the text lives in [`src/stories/endless-way.txt`](src/stories/endless-way.txt), plain text you can edit directly. The first line is the title, paragraphs are separated by a blank line, and a paragraph that is only `〇`, `⁂` or `* * *` becomes a scene break.
 - **The Amber Heart** (`/amber-heart`): a standalone page at [`public/stories/amber-heart.html`](public/stories/amber-heart.html), shown inside the site.
-- **Two Thousand Metres** (`/warships.html`): a naval gunnery game at [`public/warships.html`](public/warships.html). Duel a ship 2–4 km away, using the radar and spotting plot to correct each salvo. Loads three.js from cdnjs.
 
 ## YOASOBI (fifth tab)
 
@@ -100,6 +99,16 @@ Progress is stored in the browser only.
 ## Today (eighth tab)
 
 `/today` opens on a looping video of a misty morning road, revealed through a soft warm-light fade, then two lines: *"The beginning of everything…"* and *"Starts today."* After that, a small box asks for one thing to begin today. The answer is kept in the browser for that day only. **↺ watch the morning again** replays the opening. If the device asks for reduced motion, the video stays still on its first frame and the words appear at once. The page is in [`src/today/`](src/today/). The video is [`public/today/morning-road.mp4`](public/today/morning-road.mp4): 720×1280, no audio, with its last two seconds crossfaded into the first so the loop has no jump. `morning-road.jpg` is the poster shown while it loads.
+
+## Warships (ninth tab)
+
+`/two-thousand-metres` is **Two Thousand Metres**, a naval gunnery game fought at 2 to 6 km. Shells take 7 to 21 seconds to land, wind and powder throw them off by a steady amount, and the radar plot shows where they fell so you can correct the next salvo.
+
+- It is one standalone page, [`public/warships.html`](public/warships.html), shown inside the site; `/warships.html` also works on its own. It loads three.js from cdnjs and needs WebGL.
+- **Phones** get a scope to aim with and a Salvo button. The crew steers, launches torpedoes and makes smoke; everything else is under Menu. **Bigger screens** get a full console with a radar map, or the same simple view if you prefer it.
+- **Patrol** strings contacts together: damage carries over, and each win offers three refits. **Single battle** lets you pick the enemy, range and weather.
+- Ships, enemies, weather, refits and the patrol route are tables at the top of the script (`OWN`, `FOE`, `CONTACTS`, `SKIES`, `REFITS`, `ROUTE`).
+- The game pauses and goes quiet when you switch to another tab. Settings, records and the current patrol are kept in the browser.
 
 ## Search engines and AI assistants (GEO)
 

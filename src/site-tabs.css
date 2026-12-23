@@ -4,13 +4,16 @@
   -webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);
   border-bottom:1px solid #eceeff;
 }
-.site-tabs-inner{max-width:1340px;margin:0 auto;padding:8px 16px;display:flex;justify-content:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+.site-tabs-inner{max-width:1340px;margin:0 auto;padding:8px 16px;display:flex;gap:4px;overflow-x:auto;scroll-padding:0 16px;scrollbar-width:none}
 .site-tabs-inner::-webkit-scrollbar{display:none}
 .site-tab{
   display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;
   font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px;font-weight:600;
   color:#5b6070;text-decoration:none;white-space:nowrap;flex:none;transition:background .15s,color .15s;
 }
+/* centred while the tabs fit; once they don't, the bar scrolls and the first tab stays reachable */
+.site-tab:first-child{margin-left:auto}
+.site-tab:last-child{margin-right:auto}
 .site-tab:hover{color:#4f46e5;background:#f1f2ff}
 .site-tab.is-active{color:#fff;background:linear-gradient(135deg,#6366f1,#8b5cf6);box-shadow:0 4px 14px rgba(99,102,241,.28)}
 .site-tab:focus-visible{outline:2px solid #6366f1;outline-offset:2px}
@@ -25,7 +28,10 @@
 
 /* stories */
 .site-story-frame{display:block;width:100%;height:calc(100vh - 53px);border:0}
+/* The game is pinned to the visible part of the screen. On phones 100vh runs under the browser's own bars,
+   which would hide its buttons. */
+.site-view.is-game{position:fixed;inset:49px 0 0}
+.site-view.is-game .site-story-frame{height:100%}
 @media (max-width:520px){
-  .site-tabs-inner{justify-content:flex-start}
   .site-tab{padding:8px 12px}
 }
