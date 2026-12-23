@@ -82,6 +82,7 @@ Decision record, kill criteria and roadmap: [docs/draft-board.md](docs/draft-boa
 
 - **Endless Way** (`/endless-way`): the text lives in [`src/stories/endless-way.txt`](src/stories/endless-way.txt), plain text you can edit directly. The first line is the title, paragraphs are separated by a blank line, and a paragraph that is only `〇`, `⁂` or `* * *` becomes a scene break.
 - **The Amber Heart** (`/amber-heart`): a standalone page at [`public/stories/amber-heart.html`](public/stories/amber-heart.html), shown inside the site.
+- **Two Thousand Metres** (`/warships.html`): a naval gunnery game at [`public/warships.html`](public/warships.html). Duel a ship 2–4 km away, using the radar and spotting plot to correct each salvo. Loads three.js from cdnjs.
 
 ## YOASOBI (fifth tab)
 
