@@ -735,9 +735,9 @@ function aimFan(c){   // open the fan just wide enough for this camera
   const n=Math.max(3,c.position.y/-low*.66-4);U.fan.value.set(yaw,Math.min(Math.PI,half*1.05+.01+(half>.2?.05:0)),n,Math.log(42000/n));
 }
 /* ---- ships ----
-   Each ship is drawn from smooth skins into one mesh, plus a mesh for each turret, its barrels, the director and the radar.
-   Thin things (stays, pen lines) are lines that never get narrower than a pixel; they fade instead.
-   Kinds of surface: 0 paint, 1 deck, 2 soot, 3 glass, 4 flag, 5 bare metal, 6 cloth, 7 light strip, 8 hull side, 9 the pale band above it. +10: part that moves. */
+   Each ship is built up from rounded shapes into one mesh, plus a mesh for each turret, its barrels, the director and the radar.
+   Thin things (rails, stays, pen lines) are lines that never get narrower than a pixel; they fade instead.
+   Kinds of surface: 0 paint, 1 deck, 2 soot, 3 glass, 4 flag, 5 bare metal, 6 cloth, 8 hull side, 9 wall with portholes. +10: part that moves. */
 const INK=0x0a0f14;
 const curve=(X,Y)=>{   // a smooth line through points that never swings past them
   const n=X.length,d=[],s=[],m=[];for(let i=0;i<n-1;i++){d[i]=X[i+1]-X[i];s[i]=(Y[i+1]-Y[i])/d[i]}
@@ -747,151 +747,177 @@ function yard(move=0){
   const P=[],N=[],C=[],K=[],Q=[],m=new T3.Matrix4(),nm=new T3.Matrix3(),v=V3(),n=V3();let col=[1,1,1],kind=0;
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],far=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])>1e-3;
   const vert=(p,q,k)=>{v.set(...p).applyMatrix4(m);n.set(...q).applyMatrix3(nm).normalize();P.push(v.x,v.y,v.z);N.push(n.x,n.y,n.z);C.push(...col);K.push((k===undefined?kind:k)+move)};
-  const y={
+  const y={rim:null,   // rim: the top edge of the last body, for rails
     ink(c,k=0){col=typeof c==='number'?lin(c):c;kind=k;return y},
     at(x=0,h=0,z=0,ry=0,rx=0,rz=0,s=1){m.compose(V3(x,h,z),new T3.Quaternion().setFromEuler(new T3.Euler(rx,ry,rz,'YXZ')),V3(s,s,s));nm.getNormalMatrix(m);return y},
     // four corners; "inside" is any point behind the face, so the order never matters. ns: normals for a rounded surface
     quad(a,b,c,d,inside,ns,ks){let q=X(sub(c,a),sub(d,b));const o=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4,(a[2]+b[2]+c[2]+d[2])/4];if(dot(q,q)<1e-9)return y;
       if(inside&&dot(q,sub(o,inside))<0){[b,d]=[d,b];if(ns)ns=[ns[0],ns[3],ns[2],ns[1]];if(ks)ks=[ks[0],ks[3],ks[2],ks[1]];q=q.map(e=>-e)}
       const p=[a,b,c,d];for(const i of [0,1,2,0,2,3])vert(p[i],ns?ns[i]:q,ks&&ks[i]);return y},
-    // a surface through rows of points, shaded smooth. ink(row, place): its paint, and a mark for the lower edge. lap: each row closes on itself
-    sheet(P,ink,lap){const R=P.length,K=P[0].length,c=col,t=kind;
+    // a surface through rows of points, shaded smooth. ink(row, place): its paint. lap: each row closes on itself. kd(row): a kind that changes on the way up
+    sheet(P,ink,lap,kd){const R=P.length,K=P[0].length,c=col,t=kind;
       const run=(n,i,g,o)=>{for(let e=1;e<n;e++){const a=g(o?(i-e+n)%n:Math.max(0,i-e)),b=g(o?(i+e)%n:Math.min(n-1,i+e));if(far(a,b))return sub(b,a)}return[0,0,0]};
       const N=P.map((q,r)=>q.map((_,i)=>{const n=X(run(R,r,j=>P[j][i]),run(K,i,j=>q[j],lap));return dot(n,n)<1e-9?[0,1,0]:n}));
       for(let r=0;r<R-1;r++)for(let i=0;i<(lap?K:K-1);i++){const k=ink&&ink(r,i);if(k===0)continue;if(k)y.ink(...k);else{col=c;kind=t}
-        const j=(i+1)%K,low=k&&k[2],q=[[r,i],[r+1,i],[r+1,j],[r,j]];for(const f of [[0,1,2],[0,2,3]]){const[a,b,d]=f.map(e=>P[q[e][0]][q[e][1]]);if(far(a,b)&&far(b,d)&&far(a,d))for(const e of f)vert(P[q[e][0]][q[e][1]],N[q[e][0]][q[e][1]],low&&q[e][0]===r?kind+low:undefined)}}
+        const j=(i+1)%K,q=[[r,i],[r+1,i],[r+1,j],[r,j]];for(const f of [[0,1,2],[0,2,3]]){const[a,b,d]=f.map(e=>P[q[e][0]][q[e][1]]);if(far(a,b)&&far(b,d)&&far(a,d))for(const e of f)vert(P[q[e][0]][q[e][1]],N[q[e][0]][q[e][1]],!k&&kd?kd(q[e][0]):undefined)}}
       col=c;kind=t;return y},
-    /* A body from level outlines, each [height, half width, front, back]: round in front, drawn out to a finer tail, curving smoothly from level to level.
-       band: stripes and windows, [low, high, colour, kind, where it ends, metres it takes to run out]. tilt: how much the top leans */
-    skin(L,o={}){const H=L.map(l=>l[0]),[w,f,b]=[1,2,3].map(j=>curve(H,L.map(l=>l[j]))),y0=H[0],y1=H[H.length-1],n=o.n||3,A=o.a||7,B=o.b||7,p=2/(o.p||2),q=2/(o.q||2),U=[],Y=[],band=o.band||[];
-      for(let j=0;j<=A;j++)U.push([0,j/A]);if(!o.disc)U.push([1,.33],[1,.67]);for(let j=o.disc?1:0;j<=B;j++)U.push([2,j/B]);
-      const at=([k,s],Y)=>{const W=w(Y),F=f(Y),G=b(Y),n=o.disc?W:Math.min((o.nose||1.6)*W,(F-G)*.5),l=o.disc?W:Math.min((o.tail||2.4)*W,F-G-n),g=(k?s:1-s)*Math.PI/2,C=Math.max(0,Math.cos(g)),S=Math.sin(g);return k===1?[W,mix(F-n,G+l,s)]:k?[W*C**q,G+l-l*S**q]:[W*C**p,F-n+n*S**p]};
+    /* A body from level outlines, each [height, half width, front, back]: round in front, softer or squarer behind, curving smoothly from level to level.
+       band: stripes and windows, [low, high, colour, kind, how far back they reach]. tilt: how much the top leans. wall: with portholes. inner: seen from inside */
+    skin(L,o={}){const H=L.map(l=>l[0]),[w,f,b]=[1,2,3].map(j=>curve(H,L.map(l=>l[j]))),y0=H[0],y1=H[H.length-1],n=o.n||3,A=o.a||6,B=o.b||5,p=2/(o.p||2),q=2/(o.q||2),U=[],Y=[],band=o.band||[];
+      for(let j=0;j<=A;j++)U.push([0,j/A]);if(!o.disc)U.push([1,.5]);for(let j=o.disc?1:0;j<=B;j++)U.push([2,j/B]);
+      const at=([k,s],Y)=>{const W=w(Y),F=f(Y),G=b(Y),n=o.disc?W:Math.min((o.nose||1.2)*W,(F-G)*.5),l=o.disc?W:Math.min((o.tail||1)*W,F-G-n),g=(k?s:1-s)*Math.PI/2,C=Math.max(0,Math.cos(g)),S=Math.sin(g);return k===1?[W,mix(F-n,G+l,s)]:k?[W*C**q,G+l-l*S**q]:[W*C**p,F-n+n*S**p]};
       for(let i=1;i<H.length;i++)for(let j=i>1?1:0;j<=n;j++){const e=mix(H[i-1],H[i],j/n);if(!band.some(k=>e>k[0]-.03&&e<k[1]+.03))Y.push([e])}for(const e of band)Y.push([e[0],e],[e[1],e,1]);Y.sort((a,b)=>a[0]-b[0]);
-      const P=Y.map(([h,e,top])=>{const r=U.map(u=>{let v=h;if(top&&e[4]!==undefined)v=e[0]+(e[1]-e[0])*clamp((at(u,e[0])[1]-e[4])/e[5],0,1);const[x,a]=at(u,v);return[x,v+(o.tilt||0)*(v-y0)/(y1-y0)*(a-(f(v)+b(v))/2),-a]});return[...r,...r.slice(1,-1).reverse().map(p=>[-p[0],p[1],p[2]])]});
-      y.sheet(P,r=>{const e=Y[r][1];return e&&!Y[r][2]&&Y[r+1][1]===e?[e[2],e[3]]:null},true);
-      const J=U.length-1,lid=(T,ink,d)=>{const c=col,t=kind;if(Array.isArray(ink))y.ink(...ink);for(let i=0;i<J;i++)y.quad(T[i],T[i+1],T[(2*J-i-1)%(2*J)],T[(2*J-i)%(2*J)],[0,T[i][1]-d*9,T[i][2]]);col=c;kind=t},T=P[P.length-1];
-      if(o.cap!==0)lid(T,o.cap,1);if(o.floor)lid(P[0],o.floor,-1);if(o.line)T.forEach((p,i)=>y.wire(p,T[(i+1)%T.length],o.line,INK));return y},
+      const P=Y.map(([h])=>{const r=U.map(u=>{const[x,a]=at(u,h);return[x,h+(o.tilt||0)*(h-y0)/(y1-y0)*(a-(f(h)+b(h))/2),-a]});return[...r,...r.slice(1,-1).reverse().map(p=>[-p[0],p[1],p[2]])]}),J=U.length-1,T=P[P.length-1];
+      const ink=r=>{const e=Y[r][1];return e&&!Y[r][2]&&Y[r+1][1]===e?e:null},side=(r,i)=>{const e=ink(r);return e&&(e[4]===undefined||-P[r][i][2]>e[4]-.01&&-P[r][(i+1)%(2*J)][2]>e[4]-.01)?[e[2],e[3]]:null};
+      if(o.inner)y.sheet([...P].reverse(),null,true);else y.sheet(P,side,true,o.wall&&(r=>9+.9*(Y[r][0]-y0)/(y1-y0)));
+      const lid=(T,ink,d)=>{const c=col,t=kind;if(Array.isArray(ink))y.ink(...ink);for(let i=0;i<J;i++)y.quad(T[i],T[i+1],T[(2*J-i-1)%(2*J)],T[(2*J-i)%(2*J)],[0,T[i][1]-d*9,T[i][2]]);col=c;kind=t};
+      if(o.cap!==0)lid(T,o.cap,1);if(o.floor)lid(P[0],o.floor,-1);if(o.line)T.forEach((p,i)=>y.wire(p,T[(i+1)%T.length],o.line,INK));y.rim=T;return y},
     ring:(R,o={})=>y.skin(R.map(([h,r])=>[h,r,r,-r]),{disc:1,a:5,b:5,...o}),   // the same for round things: [height, radius]
-    // a thin swept blade from side to side, thick in the middle and drawn out to its tips
-    wing(a,h,span,c0,c1,sweep,th,up=0){const R=[],k=10;for(let j=-6;j<=6;j++){const u=Math.abs(j/6),e=u===1?.25:1,c=mix(c0,c1,u)*e,d=th*mix(1,.4,u)*e,q=[];for(let i=0;i<k;i++){const g=-i/k*TAU;q.push([j/6*span,h+up*u*u+Math.sin(g)*d/2,-(a-sweep*u**1.3+Math.cos(g)*c/2)])}R.push(q)}return y.sheet(R,null,true)},
-    tube(a,b,r0,r1=r0,k=6){const d=sub(b,a),l=Math.hypot(...d),t=d.map(e=>e/l),u=X(t,Math.abs(t[1])>.9?[1,0,0]:[0,1,0]),ul=Math.hypot(...u),p=u.map(e=>e/ul),q=X(t,p),c=a.map((e,i)=>e+d[i]/2),A=[],B=[],ns=[];
+    tube(a,b,r0,r1=r0,k=6){const d=sub(b,a),l=Math.hypot(...d),t=d.map(e=>e/l),u=X(t,Math.abs(t[1])>.9?[1,0,0]:[0,1,0]),ul=Math.hypot(...u),p=u.map(e=>e/ul),q=X(t,p),c=a.map((e,i)=>e+d[i]/2),t0=Math.max(r0,r1),ks=t0<.7?Array(4).fill(kind+(t0<.2?.4:.3)):null,A=[],B=[],ns=[];   // thin ones are marked, .3 above their kind: the pen line round round things would break up into beads on them. .4: too thin to throw a shadow
       for(let i=0;i<k;i++){const g=i/k*TAU,w=p.map((e,j)=>e*Math.cos(g)+q[j]*Math.sin(g));ns.push(w);A.push(a.map((e,j)=>e+w[j]*r0));B.push(b.map((e,j)=>e+w[j]*r1))}
-      for(let i=0;i<k;i++){const j=(i+1)%k;y.quad(A[i],A[j],B[j],B[i],c,[ns[i],ns[j],ns[j],ns[i]])}
+      for(let i=0;i<k;i++){const j=(i+1)%k;y.quad(A[i],A[j],B[j],B[i],c,[ns[i],ns[j],ns[j],ns[i]],ks)}
       if(r1>.12)for(let i=1;i<k-1;i+=2)y.quad(B[0],B[i],B[i+1],B[Math.min(i+2,k-1)],c);return y},
     wire(a,b,r=.05,c=0x20282b){const p=[a,b].map(e=>V3(...e).applyMatrix4(m));Q.push([p[0],p[1],r,typeof c==='number'?lin(c):c]);return y},
+    rail(pts,close,h=1.05,step=2.3){const l=close?[...pts,pts[0]]:pts;let run=0;   // two wires and a post every few metres, all the way round
+      for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],d=Math.hypot(b[0]-a[0],b[2]-a[2]);if(d<.02)continue;for(const f of [.52,1])y.wire([a[0],a[1]+h*f,a[2]],[b[0],b[1]+h*f,b[2]],.026,0x7f8b92);
+        for(let e=step-run;e<=d;e+=step){const p=a.map((v,j)=>mix(v,b[j],e/d));y.wire(p,[p[0],p[1]+h,p[2]],.032,0x7f8b92)}run=(run+d)%step}return y},
     mesh(mat){const g=new T3.BufferGeometry(),A=(s,a,k)=>g.setAttribute(s,new T3.BufferAttribute(new Float32Array(a),k));A('position',P,3);A('normal',N,3);A('color',C,3);A('k',K,1);return new T3.Mesh(g,mat)},
     lines(mat){const n=Q.length,g=new T3.BufferGeometry(),p=new Float32Array(n*12),o=new Float32Array(n*12),c=new Float32Array(n*12),s=new Float32Array(n*8),ix=[];
       Q.forEach(([a,b,r,l],i)=>{for(let j=0;j<4;j++){const e=i*4+j,q=j<2?a:b,f=j<2?b:a;p.set([q.x,q.y,q.z],e*3);o.set([f.x,f.y,f.z],e*3);c.set(l,e*3);s.set([(j%2?1:-1)*(j<2?1:-1),r],e*2)}ix.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3)});
       const A=(t,a,k)=>g.setAttribute(t,new T3.BufferAttribute(a,k));A('position',p,3);A('o',o,3);A('color',c,3);A('s',s,2);g.setIndex(ix);const q=new T3.Mesh(g,mat);q.frustumCulled=false;q.renderOrder=3;return q}};
   return y.at();
 }
-const LOOKS={   // upper works, lower hull, deck, its margin and the roofs, funnel band and light strips, what the windows glow, rust
-  own:{wall:0xcbc9c4,hull:0x13284c,deck:0xa1866a,trim:0xbdbcb8,steel:0x9fa1a2,acc:0x35b4ff,glow:[1.5,1.05,.55],rust:0},
-  foe:{wall:0x4c4b50,hull:0x121216,deck:0x423d3b,trim:0x434246,steel:0x323135,acc:0xe8202e,glow:[2.2,.30,.16],rust:0},
-  hulk:{wall:0x8a7566,hull:0x574338,deck:0x6e6154,trim:0x7b6a5c,steel:0x5c524b,acc:0x8a5a44,glow:[0,0,0],rust:1}};
+const LOOKS={   // upper works, hull, wooden deck, steel decks and roofs, the line round the hull and the funnel band, rust
+  own:{wall:0xb2bdc5,hull:0x687885,deck:0xb2926b,steel:0x687680,acc:0x2f86c9,rust:0},
+  foe:{wall:0x80878c,hull:0x5c646a,deck:0x7d6c57,steel:0x454d53,acc:0xb8242c,rust:0},
+  hulk:{wall:0x8a7566,hull:0x6f584b,deck:0x6e6154,steel:0x5c524b,acc:0x7d6354,rust:1}};
 // where the smoke leaves, the masthead lamp and the lamps on the bridge wings, in metres forward of amidships and above the water
-const FIT={dd:{fun:[[-2.9,16.4]],top:[27,7.6],side:[4.8,11.1,16.4]},ca:{fun:[[-5.4,22.6],[-22.1,20.6]],top:[34.6,6.3],side:[7.3,15.6,16.6]},bb:{fun:[[-8.4,32.4],[-13.4,32]],top:[46.6,6],side:[9.5,27.2,16.2]},hulk:{fun:[]}};
+const FIT={dd:{fun:[[4.1,14.6],[-11.1,13.7]],top:[28.3,12.5],side:[4.8,10.2,26]},ca:{fun:[[-.4,22.6],[-16.4,21.1]],top:[37,9.4],side:[7.1,19.4,26.4]},bb:{fun:[[-1.8,30.7],[-5.8,30.2]],top:[48.4,9.8],side:[9.8,29.2,27]},hulk:{fun:[]}};
 
-const TAR=0x15191b,PANE=0x0c1418,METAL=0x39434a;
-const sheer=(s,t)=>s.H*(.90+.52*Math.max(0,t)**2.3+.12*Math.max(0,-t-.45)**1.5);   // deck height at t: -1 stern, 1 bow
-const knee=t=>.55+.45*smooth((t-.22)/.73)+.10*smooth((-.55-t)/.45);   // the shoulder of the hull, as a part of its height: a crease that sweeps up to the bow
+const TAR=0x15191b,PANE=0x0c1418,METAL=0x46515a;
+const sheer=(s,t)=>s.H*((s.L<150?.83:.91)+.46*Math.max(0,t)**2.1+.10*Math.max(0,-t-.4)**1.4);   // deck height at t: -1 stern, 1 bow
 function hullAt(s,t,v,k){   // a point on the hull. v: 0 waterline, 1 deck edge, below 0 underwater
-  const f=Math.max(v,0),bow=clamp((t+.08)/1.08,0,1),st=clamp((-.52-t)/.48,0,1),c=knee(t),lo=Math.min(f/c,1),up=c<1?Math.max(0,f-c)/(1-c):0;
-  const w0=Math.max(0,1-bow**1.7)**1.15*Math.max(0,1-st**1.8),w1=Math.max(0,1-bow**2.1)**.74*Math.max(0,1-st**2.6)**.5;
-  return[k*s.B/2*(mix(w0*.93,w1,lo**mix(.75,1.6,bow))*(v<0?.92:1)-.06*up*Math.min(1,w1*3)),v<0?v*6:f*sheer(s,t),-(t*s.L/2-(1-f)**1.4*bow**5*s.L*.058+(1-f)**1.2*st**4*s.L*.036)];
+  const f=Math.max(v,0),bow=clamp((t-.04)/.96,0,1),st=clamp((-.46-t)/.54,0,1);
+  const w0=Math.max(0,1-bow**1.5)**1.25*Math.max(0,1-st**2.4)**.8,w1=Math.max(0,1-bow**2.4)**.80*Math.max(0,1-st**3.2)**.5;   // fine at the water, broad at the deck: that is what gives the bow its flare
+  return[k*s.B/2*mix(w0*.96,w1,f**mix(.7,2,bow))*(v<0?.92:1),v<0?v*6:f*sheer(s,t),-(t*s.L/2-s.L*(.036*bow**4*(1-f**1.6)+.012*st**3*(1-f)+(v<0?-.02*v*bow**4:0)))];
 }
-function plate(y,s,c){   // shell, deck and the low lip round it
-  const N=50,T=Array.from({length:N+1},(_,i)=>mix(Math.cos(i/N*Math.PI),1-2*i/N,.35*(1-i/N))),all=f=>[...T.map(t=>f(t,1)),...T.slice(0,-1).reverse().map(t=>f(t,-1))];   // bow, down one side, round the stern and back up the other
-  const row=v=>all((t,k)=>hullAt(s,t,v(knee(t),t),k)),line=(k,t)=>k-(.30+s.H*.026)/sheer(s,t);
-  y.sheet([()=>-1,()=>0,k=>k*.25,k=>k*.5,k=>k*.75,line,k=>k].map(row),r=>r===5?[c.acc,7,.3]:[c.hull,8]);
-  y.sheet([k=>k,k=>mix(k,1,.5),()=>1].map(row),()=>[c.wall,9]);
-  const lip=t=>.45+.75*smooth((t-.45)/.5),pull=(p,d)=>[Math.sign(p[0])*Math.max(0,Math.abs(p[0])-d),p[1],p[2]],rim=(d,h)=>all((t,k)=>{const p=pull(hullAt(s,t,1,k),d);p[1]+=h*lip(t);return p});
-  y.ink(c.wall,0).sheet([rim(0,0),rim(.04,1)]).sheet([rim(.04,1),rim(.34,1)]).sheet([rim(.34,1),rim(.38,0)]);
-  const up=Array(4).fill([0,1,0]);for(let i=0;i<N;i++){const p=(j,d)=>pull(hullAt(s,T[j],1,1),d),L=q=>[-q[0],q[1],q[2]],a=p(i,.3),b=p(i+1,.3),d=p(i,1.25),e=p(i+1,1.25),in_=[0,-99,a[2]];
-    y.ink(c.deck,1).quad(L(d),d,e,L(e),in_,up).ink(c.trim,0);for(const f of [q=>q,L])y.quad(f(a),f(d),f(e),f(b),in_,up)}
-  const R=rim(.04,1);for(let i=1;i<R.length;i++)y.wire(R[i-1],R[i],.05,INK);
+function plate(y,s,c){   // shell, deck, the bulwark round the bow and rails along the rest
+  const N=50,T=Array.from({length:N+1},(_,i)=>mix(Math.cos(i/N*Math.PI),1-2*i/N,.4)),all=f=>[...T.map(t=>f(t,1)),...T.slice(0,-1).reverse().map(t=>f(t,-1))];   // bow, down one side, round the stern and back up the other
+  y.ink(c.hull,8).sheet([-1,0,.2,.4,.6,.8,.92,1].map(v=>all((t,k)=>hullAt(s,t,v,k))));
+  const lip=t=>.16+1.0*smooth((t-.60)/.10),pull=(p,d)=>[Math.sign(p[0])*Math.max(0,Math.abs(p[0])-d),p[1],p[2]],rim=(d,h)=>all((t,k)=>{const p=pull(hullAt(s,t,1,k),d);p[1]+=h*lip(t);return p});
+  y.ink(c.hull,0).sheet([rim(0,0),rim(-.04,1)]).sheet([rim(-.04,1),rim(.12,1)]).sheet([rim(.12,1),rim(.16,0)]);
+  const up=Array(4).fill([0,1,0]);for(let i=0;i<N;i++){const p=(j,d)=>pull(hullAt(s,T[j],1,1),d),L=q=>[-q[0],q[1],q[2]],a=p(i,.1),b=p(i+1,.1),d=p(i,.8),e=p(i+1,.8),in_=[0,-99,a[2]];
+    y.ink(c.deck,1).quad(L(d),d,e,L(e),in_,up).ink(c.steel,0);for(const f of [q=>q,L])y.quad(f(a),f(d),f(e),f(b),in_,up)}
+  const R=rim(-.04,1);for(let i=1;i<R.length;i++)y.wire(R[i-1],R[i],.05,INK);
+  y.rail(all((t,k)=>pull(hullAt(s,t,1,k),.25)).filter((p,i,l)=>T[Math.min(i,2*N-i)]<.62));
 }
-function gunhouse(y,w,l,h,c,at=0){   // a low wedge: the underside turns out to a crease, the top slopes back from it to a flat roof
-  const q=(H,W,F,B)=>[at+H*h,W*w,F*l,-B*l],o={nose:1.05,tail:1,p:2.7,q:2.7,a:6,b:5};
-  y.ink(c.wall,0).skin([q(.04,.42,.50,.46),q(.24,.52,.66,.55)],{...o,cap:0,n:1}).skin([q(.24,.52,.66,.55),q(.64,.46,.34,.51),q(1,.36,-.04,.42)],{...o,n:2,line:.045,cap:[c.trim,0],band:[[at+h*.25,at+h*.25+Math.max(.12,h*.07),c.acc,7]]});
+function gunhouse(y,w,l,h,c){   // flat plates with soft corners: upright to the shoulder, then a long sloped face, sides that lean in and a roof that falls towards the guns
+  const O=[h*.40,w*.50,l*.50,-l*.51],o={n:1,nose:1,tail:.8,p:4.2,q:3.6,a:7,b:6};
+  return y.ink(c.wall,0).skin([[0,w*.485,l*.485,-l*.50],O],{...o,cap:0,floor:[c.steel,0]}).skin([O,[h,w*.425,l*.15,-l*.475]],{...o,tilt:-.045,line:.04,cap:[c.wall,0]});
 }
 function turret(s,c,kind,up){   // one gunhouse and its barrels, facing the bow
-  const bb=kind==='bb',dd=kind==='dd',w=s.B*(dd?.37:.40),l=w*(dd?1.2:1.25),h=bb?3.8:dd?2.1:2.7,a=yard(10),b=yard(10);
-  a.ink(c.wall,0).ring([[-1.3,w*.41],[h*.06,w*.41]],{cap:0,a:8,b:8,n:1});gunhouse(a,w,l,h,c);
-  const z0=-l*.22,L=s.B*(bb?.68:.78)+z0,R=bb?.48:dd?.19:.31;
-  for(const e of s.guns>2?[-.24,0,.24]:[-.18,.18])b.ink(c.steel,0).tube([e*w,0,.4],[e*w,0,-l*.38],R*1.9,R*1.4,10).ink(METAL,5).tube([e*w,0,-l*.37],[e*w,0,-L*.96],R*1.1,R*.62,10).tube([e*w,0,-L*.955],[e*w,0,-L],R*.84,R*.84,10);
+  const bb=kind==='bb',dd=kind==='dd',w=s.B*(dd?.42:bb?.42:.44),l=w*(bb?1.38:1.46),h=bb?4.1:dd?2.2:2.9,a=yard(10),b=yard(10);
+  a.ink(c.wall,0).ring([[-4.6,w*.40],[h*.06,w*.40]],{cap:0,a:8,b:8,n:1});gunhouse(a,w,l,h,c);
+  if(!dd){a.ink(c.wall,0);if(up)a.tube([-w*.56,h*.70,l*.22],[w*.56,h*.70,l*.22],h*.15,h*.15,10);for(const k of [-1,1])a.ring([[h*.92,h*.10],[h*1.06,h*.08]],{n:1,a:3,b:3})}   // the long rangefinder across the upper turret
+  const z0=-l*.22,L=s.B*(bb?.76:.92)+z0,R=bb?.58:dd?.24:.39;
+  for(const e of s.guns>2?[-.25,0,.25]:[-.17,.17])b.ink(c.steel,6).tube([e*w,0,.4],[e*w,0,-l*.33],R*1.9,R*1.5,10).ink(METAL,5).tube([e*w,0,-l*.32],[e*w,0,-L*.55],R*1.12,R*.90,10).tube([e*w,0,-L*.55],[e*w,0,-L*.96],R*.90,R*.66,10).tube([e*w,0,-L*.955],[e*w,0,-L],R*.86,R*.86,10);
   return{a,b,y:h*.50,z0,L};
 }
+function finder(q,c,arm){   // the gun director: a round house with a long rangefinder through it
+  q.ink(c.wall,0).skin([[0,1.5,1.9,-1.9],[1.5,1.45,1.75,-1.8],[2,1.15,1.2,-1.5]],{n:2,tail:1.2,cap:[c.steel,0],line:.04,band:[[.55,.95,PANE,3,.9]]}).ink(c.wall,0).tube([-arm,1.15,.1],[arm,1.15,.1],.27,.27,8);for(const k of [-1,1])q.tube([k*(arm-.5),1.15,.1],[k*(arm+.1),1.15,.1],.40,.40,8);return q;
+}
 function fitOut(kind,c,who){   // everything on deck, class by class. Distances along the ship are metres forward of amidships, heights are above the water
-  const s=SHAPE[kind],y=yard(),M=yard(),W=()=>y.ink(c.wall,0),roof=[c.steel,0],teak=[c.deck,1],glass=(a,b,end,run)=>[a,b,PANE,3,end,run],strip=(a,end,run)=>[a,a+.22,c.acc,7,end,run];
+  const s=SHAPE[kind],y=yard(),M=yard(),W=(q=y)=>q.ink(c.wall,0),steel=[c.steel,0],dk=a=>sheer(s,2*a/s.L),half=a=>hullAt(s,2*a/s.L,1,1)[0],D=dk(0),L=s.L;
   plate(y,s,c);
-  const body=(L,o={})=>W().skin(L,{cap:roof,nose:2.2,tail:3,p:1.75,q:1.7,...o}),brim=(h,w,f,b,t=.32)=>W().skin([[h,w*.96,f-.5,b+.4],[h+t*.5,w,f,b],[h+t,w*.96,f-.5,b+.4]],{nose:2,tail:2.4,p:1.8,q:1.7,n:1,cap:roof,floor:roof,line:.05});
-  const stack=(L,o={})=>{const h=L[0][0],t=L[L.length-1][0],e=(t-h)*.10;W().skin(L,{nose:2.6,tail:3.6,p:1.8,q:1.6,tilt:.24,cap:[0x020202,2],line:.05,band:[[t-e*2.7,t-e*1.7,c.acc,0],[t-e*.8,t,TAR,2]],...o})};
-  const mast=L=>M.ink(c.wall,0).skin(L,{nose:1.6,tail:3,n:2});
-  const small=(x,a,h,w,ry)=>{y.at(x,h,-a,ry);W().ring([[-.8,w*.42],[.1,w*.40]],{cap:0,n:1});gunhouse(y,w,w*1.25,w*.40,c);y.ink(METAL,5);for(const e of [-.17,.17])y.tube([e*w,w*.21,-w*.3],[e*w,w*.36,-w*1.9],w*.045,w*.03,6);y.at()};   // the light guns
-  const flag=(a,b,h,w,col)=>{W().tube([0,b,-a],[0,b+h,-a+h*.32],.11,.06,6);const n=8,g=w*.50,p=(x,t)=>[0,b+h-.2-g*(.5+(t-.5)*(1-.45*x)),-a+h*.32-.1+w*x],E=[t=>0,t=>.16+.20*t,t=>.27+.20*t,t=>1-.24*(1-Math.abs(2*t-1))];   // a swallow-tailed pennant with one slanted bar
-    for(let j=0;j<3;j++)for(let i=0;i<n;i++)for(let k=0;k<4;k++){const X=(u,t)=>mix(E[j](t),E[j+1](t),u),q=[[i/n,k/4],[(i+1)/n,k/4],[(i+1)/n,(k+1)/4],[i/n,(k+1)/4]].map(([u,t])=>[X(u,t),t]);y.ink(j===1?0xf2f3f0:col,4).quad(...q.map(e=>p(...e)),null,null,q.map(e=>4+e[0]*.9))}};
-  const cloth=who==='own'?0x1f5fae:0xa3161f,R={dir:null,rad:null};
+  const house=(w,f,b,at,h,o={})=>{W().skin([[at,w/2,f,b],[at+h,w/2-h*.05,f-h*.16,b+h*.05]],{n:1,nose:1.3,tail:.6,p:2.1,q:3.6,cap:steel,line:.05,wall:1,...o});if(o.rail!==0)y.rail(y.rim,true)};
+  const tower=(L,o={})=>W().skin(L,{nose:1.4,tail:.9,p:2.1,q:2.8,cap:steel,line:.05,...o});
+  const shelf=(w,f,b,at,o={},q=y)=>{const e={nose:1.3,tail:.8,p:2.1,q:2.8,n:1,...o},r=(d,h)=>[at+h,w/2-d,f-d,b+d];   // a platform round the tower, behind a low solid wall or rails
+    W(q).skin([r(.5,-.30),r(0,0)],{...e,cap:steel,floor:steel});if(o.wall)W(q).skin([r(0,0),r(0,o.wall)],{...e,wall:0,cap:0,line:.05}).skin([r(.12,0),r(.12,o.wall)],{...e,wall:0,cap:0,inner:1});else q.rail(q.rim,true)};
+  const stack=(L,o={})=>{const h=L[0][0],t=L[L.length-1][0],e=(t-h)*.10,[,w,f,b]=L[0],[,w1,f1,b1]=L[L.length-1];
+    W().skin([[h-.1,w+.5,f+.5,b-.5],[h+.9,w+.4,f+.4,b-.4]],{n:1,nose:1.6,tail:1.6,cap:steel}).skin(L,{nose:1.8,tail:1.9,tilt:.18,cap:[0x020202,2],line:.05,band:[[t-e*2.7,t-e*2.1,c.acc,0],[t-e*1.2,t,TAR,2]],...o});
+    for(const k of [-1,1])for(const[p,q]of[[f,f1],[b,b1]]){const i=p===f?.12:-.12;W().tube([k*w*.32,h,-p-i],[k*w1*.32,t-.2,-q-i-(p===f?.10:0)],.14,.14,5)}};   // steam pipes
+  const mast=(a,h,b,t,o={})=>{const r=o.r||.34,X=(u,x=0)=>[x,mix(h,t,u),-mix(a,b,u)];W(M).tube(X(0),X(1),r,r*.32,8);
+    if(o.legs)for(const k of [-1,1])M.tube([k*o.legs,h,-a+(o.back||4)],X(.58),r*.72,r*.55,6);
+    for(const[u,w]of o.yards||[])for(const k of [-1,1]){const e=X(u,k*w);e[1]+=w*.10;e[2]+=w*.16;M.tube(X(u),e,.13,.06,5);y.wire(X(Math.min(1,u+.14)),e,.028)}
+    for(const k of [-1,1])for(const e of [-1,1])y.wire(X(.86),[k*s.B*.32,h-1.4,-a+e*7+3],.034)};
+  const small=(x,a,h,w,ry)=>{y.at(x,h,-a,ry);W().ring([[-.3,w*.42],[.14,w*.40]],{cap:0,n:1});gunhouse(y,w,w*1.2,w*.55,c);y.ink(METAL,5);for(const e of [-.17,.17])y.tube([e*w,w*.30,-w*.3],[e*w,w*.52,-w*1.75],w*.05,w*.032,6);y.at()};   // the light guns
+  const boat=(x,a,h,l=7.6)=>{y.at(x,h+.55,-a);y.ink(0xdfe4e6,0).skin([[0,.3,l*.36,-l*.42],[.5,.86,l*.46,-l*.47],[1.1,1.05,l*.5,-l*.48]],{n:1,nose:3.4,tail:1,p:1.7,q:3,cap:[0x8c6c47,6],line:.04}).skin([[1.1,.62,l*.10,-l*.30],[1.75,.5,l*.02,-l*.27]],{n:1,nose:1.1,tail:.7,cap:[0xdfe4e6,0]}).at();
+    W();for(const e of [-.32,.32]){const p=[x-Math.sign(x)*1.25,h,-a+l*e],q=[p[0],h+2.9,p[2]],r=[x,h+3.5,p[2]];y.tube(p,q,.11,.10,5).tube(q,r,.10,.07,5).wire(r,[x,h+1.6,p[2]],.03)}};
+  const gear=(bw,cap)=>{for(const k of [-1,1]){const h=half(bw-4)*.94,p=[0,dk(bw+2),-bw-2],q=[k*h,dk(bw-4),-bw+4],u=e=>[e[0],e[1]+1.2,e[2]];W().quad(p,q,u(q),u(p),[0,dk(bw),0]).quad([p[0],p[1],p[2]+.12],[q[0],q[1],q[2]+.12],u(q),u(p),[0,dk(bw),-L]);   // breakwater, anchor and chain
+      const e=L*.442,g=hullAt(s,2*e/L,.74,k),n=[g[0]+k*.12,g[1],g[2]];y.ink(TAR,2).tube([n[0]+k*.1,n[1]+1,n[2]],[n[0],n[1]-.6,n[2]],.12,.12,6);for(const i of [-1,1])y.tube([n[0],n[1]-.6,n[2]],[n[0]+k*.05,n[1]-.05,n[2]+i*.75],.15,.08,6);
+      y.wire([k*1.2,dk(cap)+.3,-cap],[k*half(e)*.62,dk(e)+.14,-e],.13,0x20262a);
+      for(let a=-L*.45;a<L*.40;a+=L*.106)y.ink(TAR,2).tube([k*(half(a)-1.1),dk(a),-a],[k*(half(a)-1.1),dk(a)+.55,-a],.22,.26,6).tube([k*(half(a)-1.1),dk(a),-a-.9],[k*(half(a)-1.1),dk(a)+.55,-a-.9],.22,.26,6)}
+    for(const k of [-1,1])W().at(k*1.2,0,-cap).ring([[dk(cap),.62],[dk(cap)+.6,.42],[dk(cap)+1,.6]],{n:1,a:3,b:3,cap:steel}).at();y.wire([0,dk(L*.49)+1,-L*.495],[0,dk(L*.49)+4.4,-L*.497],.05)};
+  const flag=(a,b,h,w,col)=>{W().tube([0,b,-a],[0,b+h,-a+h*.22],.10,.05,6);const n=8,g=w*.56,p=(x,t)=>[0,b+h-.2-g*t,-a+h*.22-.05+w*x+(1-t)*.02],E=[0,.34,.66,1];
+    for(const d of [1,-1])for(let j=0;j<3;j++)for(let i=0;i<n;i++){const q=[[i/n,E[j]],[(i+1)/n,E[j]],[(i+1)/n,E[j+1]],[i/n,E[j+1]]];y.ink(j===1?0xeef0ee:col,4).quad(...q.map(e=>p(...e)),[-d*99,b,-a],null,q.map(e=>4+e[0]*.9))}};
+  const cloth=who==='own'?0x1f5fae:0xa3161f,R={dir:null,rad:null},gun=(...q)=>{for(const k of [-1,1])small(k*q[0],q[1],q[2],q[3],-k*q[4])};
   if(kind==='ca'){
-    body([[6.6,6.3,51,-49],[8.9,6.1,50.5,-47],[10.2,5.7,49.8,-43.5],[10.7,5.2,49,-41]],{nose:2.4,tail:3.2,band:[glass(8.6,9.4,-36,34)],line:.05});
-    body([[10.6,4.4,34.4,-25],[12.6,4.15,32.4,-19],[14,3.95,30.7,-5],[15.6,3.75,28.6,8.6],[17.4,3.55,26.2,11.2],[18.2,3.45,25.1,11.6]],{band:[glass(15.7,17.1,10.6,9)]});
-    brim(18.1,3.9,27.4,9.6);M.ink(c.wall,0).wing(21.4,15.4,7.4,3.6,1.3,5,.40);
-    stack([[12.4,1.95,8.4,-7.6],[17,1.8,4.2,-8.8],[22.4,1.55,-.8,-10]]);stack([[10.4,1.85,-8.8,-24.4],[15.2,1.7,-13,-25.4],[20.4,1.45,-17.8,-26.4]]);
-    body([[10.5,3.1,-28,-42.5],[11.9,2.7,-30,-41.6],[12.7,2.2,-31.6,-40.4]]);small(0,-35.6,12.9,3.3,Math.PI);
-    mast([[18.3,.60,14.8,9],[23,.42,11.7,7.9],[29,.28,8.6,6.7],[34.4,.15,6.5,5.8]]);R.dir=[0,18.4,-19.4,.9];R.rad=[0,31.6,-7.2,.9];flag(-83,7.5,5.4,5.6,cloth);
+    gear(66,73);house(12.2,37,8.2,D,2.6);house(10,34.6,14.2,D+2.6,2.5);
+    tower([[D+5.1,4.4,33,15.6],[15,4.2,31.9,16.2],[18,3.95,30.5,17],[20.9,3.75,29.2,17.6]],{band:[[18.9,20.2,PANE,3,20]]});
+    shelf(10.8,33.6,16.2,15);shelf(14.4,31.8,22,17.8,{wall:1.05},M);shelf(9,30.2,16.6,20.9,{wall:1.05});tower([[20.9,2.4,27.4,21],[22.7,2.2,26.9,21.3]],{n:1});
+    house(6.8,7.8,-21.4,D,2.2,{rail:0});stack([[D+2.2,1.8,6.2,-1.8],[15,1.7,5,-2.6],[22.4,1.55,3.2,-3.9]]);stack([[D+2.2,1.7,-10.2,-17.6],[14.6,1.6,-11.4,-18.4],[20.9,1.45,-13,-19.6]]);
+    house(10.4,-27,-45,D,2.6);house(7.6,-29.4,-42.6,D+2.6,2.3);tower([[D+4.9,1.9,-34,-38],[14.4,1.7,-34.2,-37.8]],{n:1});
+    mast(12.4,D+2.6,9.4,36.6,{legs:2.8,back:3,yards:[[.68,5.4],[.84,3.4]]});mast(-24,D,-26.8,30.4,{r:.28,yards:[[.76,3.4]]});
+    gun(4.5,11.2,D+2.6,2.9,.9);gun(6.7,-22.4,D,2.9,1.9);for(const k of [-1,1]){boat(k*6.3,-11.6,D);y.ink(METAL,5);for(const e of [-.6,0,.6])y.tube([k*6.9+e,D+.9,-1.4],[k*6.9+e,D+.9,5.6],.27,.27,7);W().at(k*6.9,0,2.4).ring([[D,.9],[D+.62,.9]],{n:1,cap:steel}).at()}
+    R.dir=[0,22.7,-24.2,1,4];R.rad=[0,37.2,-9.4,.9];flag(-83,dk(-83),5.6,5.2,cloth);
+    y.wire([0,36.4,-9.4],[0,30.2,26.7],.034).wire([0,30,26.8],[0,dk(-82)+4,82],.03).wire([0,31,-10.1],[0,dk(80)+1.2,-80],.026);
   }
   if(kind==='dd'){
-    body([[4.9,3.9,33.6,-37.4],[7,3.75,32.8,-36],[8,3.45,31.8,-34],[8.35,3.1,30.8,-32.6]],{tail:3.2,band:[glass(6.4,7.05,-26,26)],line:.05});
-    body([[8.2,2.95,29.8,-10],[9.6,2.8,28.2,-5],[10.8,2.7,26.6,7.4],[12.2,2.55,24.6,11],[13,2.45,23.5,11.4]],{band:[glass(11.05,12.2,10.6,8)]});
-    brim(12.9,2.8,25.4,10,.28);M.ink(c.wall,0).wing(19.8,10.9,4.9,2.5,.9,3.4,.30);
-    stack([[8,1.45,8.4,-4.8],[12,1.32,4.8,-5.8],[16.2,1.12,1,-6.8]]);
-    body([[8.2,1.75,-11,-20.6],[9.2,1.8,-11.2,-20.4],[9.9,1.35,-12.2,-19.6]],{nose:1.2,tail:1.2,p:2.4,q:2.4});y.ink(METAL,5);for(const e of [-1.05,-.35,.35,1.05])y.tube([e,9,12.6],[e,9,10.2],.30,.30,8);
-    mast([[13.1,.45,14.2,9.8],[17.5,.31,11.8,8.8],[22.5,.20,9.4,7.7],[26.8,.12,7.8,7.2]]);R.dir=[0,13.1,-18.2,.64];R.rad=[0,24.4,-8.2,.7];flag(-55,5.6,4.6,4.4,cloth);
+    gear(46,51);house(7.6,32.8,12.8,D,2.4);tower([[D+2.4,3,31.2,18.4],[9.4,2.8,30.2,18.8],[11.4,2.55,28.9,19.4]],{band:[[9.95,10.8,PANE,3,22.5]]});
+    shelf(9.4,30.2,23.6,8.9,{wall:.8},M);shelf(5.5,29.2,18.8,11.4,{wall:.8});tower([[11.4,1.4,26.2,22.4],[12.7,1.25,25.8,22.6]],{n:1});
+    house(4.6,10.4,2.4,D,1.2,{rail:0});stack([[D+1.2,1.1,8.9,4],[10,1.03,7.8,3],[14.4,.92,6.4,1.9]]);house(4.4,-5.4,-12.8,D,1.2,{rail:0});stack([[D+1.2,1.05,-6.7,-11.4],[9.7,.98,-7.7,-12.3],[13.5,.88,-8.9,-13.3]]);
+    house(5.8,-21.6,-35.4,D,2.9);mast(14.4,D+2.4,12.5,28,{r:.25,legs:2.2,back:3,yards:[[.66,3.6],[.84,2.2]]});
+    for(const a of [-1.8,-17.4]){W().at(0,0,-a).ring([[D,1.5],[D+.7,1.5]],{n:1,cap:steel}).skin([[D+.7,1.7,1.6,-1.9],[D+1.9,1.5,1.2,-1.6]],{n:1,nose:.8,tail:.8,p:3,q:3,cap:steel,line:.04}).at().ink(METAL,5);for(const e of [-1.1,-.37,.37,1.1])y.tube([e,D+1.25,-a+3.2],[e,D+1.25,-a-3.8],.33,.33,8)}
+    for(const k of [-1,1])boat(k*4.2,6.6,D,6.2);R.dir=[0,12.7,-24.2,.62,3.4];R.rad=[0,28.4,-12.5,.68];flag(-55,dk(-55),4.6,4.2,cloth);
+    y.wire([0,27.8,-12.5],[0,D+6.2,34],.03).wire([0,D+6.2,34],[0,dk(-54)+3,54],.028).wire([0,24,-12.9],[0,dk(54)+1,-54],.026);
   }
   if(kind==='bb'){
-    body([[8.4,11.2,64,-60],[11.6,10.9,63.4,-57.5],[13.4,10.3,62.4,-53],[13.9,9.7,61.4,-50.5]],{nose:2.2,tail:2.8,band:[glass(11,12,-46,40)],line:.05});
-    body([[13.8,7.7,40,-47],[16.4,7.4,38,-43.5],[17.8,7,36,-39],[18.2,6.5,34.6,-36.5]],{tail:2.8,line:.05});
-    body([[18.1,5.6,34.4,0],[21,5.2,32.4,6],[24.5,4.9,30,8.8],[28,4.6,27.4,10],[30.6,4.4,25.4,10.4]],{band:[glass(27.3,29.3,10.6,9)]});
-    brim(30.5,5,28.4,8.4,.45);M.ink(c.wall,0).wing(22.4,26.9,9.6,4.8,1.7,6.4,.55);
-    stack([[17.6,3.5,12.4,-14.4],[24,3.25,5.4,-16.6],[32,2.8,-3,-19]]);
-    body([[18.1,3.9,-21.4,-38],[20.6,3.5,-23.8,-37.4],[22.6,2.9,-26,-36.4]]);small(0,-31,22.9,4.2,Math.PI);
-    mast([[30.8,.84,15.6,8.6],[36,.58,12.2,7.4],[42,.37,9,6.1],[46.4,.20,6.8,5.1]]);R.dir=[0,30.9,-19.6,1.3];R.rad=[0,43,-7.8,1.3];
-    for(const k of [-1,1])for(const [a,r] of [[23,-.75],[3,-1.2],[-17,-1.95]])small(k*8.9,a,14.1,4,k*r);flag(-110,9.4,7,7.4,cloth);
+    gear(90,99);house(20.6,45,-54,D,2.9);house(14.6,41.5,9,D+2.9,2.8);house(12.2,39,12,D+5.7,2.8);
+    tower([[D+8.5,5.5,37,14.8],[21.5,5.2,35.7,15.6],[26,4.8,33.9,16.6],[31.6,4.4,31.9,17.6]],{band:[[28.9,30.6,PANE,3,21]]});
+    shelf(14.2,36.8,15.4,21.4);shelf(13.2,35.2,16.2,24.6);shelf(19.4,33.4,22,27.6,{wall:1.05},M);shelf(11,33,16.4,31.6,{wall:1.05});tower([[31.6,2.9,29.8,21.2],[34.2,2.6,29.2,21.6]],{n:1});
+    house(9.8,8.8,-22.6,D+2.9,2.4,{rail:0});stack([[D+5.3,3.1,7.6,-7],[21.5,2.95,5.8,-8.2],[30.4,2.65,2.8,-10.4]]);house(14.2,-24.4,-49,D+2.9,2.8);
+    house(10.2,-27.6,-46,D+5.7,2.8);tower([[D+8.5,3,-31.4,-41.6],[21.4,2.6,-32.4,-40.6]],{n:2});y.at(0,21.4,36.6,Math.PI,0,0,1.25);finder(y,c,4);y.at();
+    mast(12.8,D+5.7,9.8,47.8,{r:.5,legs:3.6,back:3.2,yards:[[.62,6.6],[.80,4.2]]});mast(-19.4,D+5.3,-24,40.4,{r:.42,legs:3,back:-3.4,yards:[[.72,4.4]]});
+    gun(8.7,24,D+2.9,4,.75);gun(7.7,3,D+2.9,4,1.25);gun(7.7,-15,D+2.9,4,1.95);for(const k of [-1,1]){boat(k*8.9,-30,D+2.9,9);boat(k*8.9,-40.5,D+2.9,9)}
+    R.dir=[0,34.2,-25.4,1.35,4.6];R.rad=[0,48.6,-9.8,1.3];flag(-111,dk(-111),7.4,7,cloth);
+    y.wire([0,47.4,-9.8],[0,40,23.9],.045).wire([0,39.8,24],[0,dk(-110)+6,110],.036).wire([0,41,-10.4],[0,dk(108)+1.2,-108],.03);
   }
   if(kind==='hulk'){
-    body([[5.8,5.8,29.5,-34],[8.4,5.6,28.4,-32],[9.4,5.2,27,-29]],{band:[glass(7.4,8.1,-24,20)]});body([[9.3,4,25.6,0],[11.6,3.8,23.8,8],[14,3.5,21.8,11]],{band:[glass(11.9,13.1,10,6)]});brim(13.9,3.8,23.6,9.6,.3);
-    stack([[9.2,1.9,5,-7],[13,1.75,2,-8],[17.6,1.5,-1.6,-9]]);mast([[14,.4,13,10.4],[20,.26,11.4,9.6],[25,.14,10.2,9]]);
-    for(const a of [42,-44]){for(const k of [-1,1])W().tube([k*4.6,sheer(s,2*a/s.L),-a],[k*4.6,sheer(s,2*a/s.L)+11,-a],.2,.14,6);for(let i=0;i<5;i++)y.ink(i%2?0xb03a26:0xd9d4c4,6).quad(...[[-4.5,0],[4.5,0],[4.5,1.8],[-4.5,1.8]].map(p=>[p[0],sheer(s,2*a/s.L)+1.6+i*1.8+p[1],-a-.05]),[0,0,99]).quad(...[[-4.5,0],[4.5,0],[4.5,1.8],[-4.5,1.8]].map(p=>[p[0],sheer(s,2*a/s.L)+1.6+i*1.8+p[1],-a+.05]),[0,0,-999])}   // gunnery targets: canvas between poles
+    gear(47,52);house(11,29,-33,D,2.6);house(8.4,26.5,2,D+2.6,2.5);tower([[D+5.1,3.6,25,9.5],[14.4,3.4,23.8,10]],{band:[[12.2,13.4,PANE,3,14]]});shelf(8.6,24.6,9.4,14.4);
+    stack([[D+2.6,1.9,0,-8],[13,1.8,-1.2,-8.8],[17.8,1.6,-2.6,-9.8]]);mast(8.6,D+5.1,7.4,25,{r:.28,yards:[[.75,3.2]]});mast(-22,D+2.6,-23,21,{r:.26});
+    for(const a of [42,-44]){for(const k of [-1,1])W().tube([k*4.6,dk(a),-a],[k*4.6,dk(a)+11,-a],.2,.14,6);for(let i=0;i<5;i++)for(const d of [1,-1])y.ink(i%2?0xb03a26:0xd9d4c4,6).quad(...[[-4.5,0],[4.5,0],[4.5,1.8],[-4.5,1.8]].map(p=>[p[0],dk(a)+1.6+i*1.8+p[1],-a+d*.05]),[0,0,-d*999])}   // gunnery targets: canvas between poles
   }
-  return{y,R,M};   // the mast and the bridge wings are a mesh of their own: in the height map they would throw a smudge down the side
+  return{y,R,M};   // masts and bridge wings are a mesh of their own: in the height map they would throw a smudge down the side
 }
 const topView=(kind)=>{const s=SHAPE[kind];return[s.L/2+5,s.B/2+5]};   // half the length and breadth the height map covers
-const SHIPVS=`attribute vec3 color;attribute float k;uniform float flip;varying vec3 vP,vL,vN,vC;varying float vK;
+const SHIPVS=`attribute vec3 color;attribute float k;uniform float flip,time;varying vec3 vP,vL,vN,vC;varying float vK;
 void main(){vec3 p=position,n=normal;float m=mod(k+.02,10.);if(m>3.95&&m<4.95){float h=(m-4.)/.9;p.x+=sin(h*7.-time*6.5)*h*.75+sin(h*3.1-time*3.7+p.y)*h*.4;p.y-=h*h*.5;n=normalize(vec3(1.,.1,cos(h*7.-time*6.5)*.9));}
-if(m>7.2&&m<7.45){float e=clamp(length(cameraPosition-(modelMatrix*vec4(p,1.)).xyz)*2.5/(projectionMatrix[1][1]*res.y)-.5,0.,.8);p.y-=e;p+=normal*(step(.001,e)*.03+e*.06);}   // seen from afar the light strip on the hull stays a dot thick
-vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vL=p;vN=mat3(modelMatrix)*n;vC=color;vK=k;w.y*=flip;gl_Position=projectionMatrix*viewMatrix*w;}`.replace('uniform float flip','uniform vec2 res;uniform float flip,time');
-const SHIPGL=GL+SHADE+`uniform sampler2D top;uniform vec4 dim,scar[6];uniform vec3 tz,acc,glow;uniform float flip,rain,rust,lit,hot;varying vec3 vP,vL,vN,vC;varying float vK;   // dim: half extents of the height map, deck height, seed. acc: colour of the light strips. glow: what the windows let out. lit: lamps lit. hot: barrels just fired
-float nz(vec2 p){return texture2D(noi,p).a;}float sl(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)*smoothstep(b+w,b-w,x);}
-void main(){if(flip<0.&&vP.y<-.2)discard;vec3 V=vec3(cameraPosition.x,cameraPosition.y*flip,cameraPosition.z)-vP;float D=length(V);V/=D;vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;
-float k=mod(vK+.02,10.)-.02,fix=step(vK,9.9),px=max(length(dFdx(vL)),length(dFdy(vL))),ro=.52,wt=rain*.6,sp=1.,gw=0.;vec3 A=vC,em=vec3(0);float wall=1.-abs(N.y),al=vL.z,det=smoothstep(.55,.10,px);
+vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vL=p;vN=mat3(modelMatrix)*n;vC=color;vK=k;w.y*=flip;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const SHIPGL=GL+SHADE+`uniform sampler2D top;uniform vec4 dim,scar[6];uniform vec3 tz,acc;uniform float flip,rain,rust,lit,hot;varying vec3 vP,vL,vN,vC;varying float vK;   // dim: half extents of the height map, deck height, seed. acc: colour of the line round the hull. lit: lamps behind the windows. hot: barrels just fired
+float nz(vec2 p){return texture2D(noi,p).a;}float hh(float n){return fract(sin(n*91.7+.3)*4375.3);}
+void main(){if(flip<0.&&vP.y<-.2)discard;vec3 V=vec3(cameraPosition.x,cameraPosition.y*flip,cameraPosition.z)-vP;float D=length(V);V/=D;vec3 N=normalize(vN);
+float k=mod(vK+.02,10.)-.02,thin=k<.5||k>4.97&&k<7.?step(.2,fract(k+.02)):0.,q0=dot(N,V);N=q0<0.&&k>3.95&&k<4.96?-N:normalize(N-V*(min(q0,0.)-thin*.9));   // at the rim of a body the direction can swing past the edge: hold it there. Thin things are lit a little flatter, or single dots on their rims would flash
+float fix=step(vK,9.95),px=max(length(dFdx(vL)),length(dFdy(vL))),ro=.52,wt=rain*.6,sp=1.,gw=0.;vec3 A=vC,em=vec3(0);float wall=1.-abs(N.y),al=vL.z,det=smoothstep(.55,.10,px);
 float n=nz(vec2(al*.021,vL.y*.03+vL.x*.02)+dim.w),n2=texture2D(noi,vec2(al+vL.x,vL.y*.35)*.047).b;
-if(k<.5||k>7.5){ro=.34;sp=1.5;A*=.95+.10*n;   // glossy paint
+if(k<.5||k>7.5){ro=.38;sp=1.4;A*=.93+.14*n;   // paint
  if(rust>.5){A*=.78+.4*n;ro=.6;sp=.8;float st=smoothstep(.50,.80,texture2D(noi,vec2((al+vL.x*.7)*.09,vL.y*.011+.3)).a)*wall;A=mix(A,vec3(.15,.062,.027),st*.62);A*=1.-.16*det*step(.94,fract(al/7.3+.5*step(.5,fract(vL.y/5.))))*wall;A*=1.-.13*det*step(.93,fract(vL.y/2.35))*wall;}
- if(k>7.5){float g=smoothstep(2.2,.3,vP.y+n2*1.4);A*=1.-.34*g;ro=mix(ro,.18,g);
-  float X=(-al-dim.x*.60+vL.y*.85)/(dim.x*.018),e=px*.6/(dim.x*.018)+.02,b=max(sl(X,0.,.95,e),max(sl(X,1.7,2.3,e),sl(X,3.05,3.35,e)))*smoothstep(1.5-px*.5,1.5+px*.5,vL.y)*step(k,8.5)*(1.-rust);A=mix(A,acc,b);em+=acc*b*(.10+1.2*lit);   // three slashes on the dark part of the bow
-  A=mix(A,vec3(.022,.024,.025),smoothstep(.75,.65,vL.y));A=mix(A,vec3(.16,.030,.024),smoothstep(-.25,-.35,vL.y));}
+ if(k>7.5){float s=k>8.5?2.4:2.9,x=(al+vL.x)/s,q=k>8.5?((k-9.)/.9-.60)*2.6:vL.y-dim.z*.68,h=hh(floor(x)+(k>8.5?floor(vL.y/2.5)*37.:0.)+dim.w*9.),g=det*wall*smoothstep(.31,.23,length(vec2((fract(x)-.5)*s,q)))*(k>8.5?step(.25,h):smoothstep(dim.x*.72,dim.x*.70,abs(al)));   // a row of portholes along the hull and in every wall
+  A=mix(A,vec3(.012,.016,.019),g);em+=vec3(1.9,.80,.20)*lit*g*step(.55,h);}
+ if(k>7.5&&k<8.5){float g=smoothstep(2.2,.3,vP.y+n2*1.4),b=vL.y-dim.z*.50;A*=1.-.26*g;ro=mix(ro,.2,g);
+  A*=1.-.22*smoothstep(dim.x*.78,dim.x*.60,abs(al+dim.x*.05))*smoothstep(-1.1,-.1,b)*smoothstep(px*.6+.02,-px*.6-.02,b);   // the shadow under the edge of the armour belt
+  A=mix(A,acc,smoothstep(1.32+px*.5,1.30-px*.5,vL.y));A=mix(A,vec3(.022,.024,.025),smoothstep(.95+px*.5,.93-px*.5,vL.y));A=mix(A,vec3(.18,.032,.024),smoothstep(-.25,-.35,vL.y));}   // a thin line of colour, then the black round the waterline
 }else if(k<1.5){float pl=fract(vL.x/.62),bt=fract(al/9.+floor(vL.x/.62)*.37),f=smoothstep(.30,.06,px);A*=.86+.24*n+.10*(fract(floor(vL.x/.62)*.713)-.5)*f;A*=1.-.36*f*max(step(.91,pl),step(.985,bt));A=mix(A,A*vec3(.45,.46,.48),smoothstep(.45,.85,n2)*.45*rust);ro=mix(.62,.2,wt);A*=1.-.45*wt;
  if(fix>.5)for(int i=0;i<3;i++){float r=length(vec2(vL.x,al+tz[i]));A*=1.-.55*smoothstep(dim.y*.62,dim.y*.38,r);}
-}else if(k<2.5){A*=.7+.5*n2;ro=.8;}else if(k<3.5){ro=.07;sp=2.6;A*=.5;float g=det*step(.955,fract((al*.62+abs(vL.x)-vL.y*.5*(1.-abs(N.z)))/1.8));gw=lit*(1.-g)*(.62+.38*sin(al*.31+dim.w*9.))*fix;A=mix(A,vec3(.12),g);}
-else if(k<4.96){ro=.9;}else if(k<5.5){ro=.30;sp=2.4;em+=vec3(7.,1.1,.10)*hot*(1.-fix)*smoothstep(-2.,-6.5,al);}else if(k<6.5)ro=.95;else{ro=.3;em+=A*(.22+2.8*lit)*(1.-.75*rust);}
+}else if(k<2.5){A*=.7+.5*n2;ro=.8;}else if(k<3.5){ro=.07;sp=2.6;A*=.5;float x=(al+vL.x)/1.1,g=det*step(.84,fract(x));gw=lit*(1.-g)*step(.25,hh(floor(x*.5)+dim.w*7.))*fix;A=mix(A,vec3(.30),g);}
+else if(k<4.96){ro=.9;}else if(k<5.5){ro=.30;sp=2.4;em+=vec3(7.,1.1,.10)*hot*(1.-fix)*smoothstep(-2.,-6.5,al);}else ro=.95;
 if(fix>.5)for(int i=0;i<6;i++)if(scar[i].w>0.){vec3 q=(vL-scar[i].xyz)*vec3(1.,1.15,.8);float r=length(q)+(n2-.5)*2.6,b=smoothstep(5.2,1.2,r);A=mix(A,vec3(.010,.009,.008),b*.93);ro=mix(ro,.9,b);em+=vec3(7.,1.5,.16)*scar[i].w*smoothstep(1.9,.2,abs(r-2.))*step(.52,n2+.18*sin(time*7.+float(i)*2.+al))*.8;}
 float ao=1.;if(fix>.5){vec2 t=vec2(vL.z/dim.x,vL.x/dim.y)*.5+.5,g=N.zx/vec2(dim.x,dim.y)*.5;float a=vL.y+N.y*.25;for(int i=0;i<3;i++){float l=2.+float(i),r=1.1*exp2(float(i));float h=texture2DLodEXT(top,t+g*r*1.4,l).r;
 #ifndef HF
 h*=60.;
 #endif
-ao*=1.-.46*clamp((h-a)/(r*2.4),0.,1.);}if(k<7.5)ao*=mix(.62,1.,smoothstep(-.2,2.6,vL.y-dim.z+step(.6,N.y)*3.));}
+ao*=1.-.46*clamp((h-a)/(r*2.4),0.,1.);}ao=max(ao,k>.5&&k<1.5?.45:.70);if(k>7.5&&k<8.5)ao=1.;else ao*=mix(.62,1.,smoothstep(-.2,2.6,vL.y-dim.z+step(.6,N.y)*3.));}
 vec3 up=skyL(normalize(vec3(N.x,abs(N.y)*.8+.12,N.z)),5.),dn=skyL(normalize(vec3(-V.x,.3,-V.z)),6.)*.22+amb*.05,am=mix(dn,up,smoothstep(-.75,.45,N.y));am=mix(vec3(dot(am,vec3(.30,.59,.11))),am,.58);
-float sh=smoothstep(.22,.78,shadow(vP+N*(shN.y*1.6+.05),.0003)),nl=max(dot(N,sun),0.),nv=max(dot(N,V),0.),fw=fwidth(nv),e=nv/max(fw,1e-5),cv=smoothstep(.003,.016,fw)*smoothstep(.26,.12,fw);nl=mix(nl,smoothstep(.02,.09,nl)*.50+smoothstep(.38,.45,nl)*.22+smoothstep(.66,.84,nl)*.18,.82)*sh;em+=glow*gw*(1.-.9*min(nl*1.4,1.));   // light in three steps. e: dots from the edge of a round thing, cv: is it round at all, and more than a few dots wide
+float sh=smoothstep(.22,.78,shadow(vP+N*(shN.y*1.6+.05),.0003)),nl=max(dot(N,sun),0.),nv=max(dot(N,V),0.),fw=fwidth(nv),e=nv/max(fw,1e-5),cv=smoothstep(.003,.016,fw)*smoothstep(.26,.12,fw);cv*=1.-thin;nl=mix(nl,smoothstep(.02,.09,nl)*.50+smoothstep(.38,.45,nl)*.22+smoothstep(.66,.84,nl)*.18,.82)*sh;em+=vec3(1.9,.82,.22)*gw*(1.-.9*min(nl*1.4,1.));   // light in three steps. e: dots from the edge of a round thing, cv: is it round at all, and more than a few dots wide
 vec3 C=A*(sunC*nl+am*vec3(.97,.99,1.06)*ao*(1.3+.5*lit)+lamps(vP,N)*(.12+.12*ao))+em;
 vec3 H=normalize(V+sun);float nh=max(dot(N,H),0.),a2=ro*ro;a2*=a2;float d=nh*nh*(a2-1.)+1.,fr=.04*sp+(1.-.04*sp)*pow(1.-max(dot(N,V),0.),5.)*(1.-ro);
 C+=sunC*nl*min(a2/(d*d)*.25,14.)*(.04*sp+.3*pow(1.-max(dot(V,H),0.),5.));vec3 rf=reflect(-V,N);C+=(rf.y>0.?skyL(rf,1.+ro*6.):dn)*fr*ao*(1.-ro*.6);
@@ -909,11 +935,12 @@ function heightMap(kind,mesh){   // look straight down on the ship once and keep
 }
 function model(kind,who){
   const s=SHAPE[kind],c=LOOKS[who],{y,R,M}=fitOut(kind,c,who),e=topView(kind),sd=who==='own'?.13:Math.random();
-  const mat=shader(SHIPVS,SHIPGL,{flip:U.flip,rain:U.rain,shm:U.shm,shX:U.shX,shN:U.shN,top:val(null),dim:val(new T3.Vector4(e[0],e[1],s.H,sd)),rust:val(c.rust),lit:val(0),hot:val(0),acc:val(V3(...lin(c.acc))),glow:val(V3(...c.glow)),tz:val(V3(...[0,1,2].map(i=>s.tur[i]===undefined?-999:s.tur[i]))),scar:val(Array.from({length:6},()=>new T3.Vector4()))});
+  const mat=shader(SHIPVS,SHIPGL,{flip:U.flip,rain:U.rain,shm:U.shm,shX:U.shX,shN:U.shN,top:val(null),dim:val(new T3.Vector4(e[0],e[1],s.H,sd)),rust:val(c.rust),lit:val(0),hot:val(0),acc:val(V3(...lin(c.acc))),tz:val(V3(...[0,1,2].map(i=>s.tur[i]===undefined?-999:s.tur[i]))),scar:val(Array.from({length:6},()=>new T3.Vector4()))});
   const root=new T3.Group(),b=new T3.Group(),body=y.mesh(mat);root.add(b);mat.uniforms.top.value=heightMap(kind,body);b.add(body,M.mesh(mat),y.lines(wireM));
   const spin=(p,f)=>{if(!p)return null;const q=yard(10),g=new T3.Group();f(q);g.position.set(p[0],p[1],p[2]);g.scale.setScalar(p[3]);g.add(q.mesh(mat),q.lines(wireM));b.add(g);return g};
-  const dir=spin(R.dir,q=>q.ink(c.wall,0).skin([[0,1.6,2.1,-2.5],[.45,1.8,2.7,-2.9],[1,1.65,2.1,-2.7],[1.45,1.25,1.1,-2.2],[1.6,.9,.4,-1.7]],{nose:1.3,tail:1.5,cap:[c.trim,0],band:[[.5,.95,PANE,3,.2,1.4]]}));
-  const rad=spin(R.rad,q=>q.ink(c.wall,0).tube([0,-1,0],[0,0,0],.14,.12,6).wing(0,.2,2.3,.62,.34,-.35,.42).ink(c.acc,7).tube([-1.5,.44,.1],[1.5,.44,.1],.05,.05,4));
+  const dir=spin(R.dir,q=>finder(q,c,R.dir[4]));
+  const rad=spin(R.rad,q=>{q.ink(METAL,5).tube([0,-1.4,0],[0,.4,0],.16,.13,6);const X=i=>(i/8-.5)*4.8,Z=i=>.5*(i/4-1)**2-.1,G=0x5b6870;   // a curved lattice
+    for(let i=0;i<9;i++){q.wire([X(i),0,-Z(i)],[X(i),1.5,-Z(i)],.045,G);if(i)for(const h of [0,.5,1,1.5])if(h%1.5)q.wire([X(i-1),h,-Z(i-1)],[X(i),h,-Z(i)],.035,G);else q.tube([X(i-1),h,-Z(i-1)],[X(i),h,-Z(i)],.06,.06,4)}});
   const tur=s.tur.map((z,i)=>{
     const up=s.tur.some((o,j)=>j!==i&&Math.abs(o-z)<24&&Math.abs(o)>Math.abs(z)),q=turret(s,c,kind,up),t=new T3.Group(),gs=new T3.Group(),h=sheer(s,2*z/s.L)+(up?kind==='bb'?4.4:3.2:0);
     gs.position.set(0,q.y,q.z0);gs.add(q.b.mesh(mat));t.add(q.a.mesh(mat),q.a.lines(wireM),gs);t.position.set(0,h,-z);b.add(t);return{t,gs,z0:q.z0,L:q.L}});
@@ -928,7 +955,7 @@ vec3 p=vec3(position.x+s*q.w*v,position.y*(1.+.30*n)*mix(.62,1.,up)*(1.-smoothst
 vec4 w=modelMatrix*vec4(p,1.);w.y+=lift(w.xz,1.).y*.9;vP=w.xyz;b=q.xyz;vN=normalize(mat3(modelMatrix)*vec3(s*mix(-.5,1.,smoothstep(.10,.5,v)),mix(1.,.6,v),-.25));gl_Position=projectionMatrix*viewMatrix*w;}`;
 const BOWGL=GL+`uniform vec3 scat;varying vec3 vP,vN,b;void main(){vec3 V=cameraPosition-vP;float D=length(V);V/=D;float u=b.y,v=b.z,s=b.x*.37,k=v*.55+u*1.1;   // streaks run out and aft
 float n=texture2D(noi,vec2(u*5.2-v*.9-time*.62+s,k*.35-time*.05)).a,m=texture2D(noi,vec2(u*13.-v*2.3-time*1.35+s,k*.9)).a,f=n*.62+m*.38;
-float e=v*1.02+smoothstep(.30,1.,u)*.55+(f-.5)*1.7,top=smoothstep(.16,.0,v)*(m-.42)*5.*smoothstep(.0,.12,u);float a=smoothstep(.84,.84-max(fwidth(e),.02)*1.6,e)*smoothstep(.62,.62-max(fwidth(top),.02)*1.6,top);if(a<.02)discard;
+float e=v*1.02+smoothstep(.30,1.,u)*.55+(f-.5)*mix(.65,1.7,smoothstep(.12,.55,u)),top=smoothstep(.16,.0,v)*(m-.42)*5.*smoothstep(.0,.12,u);float a=smoothstep(.84,.84-max(fwidth(e),.02)*1.6,e)*smoothstep(.62,.62-max(fwidth(top),.02)*1.6,top);if(a<.02)discard;
 vec3 N=normalize(vN);float w=(dot(N,sun)*.5+.5)*.55+(f-.5)*2.3+.30*exp(-pow((v-.24)/.13,2.))-.34*smoothstep(.45,.95,v)+.13;w=smoothstep(.36,.40,w)*.50+smoothstep(.60,.64,w)*.50;
 vec3 C=mix(sunC*vec3(.08,.13,.19)+amb*vec3(.50,.88,1.22),sunC*.82+amb*1.2,w);C=mix(C,(sunC*.10+amb*.55)*(scat*9.+vec3(.05,.10,.13)),smoothstep(.34,.30,f+.10*v)*.8);gl_FragColor=vec4(show(mist((C+lamps(vP,N)*1.4)*.94,V,D)).rgb,a);}`;
 let bowM;
@@ -1153,7 +1180,7 @@ function stacks(dt){   // funnels, fires, smoke screens, spray at the bow
   for(const {s,m} of ships){
     if(s.sink>11)continue;const L=s.spec.L,S=Math.sin(s.h),C=Math.cos(s.h),v=vel(s),mine=s===G.own,at=(a,c=0)=>({x:s.x+S*a+C*c,n:s.n+C*a-S*c}),hurt=1-clamp(s.hp/s.max,0,1);
     if(s.sp>1&&!s.dead)for(const [a,top] of FIT[s.kind].fun){const q={...at(a-1+rnd(-.6,.6)),y:top,vx:v.x*.45+w.vx*.6+rnd(-.5,.5),vn:v.n*.45+w.vn*.6+rnd(-.5,.5),vy:rnd(2.5,4.5),drag:.35,w0:2.2*(s.kind==='bb'?1.5:1),carry:.3};
-      if(hurt<.2)fx({...q,ty:WATER,cell:VAPOUR,rot:rnd(0,TAU),life:rnd(1.3,2.2),w1:rnd(7,11),op:.30,col:WISP});else fx({...q,life:rnd(1.6,2.6)+hurt*3,w1:rnd(6,9)+hurt*10,op:mix(.5,.94,hurt),er:.14,col:FUME})}   // a pale haze, and dark smoke once she has taken a few hits
+      if(hurt<.2)fx({...q,ty:WATER,cell:VAPOUR,rot:rnd(0,TAU),life:rnd(2,3.4),w1:rnd(10,16),op:.44,col:WISP});else fx({...q,life:rnd(1.6,2.6)+hurt*3,w1:rnd(6,9)+hurt*10,op:mix(.5,.94,hurt),er:.14,col:FUME})}   // a pale haze, and dark smoke once she has taken a few hits
     if(s.sp>3&&!s.dead)for(const c of [-1,1]){const q=clamp(s.sp/11,0,1.3)*({dd:.8,bb:1.25}[s.kind]||1);for(let i=0;i<3;i++){const h=hullAt(s.spec,rnd(.72,.985),.1,c);   // drops torn off the top of the bow wave
       fx({...at(-h[2],h[0]+c*rnd(.4,2.2)),y:rnd(1.2,2.8)*q,ty:WATER,cell:DROPS,rot:rnd(0,TAU),vx:v.x*.62+C*c*rnd(2,6),vn:v.n*.62-S*c*rnd(2,6),vy:rnd(1.5,4)*q,g:9.8,life:rnd(.5,.9),w0:1.6,w1:rnd(4,8)*q,op:.9*Math.min(1,q),col:FOAM})}}
     if(SKIES[cfg.sky].rain&&!s.dead&&s.sp>4&&Math.random()<.13)slam(s);
@@ -1339,7 +1366,7 @@ void main(){vec3 m=max(max(g(2.2,0.),g(0.,2.2)),max(g(1.6,1.6),g(1.6,-1.6))),c=t
 const GLINTGL=`uniform sampler2D tx;uniform vec2 px;varying vec2 u;void main(){vec3 c=vec3(0);for(int i=-6;i<7;i++){float f=float(i),k=exp(-f*f*.09);vec2 w=vec2(1.2,.44)*f*px;c+=(texture2D(tx,u+w).rgb+texture2D(tx,u+vec2(-.44,1.2)*f*px).rgb)*k;}gl_FragColor=vec4(c*.62,0.);}`;
 const SPREADGL=`uniform sampler2D tx;uniform vec2 px;uniform float k;varying vec2 u;void main(){vec3 c=texture2D(tx,u).rgb*4.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);c+=texture2D(tx,u+o*px).rgb+texture2D(tx,u+vec2(i<2?o.y:0.,i<2?0.:o.y)*px).rgb*2.;}
 gl_FragColor=vec4(c/16.*k,0.);}`;
-const RAYGL=`uniform sampler2D tx;uniform vec3 sp;varying vec2 u;void main(){vec2 d=(sp.xy-u)*.062,p=u;vec3 c=vec3(0);float w=1.;for(int i=0;i<14;i++){p+=d;vec4 t=texture2D(tx,p);c+=min(t.rgb,vec3(8.))*t.a*w*step(0.,p.x)*step(p.x,1.)*step(p.y,1.);w*=.91;}gl_FragColor=vec4(c*.05*sp.z,1.);}`;
+const RAYGL=`uniform sampler2D tx;uniform vec3 sp;varying vec2 u;void main(){vec2 d=(sp.xy-u)*.062,p=u;vec3 c=vec3(0);float w=1.;for(int i=0;i<14;i++){p+=d;vec4 t=texture2D(tx,p);vec2 e=smoothstep(vec2(.5),vec2(.36),abs(p-.5));c+=min(t.rgb,vec3(8.))*t.a*w*e.x*(p.y<.5?1.:e.y);w*=.91;}gl_FragColor=vec4(c*.05*sp.z,1.);}`;   // e: samples fade towards the edge of the picture. Cut off there, they would leave bands when the sun is just out of sight
 const FINISHGL=GL+`uniform sampler2D tx,bl,ry,pt,st;uniform vec4 pr,gls,fin,grd,act,ink;   // act: where a blow landed on the screen, how strong its speed lines are, a number that changes 14 times a second. ink: paper colour and strength of an impact frame
 uniform vec3 sp;uniform float twk;varying vec2 u;   // gls: how far into the binoculars, their centre and radius. fin: wet lens, rain, aspect, grain. grd: lift, warmth, contrast, vignette
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1453,7 +1480,7 @@ function initGL(){
   seaM=shader(SEAVS,SEAGL,{s1:val(null),s2:val(chopRT.texture),wk:val(null),mir:val(null),dsp:val(null),deep:v(),scat:v(),wa:wv(4),wb:wv(4),mr:c4(),rough:val(.015),hs:val(1),glint:val(1),wd:c4(),grid:val(new T3.Vector2())},{side:T3.DoubleSide});
   sea=new T3.Mesh(undefined,seaM);sea.frustumCulled=false;sea.renderOrder=1;scene.add(sea);
   dome=new T3.Mesh(new T3.SphereGeometry(1000,32,20),shader('varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.)).xyww;}',DOMEGL,{...tc(),disc:v(),moon:c4(),star:val(0),drift:val(0),tf:val(0),bolt:c4()},{side:T3.BackSide,depthWrite:false}));dome.frustumCulled=false;dome.renderOrder=2;scene.add(dome);
-  bowM=shader(BOWVS,BOWGL,{dsp:seaM.uniforms.dsp,scat:seaM.uniforms.scat},{side:T3.DoubleSide,transparent:true});wireM=shader(WIREVS,WIREGL,{},{transparent:true,depthWrite:false,side:T3.DoubleSide});depthM=shader('void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}','void main(){gl_FragColor=vec4(1.);}',{},{side:T3.DoubleSide,colorWrite:false});
+  bowM=shader(BOWVS,BOWGL,{dsp:seaM.uniforms.dsp,scat:seaM.uniforms.scat},{side:T3.DoubleSide,transparent:true});wireM=shader(WIREVS,WIREGL,{},{transparent:true,depthWrite:false,side:T3.DoubleSide});depthM=shader('attribute float k;void main(){float m=mod(k+.02,10.);gl_Position=(m<.5||m>5.&&m<5.5)&&fract(m)>.38?vec4(2.,2.,2.,1.):projectionMatrix*modelViewMatrix*vec4(position,1.);}','void main(){gl_FragColor=vec4(1.);}',{},{side:T3.DoubleSide,colorWrite:false});
   topM=shader('varying float y;void main(){y=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',HF?'varying float y;void main(){gl_FragColor=vec4(y,0.,0.,1.);}':'varying float y;void main(){gl_FragColor=vec4(y/60.,0.,0.,1.);}',{},{side:T3.DoubleSide});topScene.overrideMaterial=topM;
   brightM=shader(FLAT,BRIGHTGL,{tx:val(null),px:val(new T3.Vector2()),cut:val(0)},full);spreadM=shader(FLAT,SPREADGL,{tx:val(null),px:val(new T3.Vector2()),k:val(1)},{...full,transparent:true,blending:T3.CustomBlending,blendSrc:T3.OneFactor,blendDst:T3.OneFactor});
   pointM=shader(FLAT,POINTGL,{tx:val(null),px:val(new T3.Vector2())},full);glintM=shader(FLAT,GLINTGL,{tx:val(null),px:val(new T3.Vector2())},full);
