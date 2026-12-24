@@ -11,6 +11,7 @@ export const TABS = [
   { id: "fib", path: "/fib-lab", label: "Fib Lab", title: pageById.fib.title, badge: "New" },
   { id: "calendar", path: "/calendar", label: "Calendar", title: pageById.calendar.title, badge: "New" },
   { id: "today", path: "/today", label: "Today", title: pageById.today.title, badge: "New" },
+  { id: "ships", path: "/two-thousand-metres", label: "Warships", title: pageById.ships.title, badge: "New" },
 ];
 
 export const tabForPath = (path) =>

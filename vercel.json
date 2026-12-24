@@ -29,6 +29,10 @@
       "destination": "/today/index.html"
     },
     {
+      "source": "/two-thousand-metres",
+      "destination": "/two-thousand-metres/index.html"
+    },
+    {
       "source": "/((?!api/|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }

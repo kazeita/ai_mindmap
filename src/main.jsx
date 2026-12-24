@@ -98,6 +98,11 @@ function Site() {
           </Suspense>
         )}
       </div>
+      <div className="site-view is-game" hidden={active !== 'ships'}>
+        {visited.has('ships') && (
+          <iframe className="site-story-frame" src="/warships.html" title="Two Thousand Metres" allow="fullscreen" />
+        )}
+      </div>
     </>
   )
 }

@@ -100,6 +100,17 @@ Progress is stored in the browser only.
 
 `/today` opens on a looping video of a misty morning road, revealed through a soft warm-light fade, then two lines: *"The beginning of everything…"* and *"Starts today."* After that, a small box asks for one thing to begin today. The answer is kept in the browser for that day only. **↺ watch the morning again** replays the opening. If the device asks for reduced motion, the video stays still on its first frame and the words appear at once. The page is in [`src/today/`](src/today/). The video is [`public/today/morning-road.mp4`](public/today/morning-road.mp4): 720×1280, no audio, with its last two seconds crossfaded into the first so the loop has no jump. `morning-road.jpg` is the poster shown while it loads.
 
+## Warships (ninth tab)
+
+`/two-thousand-metres` is **Two Thousand Metres**, a naval gunnery game fought at 2 to 6 km. Shells take 7 to 21 seconds to land, wind and powder throw them off by a steady amount, and the radar plot shows where they fell so you can correct the next salvo.
+
+- It is one standalone page, [`public/warships.html`](public/warships.html), shown inside the site; `/warships.html` also works on its own. It loads three.js from cdnjs and needs WebGL.
+- **Phones** get a scope to aim with and a Salvo button. The crew steers, launches torpedoes and makes smoke; everything else is under Menu. **Bigger screens** get a full console with a radar map, or the same simple view if you prefer it.
+- **Patrol** strings contacts together: damage carries over, and each win offers three refits. **Single battle** lets you pick the enemy, range and weather.
+- Ships, enemies, weather, refits and the patrol route are tables at the top of the script (`OWN`, `FOE`, `CONTACTS`, `SKIES`, `REFITS`, `ROUTE`).
+- **Graphics:** drawn to look like anime. Our shells burn blue and theirs crimson, with a star at the tip and a long tail; hits get rings, speed lines and a black-and-white impact frame (never more than one a second), and the last kill plays in slow motion. Devices that ask for reduced motion get no impact frames, speed lines or slow motion. The sky and its clouds are painted once per battle into a map, and the sea, ships and smoke all take their light from it. There are five levels of detail. On Automatic the game drops a level when frames come too slowly and remembers what the device can manage; Graphics under Menu can hold it at Best or Fastest. Weather looks are set in `SKIES`, ship paint in `LOOKS` and the two sides' colours in `SIDE`.
+- The game pauses and goes quiet when you switch to another tab. Settings, records and the current patrol are kept in the browser.
+
 ## Search engines and AI assistants (GEO)
 
 The site is a single-page app, so without help every route would serve the same empty page to crawlers that don't run JavaScript, which includes most AI assistants. At build time [`scripts/seo.js`](scripts/seo.js) fixes that:

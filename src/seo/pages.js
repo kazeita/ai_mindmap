@@ -10,7 +10,7 @@ export const SITE = {
   name: "Promes",
   url: "https://promes.vercel.app",
   description:
-    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
+    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
 };
 
 export const PAGES = [
@@ -171,6 +171,33 @@ export const PAGES = [
       "Today is a short, calm page for starting the day. It opens on a looping video of a misty country road at sunrise, and two lines appear: “The beginning of everything…” and then “Starts today.”",
       "Below them, a small box asks for one small thing to begin today. What you write is kept only in your browser and only for that day; the next morning the box is empty again.",
     ],
+  },
+  {
+    id: "ships",
+    path: "/two-thousand-metres",
+    name: "Two Thousand Metres",
+    title: "Two Thousand Metres · a naval gunnery game fought by radar",
+    description:
+      "A free browser game about warships duelling from two to six kilometres apart. Fire a salvo, see on radar where the shells fell, correct your aim and fire again. On a phone it needs one thumb. No sign-up.",
+    type: "WebApplication",
+    category: "GameApplication",
+    summary: [
+      "Two Thousand Metres is a naval gunnery game set at long range. The enemy is two to six kilometres away and shells take 7 to 21 seconds to arrive, so each salvo is aimed at where the ship will be when they land.",
+      "Wind and powder throw every salvo off by a steady amount. A radar plot shows where the shells fell around the target. Move the cross the other way, fire again, and repeat until you hit.",
+    ],
+    facts: [
+      "On a phone there are two controls: a scope to aim with and a Salvo button. The crew steers, launches torpedoes and makes smoke. On a computer there is a full gunnery console with a radar map, rudder, engines and shell types.",
+      "Play as a destroyer, a cruiser or a battleship, against single ships or squadrons of two or three.",
+      "Fight at dusk, at midday, at night or in a storm.",
+      "On a patrol one contact follows another. Damage carries over, and after each win you pick one of three refits.",
+      "Progress is saved in your browser; there is no account.",
+    ],
+    faq: [
+      ["How do you play Two Thousand Metres?", "Tap Salvo, see on the radar plot where the shells landed, drag the cross the other way, and fire again."],
+      ["How realistic is it?", "Shells fly a ballistic arc at 300 metres per second, so flight times and angles of fall are right for that speed. Air drag is left out, and hits are more common than in real battles, so a fight lasts a minute or two."],
+      ["Does Two Thousand Metres work on a phone?", "Yes. On a small screen it shows only the aiming scope and the Salvo button, and the crew handles the rest."],
+    ],
+    textUrl: "/warships.html",
   },
 ];
 
