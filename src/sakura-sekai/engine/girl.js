@@ -40,13 +40,29 @@ export function createGirl(ctx) {
   const eyes = new THREE.Object3D(); // what she looks at
   scene.add(eyes);
 
+  // Moonlight along her edges. It is only added as light: her textures, colours and brush strokes stay as drawn.
+  function moonlit(mat) {
+    if (!mat.isMToonMaterial || mat.isOutline || !/SKIN|HAIR|CLOTH/.test(mat.name)) return;
+    const { uKeyDir, uMoon, uMoonPower } = ctx.look.uniforms, compile = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+    mat.onBeforeCompile = (s, r) => {
+      compile.call(mat, s, r);
+      Object.assign(s.uniforms, { uKeyDir, uMoon, uMoonPower });
+      s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform vec3 uKeyDir, uMoon; uniform float uMoonPower;\nvoid main() {").replace("col += rimMix * rim;", `col += rimMix * rim;
+        vec3 moonDir = normalize((viewMatrix * vec4(uKeyDir, 0.0)).xyz);
+        float turned = 1.0 - saturate(dot(viewDir, normal)), upward = saturate((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz.y * normal.y + 0.35);
+        float reached = max(dot(normal, moonDir), 0.0) + 0.45 * max(-dot(viewDir, moonDir), 0.0) * upward;
+        col += mix(uMoon, vec3(0.62, 0.80, 1.0), 0.6) * uMoonPower * smoothstep(0.32, 0.88, turned) * reached * (0.24 + 1.5 * diffuseColor.rgb);`);
+    };
+    mat.customProgramCacheKey = () => `${key.call(mat)},moonlit`;
+  }
+
   const loader = new GLTFLoader();
   loader.register((p) => new VRMLoaderPlugin(p));
   const ready = loader.loadAsync(modelUrl).then((gltf) => {
     if (gone) return;
     vrm = gltf.userData.vrm;
     VRMUtils.removeUnnecessaryVertices(gltf.scene);
-    vrm.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } });
+    vrm.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; for (const m of [].concat(o.material)) moonlit(m); } });
     vrm.scene.updateMatrixWorld(true);
     worn = necklace.wear(vrm.humanoid.getRawBoneNode("upperChest"));
     if (vrm.lookAt) vrm.lookAt.target = eyes;

@@ -46,6 +46,14 @@ export function createNecklace(ctx) {
   const stoneGeo = stoneGeometry();
   owned.push(stoneGeo, stoneMat);
 
+  // A small halo round the stone she wears. It adds light and hides nothing.
+  const haloGeo = new THREE.PlaneGeometry(2, 2), haloMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uGlow: glow, uDisc: { value: palette.color.disc }, uTime: look.uniforms.uTime },
+    vertexShader: "varying vec2 vAt; void main() { vAt = position.xy; vec4 p = viewMatrix * modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); p.xyz += normalize(-p.xyz) * 0.05; p.xy += position.xy * 0.17; gl_Position = projectionMatrix * p; }",
+    fragmentShader: "uniform float uGlow, uTime; uniform vec3 uDisc; varying vec2 vAt; void main() { float r = dot(vAt, vAt); gl_FragColor = vec4(uDisc * (exp(-r * 9.0) - 0.0002) * smoothstep(1.0, 0.5, r) * (0.10 + 0.34 * uGlow) * (0.92 + 0.08 * sin(uTime * 1.6)), 1.0); }",
+  });
+  owned.push(haloGeo, haloMat);
+
   // The cord: three strands plaited. `loose` says how much of the swing each point takes.
   const cordShader = (swing) => new THREE.ShaderMaterial({
     uniforms: { ...look.uniforms, uRed: { value: new THREE.Color(0xc81e2c) }, uSwing: swing },
@@ -90,7 +98,8 @@ export function createNecklace(ctx) {
     group.add(cord(loop, { closed: true, sections: 110, swing }));
     const piece = new THREE.Group(), bead = stone(SIZE), ring = cord([[0, 0.012, 0], [0.007, 0.002, 0.012], [0, -0.0165, 0.0135], [0, -0.019, 0], [0, -0.0165, -0.0135], [-0.007, 0.002, -0.012]].map((p) => [...p, 0]), { closed: true, sections: 26, thick: 0.0028 });
     bead.position.set(-HOLE[0] * SIZE, -HOLE[1] * SIZE - 0.013, 0);
-    piece.add(bead, ring); group.add(piece);
+    const halo = new THREE.Mesh(haloGeo, haloMat); halo.position.copy(bead.position); halo.frustumCulled = false; halo.renderOrder = 2;
+    piece.add(bead, ring, halo); group.add(piece);
     chest.add(group);
 
     // It hangs on a spring: it lags behind her as she jumps, and never sinks into her.
