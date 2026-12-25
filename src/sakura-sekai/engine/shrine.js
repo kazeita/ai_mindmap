@@ -1,13 +1,14 @@
 // What people built in the grove, and the stones: a gate, lanterns along the path,
 // rope and paper round the old tree, stepping stones, rocks, and dumplings set out
 // for the moon. All of it is one mesh with one material.
-import { axisAt, GATE, heightAt, mulberry } from "./grove.js";
+import { axisAt, GATE, heightAt, HOUSE, housePoint, mulberry } from "./grove.js";
+import { buildHouse } from "./house.js";
 import { walkPath } from "./ground.js";
 import { merge } from "./world.js";
 
 const TAU = Math.PI * 2;
 // What a surface is made of, beside its colour: moss may grow on it, it stays clean, it glows, or it is paper in the wind.
-const MOSSY = 0, UPRIGHT = 0.14, ACROSS = 0.18, CLEAN = 0.25, ROPE = 0.3, GLOW = 0.55, PAPER = -1; // UPRIGHT and ACROSS: wood, and which way its grain runs
+const MOSSY = 0, TRODDEN = 0.05, UPRIGHT = 0.14, ACROSS = 0.18, CLEAN = 0.25, ROPE = 0.3, THATCH = 0.38, GLOW = 0.55, PAPER = -1; // UPRIGHT and ACROSS: wood, and which way its grain runs
 
 export function createShrine(ctx, ground) {
   const { THREE, scene, look, art, quality, grove } = ctx, fine = { low: 0, mid: 1, high: 2 }[quality];
@@ -139,7 +140,7 @@ export function createShrine(ctx, ground) {
     for (const [s, h] of [[0, 0.055], [0.62, 0.052], [0.93, 0.036], [1.02, -0.05]]) for (let j = 0; j < n; j++) { const a = (j / n) * TAU, w = r * s * (1 + 0.12 * Math.sin(a * 2 + ph) + 0.07 * Math.sin(a * 3 + ph * 2) + 0.03 * Math.sin(a * 7 + ph)), qx = px + Math.cos(a) * w * 1.15, qz = pz + Math.sin(a) * w; pos.push(qx, y0 + h + (heightAt(qx, qz) - y0) * 0.8, qz); }
     for (let q = 1; q < 4; q++) for (let j = 0; j < n; j++) { const a = q * n + j, b = q * n + ((j + 1) % n); idx.push(a - n, b, a, a - n, b - n, b); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    add(g, STONE, 0.12);
+    add(g, STONE, TRODDEN);
   }
 
   // ---------- for the moon ----------
@@ -176,6 +177,16 @@ export function createShrine(ctx, ground) {
   }
   for (const p of grove.pools) for (let i = 0; i < [2, 3, 5][fine]; i++) { const a = rnd() * TAU, d = p.r * range(1.2, 1.6), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (ground.clear(x, z, 0.2)) plumes(x, heightAt(x, z) - 0.03, z, 7, range(1.0, 1.5)); }
 
+  // ---------- Grandma's house ----------
+  {
+    const floor = heightAt(HOUSE.x, HOUSE.z) + HOUSE.floor;
+    buildHouse({
+      THREE, add, fine, rnd, kinds: { MOSSY, UPRIGHT, ACROSS, CLEAN, ROPE, GLOW, THATCH },
+      place: new THREE.Matrix4().makeRotationY(HOUSE.yaw).setPosition(HOUSE.x, floor, HOUSE.z),
+      ground: (x, z) => { const p = housePoint(x, z); return heightAt(p.x, p.z) - floor; },
+    });
+  }
+
   // ---------- one mesh ----------
   const all = merge(THREE, parts);
   look.bake(all);
@@ -199,10 +210,15 @@ export function createShrine(ctx, ground) {
               diffuseColor.rgb = vTone.rgb * (0.50 + 0.95 * grain) * (1.0 - 0.6 * split) * (0.8 + 0.4 * n1.r); bumps = grain * 1.2 - split * 1.5;
             }
             if (kind > 0.28 && kind < 0.35) { float twist = abs(sin(vStrand * 0.5)), straw = texture2D(uNoise, vec2(vStrand * 0.35, vStrand * 0.021 + p.y * 2.0)).g; diffuseColor.rgb *= (0.30 + 0.85 * smoothstep(0.0, 0.7, twist)) * (0.7 + 0.6 * straw); bumps = twist * 2.5 + straw; }
-            if (kind < 0.2 && kind > -0.5) {
+            bool thatch = kind > 0.36 && kind < 0.4;
+            if (thatch) { // straw: stalks down the slope, laid in courses
+              vec2 g = vec2(vStrand * 2.2, p.y * 0.21); float straw = texture2D(uNoise, g).g * 0.55 + texture2D(uNoise, g * vec2(3.3, 1.7)).g * 0.45, course = fract(p.y * 2.4 + 0.5 * n1.r + 0.3 * n2.r);
+              diffuseColor.rgb = vTone.rgb * (0.30 + 1.05 * straw) * (0.70 + 0.30 * smoothstep(0.0, 0.3, course)) * (0.75 + 0.5 * n1.r); bumps = straw * 1.8;
+            }
+            if (thatch || (kind < 0.2 && kind > -0.5)) {
               // Pale rings of lichen, moss where rain stays, petals on top.
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.70, 0.64) * (0.6 + 0.5 * n2.g), smoothstep(0.66, 0.74, n1.a + 0.16 * (n2.r - 0.5)) * 0.55);
-              float damp = smoothstep(0.42, 0.62, n1.r + 0.34 * vUp.y + 0.16 * (n2.g - 0.5) - 0.12) * (1.0 - step(0.1, kind) * 0.55);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.70, 0.64) * (0.6 + 0.5 * n2.g), smoothstep(0.66, 0.74, n1.a + 0.16 * (n2.r - 0.5)) * (thatch ? 0.08 : 0.55));
+              float damp = smoothstep(0.42, 0.62, n1.r + 0.34 * vUp.y + 0.16 * (n2.g - 0.5) - 0.12) * (1.0 - step(0.04, kind) * 0.55);
               diffuseColor.rgb = mix(diffuseColor.rgb, uMoss * (0.35 + 1.0 * n2.g), damp * 0.85); bumps = mix(bumps, n2.g * 1.6, damp);
               vec4 f = texture2D(uScatter, p.xz * 0.55); float lie = smoothstep(0.02, 0.10, 0.36 * smoothstep(0.35, 0.8, n1.r + 0.15) - f.b) * f.a * smoothstep(0.55, 0.85, vUp.y);
               diffuseColor.rgb = mix(diffuseColor.rgb, uFallen * uFallen * (0.55 + 0.6 * f.r), lie); } }`)

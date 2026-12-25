@@ -34,12 +34,16 @@ export function heightAt(x, z) {
 
 // The gate she starts in front of, and the path that leads from it past the old tree to Grandma's house.
 export const GATE = { x: 0, z: 6.6, half: 2.35 };
-export const PATH = [[1.0, 18], [0.9, 12], [0, 6.6], [-1.9, 2.9], [-3.1, -0.6], [-5.2, -4.4], [-9.6, -12.5], [-17.5, -19], [-29, -20.5], [-33.4, -31.4]];
+export const PATH = [[1.0, 18], [0.9, 12], [0, 6.6], [-1.9, 2.9], [-3.1, -0.6], [-5.2, -4.4], [-9.6, -12.5], [-17.5, -19], [-29, -21.5], [-32.4, -30.5], [-33.5, -37.4]];
 // Stone lanterns: two by the gate, the others along the path. Their light is this high above the ground.
 const STONES = [[-3.45, 7.2], [3.45, 7.2], [-4.6, 0.6], [-6.3, -6.2], [-11.6, -12.9], [-18.2, -17.4], [-29.6, -22.4]], FLAME = 1.24;
 
-// Grandma's house, at the edge on the city side. yaw: which way its open side looks.
-export const HOUSE = { x: -37, z: -37, yaw: 0.35, r: 5.2 };
+// Grandma's house, at the edge on the city side. yaw: which way its open side looks; floor: how high above the soil.
+export const HOUSE = { x: -37, z: -37, yaw: (-70 * Math.PI) / 180, r: 5.2, floor: 0.5 };
+// From the house's own measure (home.js, house.js) to the world.
+export const housePoint = (x, z) => ({ x: HOUSE.x + x * Math.cos(HOUSE.yaw) + z * Math.sin(HOUSE.yaw), z: HOUSE.z - x * Math.sin(HOUSE.yaw) + z * Math.cos(HOUSE.yaw) });
+// Four rounds that together cover it.
+export const HOUSE_ROUNDS = [[-1.5, -1.15], [1.7, -1.15], [-1.5, 1.2], [1.7, 1.2]].map(([x, z]) => ({ ...housePoint(x, z), r: 2.05 }));
 
 // The trunk bends: this is where its middle is, y metres above its foot.
 export function axisAt(tree, y, out = {}) {
@@ -137,9 +141,10 @@ export function makeGrove(seed = 11) {
   }
 
   for (const [x, z] of STONES) lamps.push({ x, y: heightAt(x, z) + FLAME, z, stone: true, power: 1.05 });
+  { const { x, z } = housePoint(1.95, -3.05), floor = heightAt(HOUSE.x, HOUSE.z) + HOUSE.floor; lamps.push({ x, y: floor + 1.62, z, top: floor + 2.2, power: 1.25 }); } // by Grandma's veranda
 
   // Push something of radius r out of the trunks and back inside the grove.
-  const spot = {}, blocks = [{ x: HOUSE.x, z: HOUSE.z, r: HOUSE.r, top: 99 }]; // top: how high it reaches; she can jump over the rest
+  const spot = {}, blocks = HOUSE_ROUNDS.map((b) => ({ ...b, top: 99 })); // top: how high it reaches; she can jump over the rest
   for (const [x, z] of STONES) blocks.push({ x, z, r: 0.3, top: heightAt(x, z) + 1.7 });
   for (const s of [-1, 1]) blocks.push({ x: GATE.x + s * GATE.half, z: GATE.z, r: 0.24, top: heightAt(GATE.x, GATE.z) + 4 });
   const collide = (p, r) => {

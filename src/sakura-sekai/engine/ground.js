@@ -1,7 +1,7 @@
 // The ground: soil you can look at from close by, the path, grass that leans with
 // the wind, flowers, bushes, water in the pools and fireflies. What people built
 // on it, and the stones, are in shrine.js.
-import { heightAt, mulberry, PATH } from "./grove.js";
+import { heightAt, mulberry, PATH, HOUSE_ROUNDS } from "./grove.js";
 import { SKY } from "./valley.js";
 
 const SIZE = 132; // metres of ground that the maps cover
@@ -41,6 +41,7 @@ export function createGround(ctx) {
     land[k + 1] = Math.max(land[k + 1], bank * 0.95) * smooth(0.98, 1.1, u); land[k + 3] = Math.max(land[k + 3], smooth(1.55, 1.02, u));
   });
   for (const [x, z] of walkPath()) stamp(x, z, 1.5, (k, d) => { land[k + 2] = Math.max(land[k + 2], smooth(1.35, 0.45, d)); });
+  for (const b of HOUSE_ROUNDS) stamp(b.x, b.z, 3.4, (k, d) => { land[k + 1] *= smooth(2.1, 3.2, d); });
   for (let k = 0; k < land.length; k += 4) land[k + 1] *= 1 - smooth(0.25, 0.7, land[k + 2]);
   const half = (data, n) => {
     const t = new THREE.DataTexture(Uint16Array.from(data, (v) => THREE.DataUtils.toHalfFloat(v)), n, n, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -187,7 +188,7 @@ export function createGround(ctx) {
   // ---------- bushes ----------
   // Low leaves round the trunks, the pools and the edge of the glade.
   const cards = [], lamp = {}, near = (x, z) => { let best = 0, d0 = 1e9; grove.lamps.forEach((l, i) => { const d = Math.hypot(l.x - x, l.z - z); if (d < d0) { d0 = d; best = i; } }); return best; };
-  const clear = (x, z, r) => { const i = Math.floor((x + SIZE / 2) * metre), j = Math.floor((z + SIZE / 2) * metre); return i > 0 && j > 0 && i < N && j < N && land[(j * N + i) * 4 + 2] < 0.05 && grove.pools.every((p) => Math.hypot(p.x - x, p.z - z) > p.r * 1.12 + r * 0.6) && !(Math.abs(x) < 4.4 && z > 2 && z < 19); };
+  const clear = (x, z, r) => { const i = Math.floor((x + SIZE / 2) * metre), j = Math.floor((z + SIZE / 2) * metre); return i > 0 && j > 0 && i < N && j < N && land[(j * N + i) * 4 + 2] < 0.05 && grove.pools.every((p) => Math.hypot(p.x - x, p.z - z) > p.r * 1.12 + r * 0.6) && HOUSE_ROUNDS.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + r * 0.7) && !(Math.abs(x) < 4.4 && z > 2 && z < 19); };
   const bush = (x, z, r) => {
     if (!clear(x, z, r)) return;
     const y = heightAt(x, z), n = Math.round((r * r * 13 + 5) * [0.6, 0.85, 1.2][level]), open = look.openAt(x, y + r, z), id = near(x, z), tint = rnd();
