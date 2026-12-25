@@ -1,0 +1,179 @@
+// The finish on the picture: the world is drawn in linear light to a large-range
+// buffer, then bloom, light shafts from the moon, depth of field, a filmic curve
+// and the colour grade turn it into what you see.
+//   post.focus(distance, amount)   depth of field for story scenes; amount 0 turns it off
+//   post.flash / post.fade         0..1, white over everything / black over everything
+export function createPost(ctx) {
+  const { THREE, renderer, scene, camera, palette, shared, art, quality } = ctx;
+  const { color, num } = palette, low = quality === "low";
+  const half = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
+  const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  const target = (opts = {}) => new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, ...opts });
+
+  const main = target({ depthBuffer: true, samples: low ? 2 : 4 });
+  main.depthTexture = new THREE.DepthTexture(4, 4);
+  main.depthTexture.type = THREE.UnsignedIntType;
+  const LEVELS = low ? 4 : 6;
+  const down = Array.from({ length: LEVELS }, () => target()), up = Array.from({ length: LEVELS - 1 }, () => target());
+  const shaft = target(), blur = low ? null : target();
+
+  const quad = new THREE.Mesh(new THREE.BufferGeometry(), null), flatScene = new THREE.Scene(), flatCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  quad.frustumCulled = false;
+  flatScene.add(quad);
+  const pass = (uniforms, fragment, defines = {}) => new THREE.ShaderMaterial({
+    uniforms, defines, depthTest: false, depthWrite: false,
+    vertexShader: "varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: `varying vec2 vUv;\n${fragment}`,
+  });
+  const T = () => ({ value: null }), V2 = () => ({ value: new THREE.Vector2() });
+
+  const shrink = pass({ tex: T(), px: V2(), cut: { value: new THREE.Vector3() } }, /* glsl */ `
+    uniform sampler2D tex; uniform vec2 px; uniform vec3 cut;
+    vec3 s(vec2 o) { return min(texture2D(tex, vUv + o * px).rgb, vec3(24.0)); }
+    void main() {
+      vec3 c = s(vec2(0.0)) * 0.25 + (s(vec2(-1.0)) + s(vec2(1.0)) + s(vec2(1.0, -1.0)) + s(vec2(-1.0, 1.0))) * 0.125
+        + (s(vec2(-2.0, 0.0)) + s(vec2(2.0, 0.0)) + s(vec2(0.0, 2.0)) + s(vec2(0.0, -2.0))) * 0.0625;
+      if (cut.z > 0.0) { // first step only: keep what is brighter than paper
+        float b = max(c.r, max(c.g, c.b)), k = clamp(b - cut.x + cut.y, 0.0, 2.0 * cut.y);
+        c *= max(k * k / (4.0 * cut.y + 1e-4), b - cut.x) / max(b, 1e-4);
+      }
+      gl_FragColor = vec4(c, 1.0);
+    }`);
+  const grow = pass({ tex: T(), base: T(), px: V2(), mixUp: { value: 0.75 } }, /* glsl */ `
+    uniform sampler2D tex, base; uniform vec2 px; uniform float mixUp;
+    void main() {
+      vec3 c = texture2D(tex, vUv).rgb * 4.0;
+      c += (texture2D(tex, vUv + vec2(px.x, 0.0)).rgb + texture2D(tex, vUv - vec2(px.x, 0.0)).rgb + texture2D(tex, vUv + vec2(0.0, px.y)).rgb + texture2D(tex, vUv - vec2(0.0, px.y)).rgb) * 2.0;
+      c += texture2D(tex, vUv + px).rgb + texture2D(tex, vUv - px).rgb + texture2D(tex, vUv + vec2(px.x, -px.y)).rgb + texture2D(tex, vUv + vec2(-px.x, px.y)).rgb;
+      gl_FragColor = vec4(texture2D(base, vUv).rgb + c / 16.0 * mixUp, 1.0);
+    }`);
+  const rays = pass({ tex: T(), depth: T(), at: { value: new THREE.Vector4() }, wide: { value: 1 } }, /* glsl */ `
+    uniform sampler2D tex, depth; uniform vec4 at; uniform float wide; // where the moon is, strength, its radius
+    float hash(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+    void main() {
+      vec2 d = (at.xy - vUv) / float(STEPS) * 0.92, p = vUv + d * hash(gl_FragCoord.xy);
+      vec3 c = vec3(0.0); float w = 1.0;
+      for (int i = 0; i < STEPS; i++) { c += min(texture2D(tex, p).rgb, vec3(3.0)) * w * step(0.99999, texture2D(depth, p).r); w *= DECAY; p += d; } // only open sky shines, not lanterns
+      float off = length((vUv - at.xy) * vec2(wide, 1.0)) / at.w; // never burn out the moon's own face
+      gl_FragColor = vec4(c / float(STEPS) * at.z * smoothstep(0.7, 2.6, off), 1.0);
+    }`, { STEPS: low ? 14 : 28, DECAY: low ? "0.9" : "0.95" });
+  const lens = blur && pass({ tex: T(), depth: T(), px: V2(), focus: { value: new THREE.Vector4() } }, /* glsl */ `
+    uniform sampler2D tex, depth; uniform vec2 px; uniform vec4 focus; // distance, amount, near, far
+    float away(vec2 uv) { float z = texture2D(depth, uv).r * 2.0 - 1.0; return 2.0 * focus.z * focus.w / (focus.w + focus.z - z * (focus.w - focus.z)); }
+    float size(vec2 uv) { float d = away(uv); return clamp(abs(d - focus.x) / max(d, 0.1) * focus.y, 0.0, 1.0) * 9.0; }
+    void main() {
+      float here = size(vUv); vec3 c = texture2D(tex, vUv).rgb; float sum = 1.0;
+      for (int i = 1; i < 34; i++) {
+        float r = sqrt(float(i) / 33.0) * here, a = float(i) * 2.39996;
+        vec2 uv = vUv + vec2(cos(a), sin(a)) * r * px; float w = clamp(size(uv) - r + 1.5, 0.0, 1.0);
+        c += min(texture2D(tex, uv).rgb, vec3(12.0)) * w; sum += w;
+      }
+      gl_FragColor = vec4(c / sum, 1.0);
+    }`);
+  const finish = pass({
+    tex: T(), bloomTex: T(), shaftTex: T(), size: V2(), time: shared.uTime,
+    grade: { value: new THREE.Vector4() },  // exposure, contrast, saturation, bloom
+    tint: { value: color.shadowTint }, moon: { value: color.moon }, trim: { value: new THREE.Vector4() }, // vignette, grain, flash, fade
+  }, /* glsl */ `
+    uniform sampler2D tex, bloomTex, shaftTex; uniform vec2 size; uniform float time; uniform vec4 grade, trim; uniform vec3 tint, moon;
+    float grain(vec2 p) { uvec2 q = uvec2(p) * uvec2(1597334673u, 3812015801u); return float((q.x ^ q.y) * 1597334673u) / 4294967295.0; }
+    // Uchimura's curve: keeps pinks pink where the usual film curve turns them grey.
+    vec3 film(vec3 x) {
+      const float P = 1.0, m = 0.24, l = 0.42, c = 1.28;
+      const float S0 = m + (P - m) * l;
+      vec3 toe = m * pow(max(x, vec3(0.0)) / m, vec3(c)), top = P - (P - S0) * exp(-(x - S0) / (P - S0));
+      vec3 w0 = 1.0 - smoothstep(0.0, m, x), w2 = step(S0, x);
+      return toe * w0 + x * (1.0 - w0 - w2) + top * w2;
+    }
+    void main() {
+      vec3 c = texture2D(tex, vUv).rgb;
+      c += texture2D(bloomTex, vUv).rgb * grade.w * 0.32 + texture2D(shaftTex, vUv).rgb * moon;
+      c = film(c * grade.x);
+      float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = max(mix(vec3(y), c, grade.z), 0.0);
+      c = pow(c / 0.4, vec3(grade.y)) * 0.4;
+      c += tint * 0.22 * pow(1.0 - clamp(y, 0.0, 1.0), 6.0);
+      vec2 q = vUv - 0.5; q.x *= min(size.x / size.y, 1.4);
+      c *= 1.0 - trim.x * smoothstep(0.25, 0.95, length(q) * 1.25);
+      c = mix(mix(c, vec3(1.0, 0.97, 0.93), trim.z), vec3(0.01, 0.01, 0.03), trim.w);
+      c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+      float g = grain(gl_FragCoord.xy + floor(fract(time * 0.37) * 640.0) * vec2(7.0, 13.0)) - 0.5;
+      gl_FragColor = vec4(c + g * trim.y, 1.0);
+    }`);
+
+  const draw = (mat, to) => { quad.material = mat; renderer.setRenderTarget(to); renderer.render(flatScene, flatCam); };
+  const moonAt = new THREE.Vector3(), look = new THREE.Vector3();
+  let focus = 0, focusAt = 10;
+  const post = {
+    flash: 0, fade: 0,
+    focus(distance, amount = 1) { focusAt = distance; focus = amount; },
+    resize(w, h, ratio) {
+      const W = Math.max(2, Math.round(w * ratio)), H = Math.max(2, Math.round(h * ratio));
+      main.setSize(W, H);
+      finish.uniforms.size.value.set(W, H);
+      down.forEach((t, i) => t.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1))));
+      up.forEach((t, i) => t.setSize(down[i].width, down[i].height));
+      shaft.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
+      blur?.setSize(W, H);
+    },
+    update() {},
+    // Compiles every shader ahead of time, for the buffer they will draw to.
+    async warm() {
+      renderer.setRenderTarget(main);
+      const done = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      await done;
+    },
+    render() {
+      const auto = renderer.autoClear;
+      renderer.setRenderTarget(main);
+      renderer.autoClear = true;
+      renderer.render(scene, camera);
+      renderer.autoClear = false;
+      let picture = main.texture;
+      if (lens && focus > 0.01) {
+        const u = lens.uniforms;
+        u.tex.value = main.texture; u.depth.value = main.depthTexture; u.px.value.set(1 / main.height * (main.height / main.width), 1 / main.height).multiplyScalar(main.height / 900);
+        u.focus.value.set(focusAt, focus, camera.near, camera.far);
+        draw(lens, blur);
+        picture = blur.texture;
+      }
+      const { threshold, knee } = art.finish;
+      for (let i = 0; i < LEVELS; i++) {
+        const src = i ? down[i - 1] : { texture: picture, width: main.width, height: main.height };
+        shrink.uniforms.tex.value = src.texture; shrink.uniforms.px.value.set(1 / src.width, 1 / src.height);
+        shrink.uniforms.cut.value.set(threshold, knee, i ? 0 : 1);
+        draw(shrink, down[i]);
+      }
+      for (let i = LEVELS - 2; i >= 0; i--) {
+        const src = i === LEVELS - 2 ? down[LEVELS - 1] : up[i + 1];
+        grow.uniforms.tex.value = src.texture; grow.uniforms.base.value = down[i].texture; grow.uniforms.px.value.set(1 / src.width, 1 / src.height);
+        draw(grow, up[i]);
+      }
+      // Shafts only when the moon is in front of us.
+      moonAt.copy(camera.position).addScaledVector(shared.uMoonDir.value, 100).project(camera);
+      camera.getWorldDirection(look);
+      const facing = Math.max(0, look.dot(shared.uMoonDir.value));
+      const near = Math.max(0, 1 - Math.max(Math.abs(moonAt.x), Math.abs(moonAt.y)) * 0.45);
+      rays.uniforms.tex.value = down[1].texture; rays.uniforms.depth.value = main.depthTexture;
+      rays.uniforms.at.value.set(moonAt.x * 0.5 + 0.5, moonAt.y * 0.5 + 0.5, num.shafts * facing ** 2 * near, Math.tan((num.moonSize * Math.PI) / 360) * camera.projectionMatrix.elements[5] * 0.5);
+      rays.uniforms.wide.value = camera.aspect;
+      draw(rays, shaft);
+
+      const f = finish.uniforms;
+      f.tex.value = picture; f.bloomTex.value = up[0].texture; f.shaftTex.value = shaft.texture;
+      f.grade.value.set(num.exposure, num.contrast, num.saturation, num.bloom);
+      f.trim.value.set(art.finish.vignette, art.finish.grain, ctx.reducedMotion ? 0 : post.flash, post.fade);
+      draw(finish, null);
+      renderer.autoClear = auto;
+    },
+    dispose() {
+      [main, shaft, blur, ...down, ...up].forEach((t) => t?.dispose());
+      main.depthTexture.dispose();
+      [shrink, grow, rays, lens, finish].forEach((m) => m?.dispose());
+      quad.geometry.dispose();
+    },
+  };
+  return post;
+}

@@ -1,0 +1,29 @@
+{
+  "id": "002",
+  "kind": "story",
+  "by": "art-director",
+  "title": "The gap in the moon pulls at everything",
+  "body": "The stone already pulls toward the moon. I want the moon to pull too. Above the blossom, petals rise instead of falling. With each moon Mio watches, heavier things in the far city follow: paper lanterns, then a train that climbs off its rails, then towers that lift and tilt with their windows still lit, until on the fifth night the whole city floats. Things that came loose on earlier nights hang in our trees, where the branches caught them: a lit vending machine, a street lamp, a bicycle, a phone box. When the wolf brings the stone home, everything sinks gently back into place. It is calm, like a dream. Nobody is hurt and nothing in play changes.\nWhy: every treetop shows something new, each tree is easy to tell from the next, and you see that the wolves have a point without a speech.\nWords: none. Nobody mentions it.\nIf you return this: petals still rise, the city stays on the ground and the trees carry only lanterns.",
+  "files": [
+    "engine/sky.js",
+    "engine/world.js"
+  ],
+  "status": "approved",
+  "trail": [
+    {
+      "by": "storyteller",
+      "action": "returned",
+      "note": "Returned, but most of it is a yes, and I am asking for more than your fallback. Yes as written: petals rise above the blossom; a lit vending machine, a street lamp, a bicycle and a phone box from earlier nights hang in our trees; everything sinks gently back when the stone is home. No to the train and the towers leaving the ground. Lit windows mean people. The player would ask whether they are safe and whether Mio did this, and then \"One more moon first\" stops being cheeky and becomes cruel. And if a whole city floated, Mio would have to mention it, and the client has approved the words as they are. To make it a yes: (1) Nothing that people live in or ride in leaves the ground. Let light rise instead: a few paper lanterns after the first moon, more lanterns and lamps after each one, and after the fifth the lights of the whole city lift out of their windows and stream toward the gap, while the towers stay where they are. When the stone is home, the lights sink back into their windows. If you want other steps, the test is this: could Mio tell Grandma about it with a smile? (2) A run is one night. Grandma says \"tonight\", so it is the fifth moon, not the fifth night. (3) In the pictures of the visual novel only petals rise, and nothing odd hangs in `branches`, because the text does not mention it. (4) Nothing that rises stays in front of the gap while Mio watches. (5) Things in the trees carry no words and never look like a branch to land on."
+    },
+    {
+      "by": "art-director",
+      "action": "revised",
+      "note": "Agreed, and it is a better picture. Nothing that people live in or ride in leaves the ground. Only light rises, and each step joins the ones before it. Moon 1: a few paper lanterns drift up from the streets. Moon 2: many more, from every part of the city. Moon 3: the light of the street lamps lifts off its posts, so the roads rise like strings of beads. Moon 4: the cyan and pink of the shop signs, and the first windows, from the low houses. Moon 5: every window that is left. A river of small lights streams from a dark city toward the gap, and it stays like that for the rest of the run. When the stone is home, each light sinks back to where it came from and the city is lit again. Could Mio tell Grandma with a smile? Yes: it looks as if the whole city's lights went up to see the moon too.\nYour other points, all accepted. It is one night, counted in moons. In the pictures of the opening only petals rise, and nothing odd hangs in `branches`. The river ends below the moon and never crosses the gap while Mio watches. Things in the trees carry no words and hang clear of any branch she can land on. Petals, the four objects in the trees and the gentle end stay as you approved them."
+    },
+    {
+      "by": "storyteller",
+      "action": "approved",
+      "note": "Approved as revised in the reply above. The train, the floating towers and \"the fifth night\" in the body of this slip are out. It passes the test: a whole city's lights going up to see the moon is something Mio would love to tell Grandma, and it suits a city where nobody looks up. Hold these: (1) A window never just goes out, because that would look like a power cut. We see its light leave. (2) Keep the bicycle's lamp on. Then all four things in the trees are lights too, and one rule covers everything from the city: the gap pulls at light. (3) \"Nothing stays in front of the gap\" includes the stone. ART.md has it float up in `treetop` until it covers the gap, just as Mio says that a piece is missing. It may fit the gap for a moment, but it has to come to rest beside it, so that both shapes are in view while her line is on screen. (4) Nobody mentions any of it. STORY.md and the screen-reader text for `treetop` are updated."
+    }
+  ]
+}

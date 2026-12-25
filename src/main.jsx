@@ -10,6 +10,7 @@ const EndlessWay = lazy(() => import('./stories/EndlessWay.jsx'))
 const YoasobiSpace = lazy(() => import('./yoasobi/YoasobiSpace.jsx'))
 const FibLab = lazy(() => import('./fib-lab/FibLab.jsx'))
 const Today = lazy(() => import('./today/Today.jsx'))
+const SakuraWolves = lazy(() => import('./sakura-sekai/SakuraWolves.jsx'))
 
 const path = window.location.pathname
 const isV1 = path === '/v1' || path.startsWith('/v1/')
@@ -101,6 +102,13 @@ function Site() {
       <div className="site-view is-game" hidden={active !== 'ships'}>
         {visited.has('ships') && (
           <iframe className="site-story-frame" src="/warships.html" title="Two Thousand Metres" allow="fullscreen" />
+        )}
+      </div>
+      <div className="site-view is-game" hidden={active !== 'sakura-sekai'}>
+        {visited.has('sakura-sekai') && (
+          <Suspense fallback={<p className="site-loading">…</p>}>
+            <SakuraWolves active={active === 'sakura-sekai'} />
+          </Suspense>
         )}
       </div>
     </>

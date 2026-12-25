@@ -1,0 +1,111 @@
+# Engine contract
+
+Read [BRIEF.md](BRIEF.md) first, then [ART.md](ART.md) and [STORY.md](STORY.md). Plain ES modules and three.js. Models, textures and sound are made in code, with one exception: the heroine, Ten-chan, is a model the client drew (see [Ten-chan](#ten-chan)). The game runs from day one; you replace the insides of your files and keep their edges.
+
+Each engine module exports `createX(ctx)` and returns `{ update(dt, t), resize?(w, h, ratio), dispose?() }`. They run in this order: palette, look, sky, world, player, rules, wolves, girl, stage, follow (`camera.js`), petals, sound, post.
+
+Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. Models face -z. The moon hangs over the city, toward -z.
+
+## Who owns what
+
+| Role | Files |
+| --- | --- |
+| producer | `index.js`, `palette.js`, `look.js`, `post.js`, `ten.js` (loads her), `studio/*.md` and tools |
+| art-director | `art.js`, `ART.md` |
+| storyteller | `story.js`, `STORY.md` |
+| world-builder | `sky.js`, `world.js`, `grove.js`, new: `city.js`, `props.js` |
+| character-artist | `girl.js` and what it needs (`girlMoves.js`, …) |
+| wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
+| game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
+| petal-and-sound | `petals.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
+
+Only edit your own files. If you need something from someone else's, tell the producer in your report. Everyone works in the same folder at the same time: save files that load, and if the page breaks in a file that isn't yours, wait a minute and try again. A new file also goes into `domains.json`.
+
+## Light
+
+One evening for everything: a moon that casts shadows, soft light from the sky and from below, about ninety lanterns, and air. `look.js` builds it and `post.js` finishes the picture (bloom, shafts of moonlight, depth of field, film curve, grade). Never use bare three.js materials for something you can see.
+
+- `ctx.look.solid({ color, map, normalMap, roughness, baked, extra })`: detailed, lit surfaces. `baked: true` (the default) needs geometry in world space that went through `look.bake(geometry)`; use `baked: false` for things that move or are instanced. `extra(shader)` patches the shader further: see `world.js`.
+- `ctx.look.anime({ color, shade, map, gloss, glossColor, rim, step, soft, here })`: characters. Two tones with a warm edge between them, a moonlit rim, and an optional band of gloss for hair. Draw the same mesh again with `look.outline(width)` for its line. Skinning, morph targets and shadows work.
+- `const here = look.here()`, then `here.update(x, y, z)` once a frame: the lantern and moonlight at that spot. Pass it to `anime`.
+- `look.lampAt(x, y, z, out)`, `look.openAt(x, y, z)`: lantern light and open sky at any point.
+- `look.dim(x, y, z, reach)`: call it every frame for a wolf; lanterns within reach burn low and come back by themselves. `look.lamp(i)` is lantern i's brightness right now, 0..1; in shaders `uLampLife` holds one texel per lantern, in the order of `grove.lamps`.
+- Your own shader: spread `look.uniforms` into its uniforms, start the fragment shader with `look.glsl.pars` and end it with `atmosphere(color, worldPosition)`. `uNoise` is a tile of noise: r soft clouds, g fine grain, b cells, a ridges.
+- `beadPoints()` in `look.js` is the only outline of the stone, the gap in the moon and every icon.
+
+Work in linear light. three.js converts hex colours by itself; don't tone map or convert at the end of a shader. Anything brighter than about 1.2 glows. The picture buffer doesn't clamp, so **keep opacity between 0 and 1 and colours above 0** or the frame burns.
+
+## Ten-chan
+
+`models/Ten-chan.vrm` is the original (VRM 1.0, 50k triangles, 17 materials). It is never edited. `node studio/pack.mjs` makes `models/Ten-chan.web.vrm` from it, the small copy the game loads: same shapes and colours, fewer materials and textures. When the client changes her, run it again.
+
+`ten.js` loads the small copy and gives her the materials from `look.js`: `loadTen(ctx)` returns a promise of `{ group, bone(name), face(name, weight), springs, update(dt), … }`, described at the top of the file. She faces -z like everything else.
+
+- Bones have the VRM names (`hips, spine, chest, upperChest, neck, head, leftShoulder, leftUpperArm, leftLowerArm, leftHand, leftUpperLeg, leftLowerLeg, leftFoot, leftToes`, fingers, and the same for `right`). `bone(name)` is three-vrm's normalized bone: in the rest pose (arms straight out to the sides) no bone is turned.
+- Sizes in metres: 1.61 tall with hair. Hips 0.91, neck 1.31, head bone 1.39, eyes about 1.45; hip joint 0.077 to the side at 0.87, knee 0.515, ankle 0.10; shoulder 0.109 to the side at 1.27, upper arm 0.22, forearm 0.21.
+- Hair, skirt, sleeves, wings and tail swing by themselves (spring bones).
+- Expressions: `happy angry sad relaxed surprised`, the mouth `aa ih ou ee oh`, `blink blinkLeft blinkRight`.
+- The game waits for her: `game.ready`.
+
+## ctx
+
+- `THREE, renderer, scene, camera, canvas, events, quality ('low'|'mid'|'high'), coarse (touch device), reducedMotion, debug`
+- `art` (art.js), `story` (story.js), `rng()` seeded: use it for layout, never `Math.random`.
+- `palette.color.*` live `THREE.Color` objects and `palette.num.*` live numbers, named as in `ART.beats`. **Take colours by reference** (`{ value: palette.color.mist }`) and the world changes by itself as moons are watched. Constants for one thing (wood, wolf, necklace) are in `ctx.art`.
+- `shared.uTime, uGirl (vec3), uMoonDir (vec3), uWind (vec4: direction xyz, strength w)`: uniform objects for any shader. petal-and-sound writes `uWind`.
+- `grove`: see below. `view {yaw, pitch}`: where the player is looking. `input {move{x,y}, look{x,y}, jump, leap}`: `jump` and `leap` are true for one frame.
+- every module by name: `ctx.world`, `ctx.petals`, `ctx.girl`, `ctx.wolves`, `ctx.stage`, `ctx.post`.
+
+## ctx.state
+
+- `phase`: `title`, `story` (the opening), `play`, `stolen`. Only `rules.js` changes it.
+- `girl {x,y,z (feet), yaw, mode, branch, tree, t, speed, air, leap, necklace}`. `mode` is `ground`, `branch`, `air` or `top`; `t` is 0..1 along the branch; `air` is 0..1 through a jump; `leap` is true during the leap to a treetop; `necklace` is false once stolen.
+- also on `girl`, from the game designer: `chain` 0..1 (speed built up by jumping on without stopping), `glow` 0..1 (light in the stone: every landing adds some, at 1 she can leap to a treetop, and the leap uses it up), `safe` (seconds nothing can catch her), `flip` (a second jump in mid-air), `vy` (vertical speed). `speed` is horizontal, in the air too.
+- `pace`: 1, or less for a moment of slow motion after a narrow dodge.
+- `aim {branch, t, x, y, z}`: where the next jump lands; `branch` is -1 when there is nowhere.
+- `wolves [{id,x,y,z,yaw,pitch,roll,speed,mode,time,charge,size,necklace}]`. Modes: `roam, chase, aim, dive, recover, howl, carry`. `charge` is 0..1 during the warning before a dive.
+- `moons`, `best`, `record`, `watch` 0..1 while watching the moon, `rest` seconds the wolves still hold back, `watched` set of tree ids.
+
+## grove
+
+`trees [{id,x,y,z,height,r,lean,crown{x,y,z},branches[ids]}]`, `branches [{id,tree,length,a,b,ra,rb}]` (a at the trunk, b at the tip), `lamps [{x,y,z,top,branch,power}]`, `heightAt(x,z)`, `collide(p, r)`, `radius`, `spawn`. `pools`, `house` and `blocks` are where the ground has water, Grandma's house and big props. `axisAt(tree, y)` gives the middle of the bending trunk. Branches arch and wind, so always use `pointOn(branch, t)` for a place on one, never a straight line from a to b. No crown hides the moon from any treetop. `grove.test.js` proves that every branch can be reached. What you draw must match: feet are never more than 8 cm from the wood.
+
+## Between modules
+
+- `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is.
+- `petals.burst(x, y, z, strength, dx, dy, dz)`: throws petals. Anyone may call it.
+- `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
+- `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
+- `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
+- `girl.face(mood)`: a mood from the heroine's moods in `STORY.cast`, or null for play. `girl.pose(name)`: `stand`, `kneel`, `sit`, `turn`, or null for play, where the animation follows `state.girl`. `girl.group` for its place, `girl.head` and `girl.bead` (`Object3D`) for cameras to aim at.
+- `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
+- `stage.set(line)`: the line of the opening that is on screen. `stage.shot(camera, dt, t)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage may write `state.girl`'s place; the player module leaves it alone and puts her back when a run begins.
+- `sound.play(name, options)`: one-off sounds. `sound.mute(boolean)`.
+
+## Events
+
+`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,hit,x,y,z}), `moon`({count,tree}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
+
+## Budgets
+
+| | low (phones) | mid (most laptops) | high |
+| --- | --- | --- | --- |
+| draw calls | 90 | 170 | 240 |
+| triangles | 160k | 450k | 900k |
+| shadows, depth of field | no | yes | yes |
+
+These are for the whole game: `shot.mjs` prints both. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
+
+## Rules
+
+- `reducedMotion`: no camera shake, no bob, no field-of-view kicks, no flashes.
+- Nothing flashes more than three times a second. No blood, no wounds.
+- The game can be paused at any moment (tab switch). Use `dt` and `t`, never timers or the clock.
+- The page sits under the site's tab bar and can be unmounted: remove your listeners in `dispose`.
+- Comments are short and plain and say why, not what. No marketing words in code.
+
+## Tools
+
+- The dev server runs on port 3000 (`npm run dev`). `node studio/shot.mjs out.png --js "…"` takes a picture. In the page `g` is the game, `s` the state, `c` the ctx: `g.step(seconds)`, `g.perch(branchId, t)`, `g.perch(-1, 0, treeId)` for a treetop, `g.begin()`, `g.story()`. `c.palette.set(3, true)` jumps to a mood. For a close look, move the camera yourself after `g.step`: `c.camera.position.set(…); c.camera.lookAt(…)`.
+- This machine has four cores and no graphics card, so pictures are slow and shared: one at a time, `--size 960x540`, and `--quality high` only for a last look. Speed can't be measured here; count draw calls, triangles and texture reads.
+- `node studio/sim.mjs` plays hundreds of runs without drawing. `npm test`.
