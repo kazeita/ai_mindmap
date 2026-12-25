@@ -153,7 +153,8 @@ export function createCamera(ctx) {
       if (h) { clear = Math.max(0.27, (i - 1) / 12); break; }
     }
     spring(close, clear, clear < close.x ? 18 : 3.5, dt);
-    want.pos.copy(v2).lerp(v1.copy(want.pos), close.x);
+    v1.copy(want.pos);
+    want.pos.copy(v2).lerp(v1, close.x);
     // `behind` turned the camera by the whole swing. Turn part of it back, so forward stays forward.
     want.yaw = view.yaw + swing.x * turned; want.pitch = view.pitch; want.fov = fov;
   }

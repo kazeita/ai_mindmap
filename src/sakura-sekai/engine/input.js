@@ -18,7 +18,17 @@ export function createInput(ctx) {
   });
   on(window, "keyup", (e) => { held.delete(e.code); sync(); });
   on(window, "blur", () => { held.clear(); sync(); });
-  on(canvas, "pointermove", (e) => { if (e.buttons) { input.look.x += e.movementX * 0.004; input.look.y += e.movementY * 0.004; } });
+  // Measured from the last place, because Safari on phones reports no movementX for a finger.
+  const last = new Map();
+  on(canvas, "pointerdown", (e) => { last.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); });
+  on(canvas, "pointermove", (e) => {
+    const p = last.get(e.pointerId);
+    if (!p) return;
+    const speed = e.pointerType === "touch" ? 0.007 : 0.004;
+    input.look.x += (e.clientX - p[0]) * speed; input.look.y += (e.clientY - p[1]) * speed;
+    p[0] = e.clientX; p[1] = e.clientY;
+  });
+  for (const type of ["pointerup", "pointercancel"]) on(canvas, type, (e) => last.delete(e.pointerId));
   return Object.assign(input, {
     endFrame() { input.look.x = input.look.y = 0; input.jump = input.leap = false; },
     dispose() { off.forEach((f) => f()); },
