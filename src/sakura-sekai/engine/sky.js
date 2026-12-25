@@ -5,7 +5,7 @@ import { SKY, createValley } from "./valley.js";
 
 export function createSky(ctx) {
   const { THREE, scene, palette, look, art, events, quality, state } = ctx;
-  ctx.paint = createPainter(ctx); // world.js, city.js and props.js use it too
+  ctx.paint = createPainter(ctx); // world.js and ground.js use it too
   const { color, num } = palette, { uniforms } = look;
   const own = {
     uTop: { value: color.skyTop }, uMid: { value: color.skyMid }, uLow: { value: color.skyLow }, uCity: { value: color.city },
@@ -146,7 +146,7 @@ export function createSky(ctx) {
   events.on("reset", () => { whole = 0; gap.value = 1; });
 
   return {
-    gap,
+    gap, own,
     update(dt) {
       own.uNums.value.set(num.stars, num.cityPower, num.moonSize, num.lift);
       const r = state.ring;

@@ -210,7 +210,7 @@ export function createWorld(ctx) {
     }
     float aimed(vec3 p, float reach) { vec3 d = uAimB.xyz - uAimA.xyz; float t = clamp(dot(p - uAimA.xyz, d) / max(dot(d, d), 0.01), 0.0, 1.2); return uAimA.w * smoothstep(reach, reach * 0.4, length(p - nextAt(t))); }`;
 
-  const bark = barkMaps(paint, uniforms, [512, 1024, 1024][fine], art, THREE);
+  const bark = barkMaps(paint, uniforms, [512, 1024, 2048][fine], art, THREE);
   const scatter = petalScatter(ctx, fine ? 1024 : 512);
   const woodMat = look.solid({
     map: bark.map, roughness: 0.82, ...(fine && { normalMap: bark.normal, normalScale: new THREE.Vector2(1.1, 1.1) }),
@@ -222,6 +222,8 @@ export function createWorld(ctx) {
         .replace("#include <map_fragment>", /* glsl */ `
           { vec4 b1 = texture2D(map, vMapUv); vec3 n1 = texture2D(uNoise, vWorld.xz * 0.31 + vWorld.y * 0.17).rgb, n2 = texture2D(uNoise, vWorld.xz * 1.7 + vWorld.y * 0.9).rgb;
             diffuseColor.rgb = b1.rgb * b1.rgb * (0.72 + 0.56 * n1.r);
+            // Lichen: pale grey-green rings, on the side the rain comes from.
+            float patch0 = texture2D(uNoise, vMapUv * vec2(1.7, 1.3) + 0.2).a; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.56, 0.42) * (0.55 + 0.75 * n2.g), smoothstep(0.70, 0.78, patch0 + 0.24 * (n2.g - 0.5)) * smoothstep(0.40, 0.60, n1.b) * 0.5);
             float top = smoothstep(0.25, 0.85, vUp.y);
             float damp = smoothstep(0.50, 0.66, n1.r + 0.20 * vUp.y + 0.10 * (1.0 - smoothstep(0.0, 5.0, vWorld.y - uFog.y)) + 0.12 * (n2.g - 0.5)) * smoothstep(-0.6, 0.3, vUp.y);
             diffuseColor.rgb = mix(diffuseColor.rgb, uMoss * (0.35 + 1.1 * n2.g) * (0.6 + 0.4 * b1.a), damp * 0.8);
@@ -229,7 +231,7 @@ export function createWorld(ctx) {
             vec4 f1 = texture2D(uScatter, vWorld.xz * 0.62), f2 = texture2D(uScatter, vWorld.zx * 0.47 + 0.31);
             float deep = top * (0.28 + 0.75 * vWalk.x) + 0.35 * (n1.r - 0.5);
             float l1 = smoothstep(0.02, 0.12, deep - f1.b) * f1.a, l2 = smoothstep(0.02, 0.12, deep * 0.9 - f2.b) * f2.a;
-            lie = max(l1, l2) * smoothstep(0.1, 0.45, vUp.y);
+            lie = max(l1, l2) * smoothstep(0.42, 0.72, vUp.y + 0.25 * (n2.g - 0.5)); // not on the sides, where the pattern would run down like icing
             diffuseColor.rgb = mix(diffuseColor.rgb, uPetal * uPetal * mix(0.55 + 0.6 * f2.r, 0.6 + 0.65 * f1.r, l1), lie * 0.96); }`)
         .replace("#include <opaque_fragment>", /* glsl */ `
           { // Moonlight along every upper edge.
@@ -310,16 +312,16 @@ export function createWorld(ctx) {
     crowns.push(entry);
     return entry;
   }
-  const spray = sprays(ctx, fine ? 1024 : 512);
+  const wideAtlas = [512, 1024, 2048][fine], spray = sprays(ctx, wideAtlas);
   const bloomMat = new THREE.ShaderMaterial({
     uniforms: {
       ...uniforms, ...aim, uLitC: { value: color.bloomLit }, uMidC: { value: color.bloomMid }, uShadeC: { value: color.bloomShade }, uThrough: { value: color.glowThrough }, map: { value: spray.map }, uFace: { value: spray.face },
-      uAtlas: { value: fine ? 1024 : 512 }, uShare: { value: 1 }, uPer: { value: 1 }, uLeak: { value: new THREE.Vector4() }, uLeaf: { value: new THREE.Color(art.ground.grass) },
+      uAtlas: { value: wideAtlas }, uShare: { value: 1 }, uPer: { value: 1 }, uLeak: { value: new THREE.Vector4() }, uLeaf: { value: new THREE.Color(art.ground.grass) },
     },
     defines: fine ? { FACES: "" } : {}, alphaToCoverage: true,
     vertexShader: /* glsl */ `
       attribute vec4 aPos, aDir, aMore, aKind; uniform float uTime, uShare, uPer; uniform vec4 uWind, uLeak; uniform vec3 uGirl; uniform highp sampler2D uLampLife; ${onAim}
-      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec2 vM;
+      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec3 vM;
       void main() {
         vec3 p = aPos.xyz + modelMatrix[3].xyz; float s = aMore.w * 6.28, k = aKind.x, rank = float(gl_InstanceID) * uPer;
         float gust = uWind.w * (0.5 + 0.5 * sin(uTime * 0.7 - dot(p.xz, uWind.xz) * 0.12));
@@ -350,13 +352,13 @@ export function createWorld(ctx) {
         float life = texelFetch(uLampLife, ivec2(int(aKind.z + 0.5), 0), 0).r;
         vL = vec4(aMore.x * 4.0 * life, aMore.y, aMore.z, aKind.y / 255.0);
         vec3 leak = (p - uLeak.xyz) * vec3(0.30, 0.42, 0.30);
-        vM = vec2(aimed(p, 2.5), uLeak.w * exp(-dot(leak, leak)) * (1.15 - aMore.y));
+        vM = vec3(aimed(p, 2.5), uLeak.w * exp(-dot(leak, leak)) * (1.15 - aMore.y), k > 9.5 && k < 10.5 ? 1.0 : 0.0); // last: a bush
         gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       ${look.glsl.pars}
       uniform vec3 uLitC, uMidC, uShadeC, uThrough, uDisc, uLeaf; uniform sampler2D map, uFace; uniform float uAtlas;
-      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec2 vM;
+      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec3 vM;
       void main() {
         vec4 t = texture2D(map, vUv);
         vec2 dx = dFdx(vUv) * uAtlas, dy = dFdy(vUv) * uAtlas;
@@ -373,8 +375,12 @@ export function createWorld(ctx) {
         float leaf = smoothstep(0.2, 0.45, t.b);
         vec3 c = mix(uShadeC, uMidC, smoothstep(0.18, 0.55, sun)); c = mix(c, uLitC, smoothstep(0.55, 0.88, sun) * (0.35 + 0.65 * open));
         c = mix(c, mix(uMidC * uMidC, uLitC, 0.25 + 0.5 * step(0.5, vL.w)), abs(vL.w - 0.5) * 0.42); // no two clumps quite alike
-        c = mix(c, uMidC * vec3(1.0, 0.50, 0.66), t.g * 0.72) * (0.42 + 0.72 * t.r);
-        c = mix(c, mix(vec3(0.20, 0.11, 0.11), uLeaf * (0.25 + 0.9 * t.r), smoothstep(0.6, 0.9, t.b)), leaf);
+        c = mix(c, uMidC * vec3(1.0, 0.50, 0.66), min(t.g, 0.8) * 0.72) * (0.42 + 0.72 * t.r);
+        c = mix(c, vec3(1.0, 0.76, 0.36) * 0.9, smoothstep(0.84, 0.95, t.g));
+        // Twigs, young leaves of bronze, old ones of green.
+        vec3 young = mix(vec3(0.44, 0.17, 0.12), vec3(0.62, 0.42, 0.20), t.r), old = mix(uLeaf * vec3(0.42, 0.62, 0.72), uLeaf * vec3(1.9, 1.85, 1.15), t.r * 1.15);
+        c = vM.z > 0.5 ? old : mix(c, mix(vec3(0.24, 0.13, 0.14), young, smoothstep(0.58, 0.70, t.b)), leaf);
+        leaf = max(leaf, vM.z);
         vec3 light = mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * (0.20 + 0.52 * ao) + uMoon * uMoonPower * smoothstep(0.34, 0.95, sun) * (0.10 + 0.62 * open) * (0.35 + 0.65 * ao) * mix(0.35, 1.0, front);
         vec3 o = c * light;
         // Moonlight through the petals: thin clumps glow, thick ones don't.
@@ -394,13 +400,13 @@ export function createWorld(ctx) {
   // Hung under branches; a few small ones sit in each crown and burn until the moon has been watched from there.
   const lanterns = [], leaks = new Float32Array(grove.trees.length).fill(1), leakMap = new THREE.DataTexture(leaks, leaks.length, 1, THREE.RedFormat, THREE.FloatType);
   leakMap.needsUpdate = true;
-  grove.lamps.forEach((l, i) => lanterns.push([l.x, l.y, l.z, rnd(), 0.85 + l.power * 0.3, i, -1]));
+  grove.lamps.forEach((l, i) => lanterns.push([l.x, l.y, l.z, rnd(), l.stone ? 0.5 : 0.85 + l.power * 0.3, i, -1])); // the stone ones are built in shrine.js, round a small light
   for (const t of grove.trees) for (let i = 0; i < 4; i++) {
     const an = [-2.5, -0.62, 0.7, 2.45][i] + range(-0.25, 0.25), d = range(2.2, 3.3);
     lanterns.push([t.crown.x + Math.cos(an) * d, t.crown.y - 0.42 - d * d * 0.05 + range(0, 0.18), t.crown.z + Math.sin(an) * d, rnd(), range(0.62, 0.8), 0, t.id]);
   }
-  const prof = [[0.0, 0.245], [0.075, 0.245], [0.08, 0.205], [0.12, 0.19], [0.165, 0.145], [0.188, 0.075], [0.194, 0], [0.188, -0.075], [0.165, -0.145], [0.12, -0.19], [0.08, -0.205], [0.075, -0.24], [0.012, -0.24], [0.014, -0.42], [0.0, -0.43]].map(([x, y]) => new THREE.Vector2(x, y)).reverse();
-  const lampGeo = new THREE.InstancedBufferGeometry().copy(new THREE.LatheGeometry(prof, [8, 10, 16][fine]));
+  const prof = [[0.0, 0.245], [0.078, 0.245], [0.08, 0.2], [0.14, 0.172], [0.182, 0.095], [0.194, 0], [0.182, -0.095], [0.14, -0.172], [0.08, -0.2], [0.078, -0.24], [0.012, -0.24], [0.0, -0.43]].map(([x, y]) => new THREE.Vector2(x, y)).reverse();
+  const lampGeo = new THREE.InstancedBufferGeometry().copy(new THREE.LatheGeometry(prof, [6, 8, 11][fine]));
   lampGeo.setAttribute("aAt", new THREE.InstancedBufferAttribute(new Float32Array(lanterns.flatMap((l) => l.slice(0, 4))), 4));
   lampGeo.setAttribute("aWho", new THREE.InstancedBufferAttribute(new Float32Array(lanterns.flatMap((l) => l.slice(4))), 3));
   lampGeo.instanceCount = lanterns.length;
@@ -446,7 +452,7 @@ export function createWorld(ctx) {
   halo.frustumCulled = false; halo.renderOrder = 4;
   scene.add(paper, halo);
   const cordPts = [];
-  for (const l of grove.lamps) cordPts.push(l.x, l.y + 0.24, l.z, l.x, l.top + 0.12, l.z);
+  for (const l of grove.lamps) if (!l.stone) cordPts.push(l.x, l.y + 0.24, l.z, l.x, l.top + 0.12, l.z);
   const cords = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(cordPts, 3)), new THREE.LineBasicMaterial({ color: 0x2a1c2c, fog: false }));
   scene.add(cords);
 
@@ -527,7 +533,7 @@ export function createWorld(ctx) {
         if (Math.abs(want - leaks[c.tree]) > 0.004) { leaks[c.tree] += (want - leaks[c.tree]) * Math.min(1, dt * 0.9); leakMap.needsUpdate = true; }
         c.leak = leaks[c.tree] * (0.85 + 0.15 * Math.sin(t * 0.8 + c.tree * 2.1));
       }
-      if (fine) for (const b of barks) b.mesh.geometry = Math.hypot(eye.x - b.mid.x, eye.y - b.mid.y, eye.z - b.mid.z) < [0, 27, 40][fine] ? b.near : b.far;
+      if (fine) for (const b of barks) b.mesh.geometry = Math.hypot(eye.x - b.mid.x, eye.y - b.mid.y, eye.z - b.mid.z) < [0, 23, 31][fine] ? b.near : b.far;
       showNext(dt);
       props.update(dt, t);
     },
@@ -535,7 +541,6 @@ export function createWorld(ctx) {
   };
   ctx.world = world; // props.js already needs it
   const props = createProps(ctx);
-  world.house = props.house; world.odds = props.odds;
   return world;
 }
 
@@ -574,10 +579,10 @@ function barkMaps(paint, uniforms, size, art, THREE) {
         float r = h1(id + float(i) * 17.0), wide = 0.16 + 0.28 * h1(id + 5.0);
         f.x += (h1(id + 9.0) - 0.5) * 0.4; scar = max(scar, step(0.62, r) * smoothstep(wide, wide * 0.6, abs(f.x)) * smoothstep(0.30, 0.10, abs(f.y + 0.12 * sin(f.x * 9.0))));
       }
-      float grain = texture2D(uNoise, u * vec2(6.0, 5.0)).g;
-      float h = 0.16 + 0.44 * rib * (0.55 + 0.45 * fissure) + 0.18 * skin + 0.12 * grain + 0.16 * scar;
+      float grain = texture2D(uNoise, u * vec2(6.0, 5.0)).g * 0.6 + texture2D(uNoise, u * vec2(17.0, 9.0) + 0.3).g * 0.4, flake = 1.0 - texture2D(uNoise, u * vec2(4.0, 3.0) + bend).b; // flakes that have begun to peel
+      float h = 0.12 + 0.42 * rib * (0.55 + 0.45 * fissure) + 0.09 * skin + 0.18 * grain + 0.14 * flake + 0.18 * scar;
       vec3 c = mix(uCrack, uBark, smoothstep(0.24, 0.62, h)); c = mix(c, uRidge, smoothstep(0.62, 0.95, h) * 0.75 + scar * 0.25);
-      c *= 0.82 + 0.36 * skin; c = mix(c, c * vec3(1.12, 0.92, 0.94), n(u * 2.0 + 0.3));
+      c *= 0.90 + 0.18 * skin; c = mix(c, c * vec3(1.12, 0.92, 0.94), n(u * 2.0 + 0.3));
       gl_FragColor = vec4(sqrt(c), clamp(h, 0.0, 1.0));
     }`, { repeat: true, sharp: 8, uniforms: { uNoise: uniforms.uNoise, uCrack: { value: new THREE.Color(art.wood.crack) }, uBark: { value: new THREE.Color(art.wood.bark) }, uRidge: { value: new THREE.Color(art.wood.ridge) } } });
   const normal = paint.shader(size, /* glsl */ `
@@ -593,7 +598,7 @@ function petalGrid(across, along) {
   const pos = [], idx = [], info = [];
   for (let j = 0; j <= along; j++) for (let i = 0; i <= across; i++) {
     const u = (i / across) * 2 - 1, t = j / along, w = 0.07 + 0.43 * Math.sin(Math.PI * t ** 0.85 * 0.86);
-    pos.push(u * w, t * (1 - t * (0.13 * Math.exp(-((u / 0.32) ** 2)) + 0.1 * u * u)), 0.3 * t * t + 0.16 * u * u * t); info.push(t, u);
+    pos.push(u * w, t * (1 - t * (0.2 * Math.exp(-((u / 0.24) ** 2)) + 0.09 * u * u)), 0.3 * t * t + 0.16 * u * u * t); info.push(t, u);
     if (i && j) { const q = j * (across + 1) + i; idx.push(q - 1, q - across - 2, q, q, q - across - 2, q - across - 1); }
   }
   return { pos, idx, info };
@@ -605,7 +610,7 @@ function petalGrid(across, along) {
 // Three by two tiles of sprays on top; below, four hanging sprays, leaves and two single clusters.
 function sprays(ctx, size) {
   const { THREE, paint } = ctx, rnd = mulberry(8), range = (a, b) => a + rnd() * (b - a);
-  const geo = new THREE.BufferGeometry(), pos = [], info = [], idx = [], one = petalGrid(2, 3);
+  const geo = new THREE.BufferGeometry(), pos = [], info = [], idx = [], one = size > 512 ? petalGrid(6, 5) : petalGrid(4, 3);
   for (let p = 0; p < 5; p++) {
     const a = (p / 5) * TAU, c = Math.cos(a), s = Math.sin(a), base = pos.length / 3;
     for (let i = 0; i < one.pos.length; i += 3) { const [x, y, z] = one.pos.slice(i, i + 3); pos.push(x * c - y * s, x * s + y * c, z); }
@@ -644,7 +649,7 @@ function sprays(ctx, size) {
         const b = j * 2.39996 + i, s = j ? 0.024 * Math.sqrt(j / n) + 0.008 : 0, top = 1 - s * 18;
         flower(x + Math.cos(b) * s, y + Math.sin(b) * s, h + top * 0.02 + rnd() * 0.004, F, Math.cos(b) * s * 34 + Math.cos(a) * q * 0.55, Math.sin(b) * s * 34 + Math.sin(a) * q * 0.55, 0.95, 0.60 + 0.34 * Math.min(1, h * 5 + top * 0.35));
       }
-      if (rnd() < 0.3) leaf(x + Math.cos(a) * 0.02, y + Math.sin(a) * 0.02, h + 0.012, range(0.018, 0.028), a + range(-0.6, 0.6), 0.4, 0.5);
+      if (q > 0.55 && rnd() < 0.26) leaf(x + Math.cos(a) * 0.018, y + Math.sin(a) * 0.018, h + 0.004, range(0.028, 0.040), a + range(-0.6, 0.6), 0.4, 0.8);
     }
     for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, q = edge(a) * range(1.05, 1.3); if (q < 1.0) flower(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, 0, F * range(0.7, 1), Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0.8, 0.9); }
   }
@@ -673,8 +678,8 @@ function sprays(ctx, size) {
         vec3 n = normalize(vN); if (n.z < 0.0) n = -n;
         if (uFacing > 0.5) { gl_FragColor = vec4(n.xy * 0.5 + 0.5, n.z, 1.0); return; }
         #if KIND == 0
-          float t = max(vI.x, 0.0), vein = 0.04 * cos(vI.y * 16.0) * t, light = vL * (0.66 + 0.34 * smoothstep(0.0, 0.8, t) - vein) * (0.72 + 0.28 * n.z), heart = 0.95 * smoothstep(0.42, 0.02, t);
-          if (vI.x < -0.5) { light = vI.x < -1.5 ? 1.0 : 0.7; heart = vI.x < -1.5 ? 0.15 : 0.7; }
+          float t = max(vI.x, 0.0), vein = 0.05 * cos(vI.y * 19.0) * t, light = vL * (0.60 + 0.40 * smoothstep(0.0, 0.85, t) - vein) * (0.70 + 0.30 * n.z) * (1.0 - 0.20 * smoothstep(0.62, 1.0, abs(vI.y)) * smoothstep(0.1, 0.4, t)), heart = 0.78 * smoothstep(0.46, 0.04, t) + 0.10 * vein;
+          if (vI.x < -0.5) { light = vI.x < -1.5 ? 1.0 : 0.8; heart = vI.x < -1.5 ? 1.0 : 0.55; } // stamens: full green is pollen
           gl_FragColor = vec4(light, heart, 0.0, 1.0);
         #elif KIND == 1
           gl_FragColor = vec4(vL * (0.5 + 0.5 * vI.x) * (0.6 + 0.4 * n.z), 0.0, 1.0, 1.0);

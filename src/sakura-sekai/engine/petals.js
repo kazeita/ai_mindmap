@@ -3,7 +3,7 @@
 export function createPetals(ctx) {
   const { THREE, scene, palette, shared, quality, look } = ctx;
   const { color, num } = palette, { uniforms } = look;
-  const COUNT = { low: 3000, mid: 7000, high: 15000 }[quality], BOX = 26, SPARKS = 600;
+  const COUNT = { low: 3000, mid: 7000, high: 11000 }[quality], BOX = 26, SPARKS = 600;
   const shape = (n) => {
     const g = new THREE.InstancedBufferGeometry();
     // A cupped petal with a notch.

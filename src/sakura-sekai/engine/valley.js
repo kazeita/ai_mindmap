@@ -163,6 +163,7 @@ export function createValley(ctx, own) {
   }
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), kinds = new Float32Array(list.length * 2);
   list.forEach((b, i) => kinds.set([b[7], b[8]], i * 2));
+  box.setIndex([...box.index.array].filter((_, i) => i < 18 || i >= 24)); // nobody sees a house from below
   box.setAttribute("aKind", new THREE.InstancedBufferAttribute(kinds, 2));
   const city = new THREE.InstancedMesh(box, new THREE.ShaderMaterial({
     uniforms: { ...uniforms, ...own },

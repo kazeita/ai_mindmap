@@ -32,6 +32,12 @@ export function heightAt(x, z) {
   return h;
 }
 
+// The gate she starts in front of, and the path that leads from it past the old tree to Grandma's house.
+export const GATE = { x: 0, z: 6.6, half: 2.35 };
+export const PATH = [[1.0, 18], [0.9, 12], [0, 6.6], [-1.9, 2.9], [-3.1, -0.6], [-5.2, -4.4], [-9.6, -12.5], [-17.5, -19], [-29, -20.5], [-33.4, -31.4]];
+// Stone lanterns: two by the gate, the others along the path. Their light is this high above the ground.
+const STONES = [[-3.45, 7.2], [3.45, 7.2], [-4.6, 0.6], [-6.3, -6.2], [-11.6, -12.9], [-18.2, -17.4], [-29.6, -22.4]], FLAME = 1.24;
+
 // Grandma's house, at the edge on the city side. yaw: which way its open side looks.
 export const HOUSE = { x: -37, z: -37, yaw: 0.35, r: 5.2 };
 
@@ -130,8 +136,12 @@ export function makeGrove(seed = 11) {
     lamps.push({ x: spot0.x, y: hang - drop, z: spot0.z, top: hang, branch: b.id, power: range(0.8, 1.15) });
   }
 
+  for (const [x, z] of STONES) lamps.push({ x, y: heightAt(x, z) + FLAME, z, stone: true, power: 1.05 });
+
   // Push something of radius r out of the trunks and back inside the grove.
-  const spot = {}, blocks = [{ x: HOUSE.x, z: HOUSE.z, r: HOUSE.r }];
+  const spot = {}, blocks = [{ x: HOUSE.x, z: HOUSE.z, r: HOUSE.r, top: 99 }]; // top: how high it reaches; she can jump over the rest
+  for (const [x, z] of STONES) blocks.push({ x, z, r: 0.3, top: heightAt(x, z) + 1.7 });
+  for (const s of [-1, 1]) blocks.push({ x: GATE.x + s * GATE.half, z: GATE.z, r: 0.24, top: heightAt(GATE.x, GATE.z) + 4 });
   const collide = (p, r) => {
     for (const t of trees) {
       const above = p.y - t.y;
@@ -141,6 +151,7 @@ export function makeGrove(seed = 11) {
       if (d < min && d > 1e-4) { p.x = spot.x + (dx / d) * min; p.z = spot.z + (dz / d) * min; }
     }
     for (const b of blocks) {
+      if (p.y > b.top) continue;
       const dx = p.x - b.x, dz = p.z - b.z, min = b.r + r, d = Math.hypot(dx, dz);
       if (d < min && d > 1e-4) { p.x = b.x + (dx / d) * min; p.z = b.z + (dz / d) * min; }
     }
