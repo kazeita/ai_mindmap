@@ -77,9 +77,9 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
 - `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
-- `girl.face(mood)`: a mood from the heroine's moods in `STORY.cast`, or null for play. `girl.pose(name)`: `stand`, `kneel`, `sit`, `turn`, or null for play, where the animation follows `state.girl`. `girl.group` for its place, `girl.head` and `girl.bead` (`Object3D`) for cameras to aim at.
+- `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
-- `stage.set(line)`: the line of the opening that is on screen. `stage.shot(camera, dt, t)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage may write `state.girl`'s place; the player module leaves it alone and puts her back when a run begins.
+- `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
 - `sound.play(name, options)`: one-off sounds. `sound.mute(boolean)`.
 
 ## Events

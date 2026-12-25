@@ -357,7 +357,7 @@ export function createLook(ctx) {
   }
   update();
 
-  return { uniforms, glsl: { pars }, noise, solid, patch, anime, outline, bake, here, lampAt, openAt, dim, lamp: (i) => life[i], setCanopy(list) { canopy = list; }, update, dispose() { noise.dispose(); lampMap.dispose(); lifeMap.dispose(); }, low };
+  return { lights: { key, soft }, uniforms, glsl: { pars }, noise, solid, patch, anime, outline, bake, here, lampAt, openAt, dim, lamp: (i) => life[i], setCanopy(list) { canopy = list; }, update, dispose() { noise.dispose(); lampMap.dispose(); lifeMap.dispose(); }, low };
 }
 
 // The magatama: a comma of light. Points of its outline, unit height, y up, counter-clockwise.

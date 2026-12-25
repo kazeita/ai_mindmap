@@ -297,8 +297,8 @@ export function createCamera(ctx) {
       aspect = camera.aspect;
       if (state.phase === "title" || state.phase === "story") {
         shot = "";
+        if (ctx.stage.shot(camera, dt)) return;
         if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
-        if (ctx.stage?.shot?.(camera, dt, t)) return;
         camera.position.set(Math.sin(t * 0.04) * 30, 13, Math.cos(t * 0.04) * 30);
         camera.lookAt(0, 13, 0);
         return;

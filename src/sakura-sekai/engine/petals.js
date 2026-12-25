@@ -31,11 +31,11 @@ export function createPetals(ctx) {
   const turn = `
     vec3 spin(vec3 p, vec3 a) { float c = cos(a.x), s = sin(a.x); p.yz = mat2(c, s, -s, c) * p.yz; c = cos(a.y); s = sin(a.y); p.xz = mat2(c, s, -s, c) * p.xz; c = cos(a.z); s = sin(a.z); p.xy = mat2(c, s, -s, c) * p.xy; return p; }`;
   const tints = { uFace: { value: color.petal }, uBack: { value: color.petalBack }, uThrough: { value: color.glowThrough } };
-  const drift = { value: new THREE.Vector3() }, share = { value: 1 };
+  const drift = { value: new THREE.Vector3() }, share = { value: 1 }, dry = { value: new THREE.Vector4(0, 0, 0, 1) }; // dry: no petal falls behind this plane, which is Grandma's room
   const fall = new THREE.Mesh(shape(COUNT), new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...uniforms, ...tints, uDrift: drift, uShare: share },
+    side: THREE.DoubleSide, uniforms: { ...uniforms, ...tints, uDrift: drift, uShare: share, uDry: dry },
     vertexShader: /* glsl */ `
-      attribute vec4 aSeed; uniform float uTime, uShare; uniform vec3 uDrift; varying vec3 vN, vWorld; varying float vFade, vGlow; ${turn}
+      attribute vec4 aSeed; uniform float uTime, uShare; uniform vec3 uDrift; uniform vec4 uDry; varying vec3 vN, vWorld; varying float vFade, vGlow; ${turn}
       void main() {
         const float B = ${BOX.toFixed(1)}; vec4 s = aSeed; float t = uTime * (0.7 + 0.6 * s.w) + s.x * 40.0;
         vec3 p = s.xyz * 2.0 * B; p.y -= uTime * (0.55 + 0.5 * s.w); p += uDrift * (0.7 + 0.6 * s.w);
@@ -44,7 +44,7 @@ export function createPetals(ctx) {
         vec3 a = vec3(t * 1.7, t * 1.1 + s.y * 6.0, s.z * 6.0 + sin(t) * 0.8);
         float size = mix(0.036, 0.062, s.w); size = max(size, d * 0.0013);
         vN = spin(vec3(0.0, 0.0, 1.0), a); vWorld = cameraPosition + p + spin(position, a) * size;
-        vFade = step(fract(s.w * 7.31) * 0.999, uShare) * smoothstep(B, B * 0.8, d) * smoothstep(0.35, 0.8, d); vGlow = 0.10 + 0.25 * s.y * smoothstep(16.0, 4.0, vWorld.y);
+        vFade = step(fract(s.w * 7.31) * 0.999, uShare) * smoothstep(B, B * 0.8, d) * smoothstep(0.35, 0.8, d) * step(0.0, dot(vec4(vWorld, 1.0), uDry)); vGlow = 0.10 + 0.25 * s.y * smoothstep(16.0, 4.0, vWorld.y);
         gl_Position = vFade < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: paint,
@@ -78,6 +78,7 @@ export function createPetals(ctx) {
   ctx.events.on("land", ({ mode, x, y, z }) => petals.burst(x, y + 0.1, z, mode === "top" ? 1 : 0.35));
   ctx.events.on("jump", ({ leap, x, y, z }) => petals.burst(x, y + 0.1, z, leap ? 1 : 0.25, 0, leap ? 5 : 0, 0));
   const petals = {
+    dry,
     // strength 1 is about a hundred petals; dx, dy, dz push them one way.
     burst(x, y, z, strength = 0.5, dx = 0, dy = 0, dz = 0) {
       const n = Math.min(160, Math.ceil(strength * 100)), now = ctx.state.time;

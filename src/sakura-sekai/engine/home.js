@@ -2,22 +2,22 @@
 // garden. Built once, shown only while `home` is on screen.
 //
 // In the room's own measure the floor is y 0 and the garden is toward -z.
-// Grandma's eyes are at EYE; Mio kneels at MIO, facing her.
+// Grandma's eyes are at EYE; Ten-chan kneels at SEAT, facing her.
 import { handGeometry } from "./hands.js";
 import { AREA, STITCH, branchShadow, handPaint, stitching, straw, woodGrain } from "./homePaint.js";
-import { mulberry } from "./grove.js";
+import { HOUSE, mulberry } from "./grove.js";
 
-export const EYE = [0, 1.04, 0.62], MIO = [-0.05, 0, -0.68];
-const DOOR = -1.5, YAW = (-70 * Math.PI) / 180;       // it looks along the grove, so the moon is never in view
+export const EYE = [0, 1.04, 0.62], SEAT = [-0.05, 0, -0.68];
+const DOOR = -1.5; // it looks along the grove (HOUSE.yaw), so the moon is never in view
 const LAMP = [0.92, 0.5, -1.16], KEY = [0.8, 1.05, 0.8]; // the paper lamp you see, and one behind Grandma
 const DARK = 0x6b4536, WARM = 0xa8744e, PALE = 0xc9a07a, BLACK = 0x3c2626;
 
 export function createHome(ctx) {
   const { THREE, scene, look, palette, grove, quality, art } = ctx;
   const { color } = palette, rnd = mulberry(61), range = (a, b) => a + rnd() * (b - a), low = quality === "low";
-  const group = new THREE.Group(), plot = grove.house ?? { x: -37, z: -37 };
-  group.position.set(plot.x, grove.heightAt(plot.x, plot.z) + 0.5, plot.z);
-  group.rotation.y = YAW;
+  const group = new THREE.Group();
+  group.position.set(HOUSE.x, grove.heightAt(HOUSE.x, HOUSE.z) + HOUSE.floor, HOUSE.z);
+  group.rotation.y = HOUSE.yaw;
   group.updateMatrixWorld(true);
   group.visible = false;
   scene.add(group);
@@ -103,6 +103,7 @@ export function createHome(ctx) {
     for (const s of [-1, 1]) small.add(new THREE.BoxGeometry(along ? w : 0.032, 0.006, along ? 0.032 : d), put(x + (along ? 0 : s * (w / 2 - 0.016)), 0.002, z + (along ? s * (d / 2 - 0.016) : 0)), 0x3f2f5a);
   }
   timber(-3, -0.06, DOOR - 0.07, 3.2, 0.012, DOOR + 0.05, DARK);
+  for (let i = 0; i < 4; i++) timber(-3, -0.05, DOOR + 0.052 + i * 0.103, 3.2, -0.004, DOOR + 0.151 + i * 0.103, [0x8a5a40, 0x946348, 0x7d5039, 0x8f5f44][i], 0.004); // boards between the sill and the mats
   for (let i = 0; i < 9; i++) timber(-3, -0.08, DOOR - 0.08 - (i + 1) * 0.115, 3.2, -0.028, DOOR - 0.084 - i * 0.115, [0x8a5a40, 0x7d5039, 0x946348][i % 3], 0.004);
   timber(-3, -0.22, -2.66, 3.2, -0.03, -2.62, DARK);
   // Posts, the beam over the opening, the eaves.
@@ -138,7 +139,7 @@ export function createHome(ctx) {
       paper.add(new THREE.PlaneGeometry(w * 2, y1 - y0), put(x + dx, (y0 + y1) / 2, z + dz, turn), 0x000000, (p) => [0.5 + (dx ? p.z - z : p.x - x) / (w * 2), (p.y - y0) / (y1 - y0)]);
   }
 
-  // Beside her knees: a tray with tea and three-coloured dumplings. In front: Mio's cushion.
+  // Beside her knees: a tray with tea and three-coloured dumplings. In front: a cushion for Ten-chan.
   const TRAY = [0.45, -0.03], CUP = [TRAY[0] + 0.07, TRAY[1] - 0.06];
   {
     const [x, z] = TRAY, lathe = (pts) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 28);
@@ -155,7 +156,7 @@ export function createHome(ctx) {
     const pad = new THREE.SphereGeometry(1, 32, 16), q = pad.attributes.position, pow = (a) => Math.sign(a) * Math.abs(a) ** 0.36;
     for (let i = 0; i < q.count; i++) q.setXYZ(i, pow(q.getX(i)) * 0.31, q.getY(i) * 0.045, pow(q.getZ(i)) * 0.31);
     pad.computeVertexNormals();
-    small.add(pad, put(MIO[0], 0.03, MIO[2]), 0x3f7f86);
+    small.add(pad, put(SEAT[0], 0.03, SEAT[2]), 0x3f7f86);
   }
 
   // ---------- the blanket over her knees ----------
@@ -223,6 +224,13 @@ export function createHome(ctx) {
     fragmentShader: "uniform sampler2D uNoise; uniform float uTime; uniform vec3 uLow; varying vec2 vUv2; void main(){ float n = texture2D(uNoise, vec2(vUv2.x * 0.16 + 0.3, vUv2.y * 0.3 - uTime * 0.07)).r; float a = smoothstep(0.42, 0.75, n) * smoothstep(0.5, 0.1, abs(vUv2.x - 0.5)) * smoothstep(0.0, 0.15, vUv2.y) * smoothstep(1.0, 0.35, vUv2.y); gl_FragColor = vec4(mix(vec3(1.0), uLow, 0.4) * 0.8, a * 0.34); }",
   }));
   steam.position.set(CUP[0], 0.1, CUP[1]);
+  // The shade under Ten-chan, darkest where her knees press into the cushion.
+  const under = mesh(new THREE.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: "varying vec2 vUv2; void main(){ vUv2 = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "varying vec2 vUv2; void main(){ float d = length(vUv2 * vec2(1.25, 1.0)); gl_FragColor = vec4(0.09, 0.03, 0.10, 0.72 * smoothstep(0.95, 0.1, d)); }",
+  }));
+  under.position.set(SEAT[0], 0.078, SEAT[2] + 0.02); under.visible = false;
 
   // A glass wind bell under the eaves.
   const bell = new THREE.Group();
@@ -241,7 +249,7 @@ export function createHome(ctx) {
   const spot = { lamp: { value: new THREE.Vector4(0, 1, 0, 0) }, open: { value: 0 } };
   const names = ["offer", "rest", "tap"], built = names.map((n) => handGeometry(THREE, n, low ? 0.36 : 0.26));
   const lines = tex(handPaint(built.map((b, i) => ({ joints: b.joints, palm: i === 0 })), low ? 256 : 512));
-  const skinMat = look.anime({ color: 0xf6cfb6, shade: 0xc58a92, map: lines, here: spot, rim: 0.8, side: THREE.DoubleSide }), line = look.outline(0.0011);
+  const skinMat = look.anime({ color: 0xf6cfb6, shade: 0xc58a92, map: lines, here: spot, rim: 0.5, side: THREE.DoubleSide }), line = look.outline(0.0011);
   const knit = look.anime({ color: 0x9db8a2, shade: 0x5e7488, here: spot, rim: 0.7, side: THREE.DoubleSide, soft: 0.12 });
   built.forEach(({ geometry: g, joints }, i) => {
     const p = g.attributes.position, uv = new Float32Array(p.count * 2);
@@ -299,6 +307,7 @@ export function createHome(ctx) {
     hand.root.quaternion.setFromRotationMatrix(basis.makeBasis(bx, by, bz));
     hand.root.position.set(...at);
   }
+  let staged = false, held = null; const FAR = low ? 24 : 42;
   const home = {
     group, world, light,
     hold: { x: 0, y: 0.74, z: 0.06 }, // where the stone lies in her hands
@@ -317,8 +326,10 @@ export function createHome(ctx) {
       if (kind === "tap") place(right, "tap", [0.13, y + 0.115 - 0.02 * tap, z + 0.075], [-0.62, -0.42 - 0.13 * tap, -0.66], [0.1, -1, 0.3]);
       else place(right, "offer", [0.052, y, z], [-0.1, 0.16, -0.98], [-0.3, 0.95, 0.1]);
     },
-    show(on) { group.visible = on; if (ctx.world?.house) ctx.world.house.visible = !on; },
+    // On stage: Ten-chan sits here and we see it through Grandma's eyes. In the game it is empty, with the lamp left on.
+    show(on) { staged = on; under.visible = on; right.root.visible = left.root.visible = on; group.visible = on; if (!on) home.offer(null); },
     update(dt, t) {
+      if (!staged) group.visible = ctx.state.phase !== "story" && ctx.camera.position.distanceToSquared(group.position) < FAR * FAR;
       if (!group.visible) return;
       const wind = ctx.shared.uWind.value.w, calm = ctx.reducedMotion ? 0.2 : 1;
       flicker.value = 1 + calm * (0.035 * Math.sin(t * 7.3) * Math.sin(t * 2.9 + 1) + 0.02 * Math.sin(t * 13.1));
@@ -327,11 +338,13 @@ export function createHome(ctx) {
       strip.rotation.z = calm * (0.12 * Math.sin(t * 1.7) + 0.25 * wind * Math.sin(t * 2.6)); strip.rotation.y = 0.6 * Math.sin(t * 0.7) * calm;
       bell.rotation.z = calm * 0.05 * Math.sin(t * 1.3);
       v.set(...KEY).sub(w3.set(0, 0.6, 0.05)).transformDirection(group.matrixWorld);
-      spot.lamp.value.set(v.x, v.y, v.z, 0.5);
+      spot.lamp.value.set(v.x, v.y, v.z, 0.15);
     },
+    // The necklace in her palms: `piece` is a group whose middle is the stone, or null.
+    offer(piece) { if (held && held !== piece) group.remove(held); held = piece; if (piece) { group.add(piece); piece.position.set(home.hold.x, home.hold.y, home.hold.z); } },
     dispose() { textures.forEach((t) => t.dispose()); group.traverse((o) => o.geometry?.dispose()); },
   };
   home.hands("rest");
-  home.update(0, 0);
+  home.show(false);
   return home;
 }
