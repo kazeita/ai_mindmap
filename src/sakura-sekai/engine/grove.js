@@ -9,7 +9,7 @@ export function mulberry(a) {
   };
 }
 
-const TREES = 26, RADIUS = 60;
+const TREES = 20, RADIUS = 60;
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // The hill falls toward the city (-z), so every treetop looks out over the ones in front.
@@ -32,8 +32,18 @@ export function heightAt(x, z) {
   return h;
 }
 
-// Grandma's house, at the edge on the city side. yaw: which way its open side looks.
-export const HOUSE = { x: -37, z: -37, yaw: 0.35, r: 5.2 };
+// The gate she starts in front of, and the path that leads from it past the old tree to Grandma's house.
+export const GATE = { x: 0, z: 6.6, half: 2.35 };
+export const PATH = [[1.0, 18], [0.9, 12], [0, 6.6], [-1.9, 2.9], [-3.1, -0.6], [-5.2, -4.4], [-9.6, -12.5], [-17.5, -19], [-29, -21.5], [-32.4, -30.5], [-33.5, -37.4]];
+// Stone lanterns: two by the gate, the others along the path. Their light is this high above the ground.
+const STONES = [[-3.45, 7.2], [3.45, 7.2], [-4.6, 0.6], [-6.3, -6.2], [-11.6, -12.9], [-18.2, -17.4], [-29.6, -22.4]], FLAME = 1.24;
+
+// Grandma's house, at the edge on the city side. yaw: which way its open side looks; floor: how high above the soil.
+export const HOUSE = { x: -37, z: -37, yaw: (-70 * Math.PI) / 180, r: 5.2, floor: 0.5 };
+// From the house's own measure (home.js, house.js) to the world.
+export const housePoint = (x, z) => ({ x: HOUSE.x + x * Math.cos(HOUSE.yaw) + z * Math.sin(HOUSE.yaw), z: HOUSE.z - x * Math.sin(HOUSE.yaw) + z * Math.cos(HOUSE.yaw) });
+// Four rounds that together cover it.
+export const HOUSE_ROUNDS = [[-1.5, -1.15], [1.7, -1.15], [-1.5, 1.2], [1.7, 1.2]].map(([x, z]) => ({ ...housePoint(x, z), r: 2.05 }));
 
 // The trunk bends: this is where its middle is, y metres above its foot.
 export function axisAt(tree, y, out = {}) {
@@ -55,7 +65,7 @@ export function pointOn(branch, t, out = {}) {
   return out;
 }
 
-export function makeGrove(seed = 11) {
+export function makeGrove(seed = 176) {
   const rnd = mulberry(seed);
   const range = (lo, hi) => lo + rnd() * (hi - lo);
   const trees = [];
@@ -70,14 +80,15 @@ export function makeGrove(seed = 11) {
   plant(0, 0, 27, 1.5);
   for (let tries = 0; trees.length < TREES && tries < 9000; tries++) {
     const from = trees[Math.floor(rnd() * trees.length)];
-    const a = range(0, Math.PI * 2), d = range(12, 15.5);
+    const a = range(0, Math.PI * 2), d = range(15.2, 18.5);
     const x = from.x + Math.cos(a) * d, z = from.z + Math.sin(a) * d;
     if (Math.hypot(x, z) > RADIUS - 9) continue;
     // Behind the old tree its crown would hide the moon: that is the glade where she starts.
     if (z > 5 && Math.abs(x) < 14.5) continue;
-    if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 11.6)) continue;
+    if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 14.8)) continue; // room to fly and to see between them
     if (POOLS.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 2.2)) continue;
     if (Math.hypot(HOUSE.x - x, HOUSE.z - z) < HOUSE.r + 5.5) continue;
+    if (PATH.some(([px, pz], i) => { const [qx, qz] = PATH[Math.min(i + 1, PATH.length - 1)]; return [0, 0.25, 0.5, 0.75].some((u) => Math.hypot(px + (qx - px) * u - x, pz + (qz - pz) * u - z) < 2.6); })) continue;
     plant(x, z, 15.4 + z * 0.045 + range(-1.5, 1.5), range(0.58, 0.84));
   }
 
@@ -86,7 +97,7 @@ export function makeGrove(seed = 11) {
     const near = trees
       .filter((o) => o !== tree)
       .map((o) => ({ a: Math.atan2(o.z - tree.z, o.x - tree.x), d: Math.hypot(o.x - tree.x, o.z - tree.z) }))
-      .filter((o) => o.d < 19)
+      .filter((o) => o.d < 23)
       .sort((p, q) => p.d - q.d);
     const grow = (y, angle, length) => {
       const c = axisAt(tree, y), r = tree.r * (1 - 0.6 * (y / tree.height)) * 0.7;
@@ -105,14 +116,13 @@ export function makeGrove(seed = 11) {
       branches.push(branch);
       tree.branches.push(branch.id);
     };
-    let level = 0;
-    for (let y = 3; y < tree.height - 2.4; y += range(2.7, 3.3), level++) {
-      const taper = 1 - 0.32 * (y / tree.height);
-      const toward = near[level % Math.max(1, near.length)];
-      const angle = toward ? toward.a + range(-0.22, 0.22) : range(0, Math.PI * 2);
-      const long = toward ? Math.max(3.8, Math.min(6.6, toward.d / 2 - 1.1)) : range(3.8, 5.6);
-      grow(y, angle, long * taper);
-      grow(y + 1.3, angle + Math.PI * range(0.72, 1.28), range(3.8, 5.8) * taper);
+    // One branch at a time, like a winding stair: every other one points at a
+    // neighbour, the next one away from it, so there is always air above her head.
+    let level = 0, last = 0;
+    for (let y = 3; y < tree.height - 2.4; y += range(2.2, 2.6), level++) {
+      const taper = 1 - 0.25 * (y / tree.height), toward = level % 2 ? null : near[(level / 2) % Math.max(1, near.length)];
+      last = toward ? toward.a + range(-0.2, 0.2) : last + Math.PI * range(0.72, 1.28);
+      grow(y, last, (toward ? Math.max(4.4, Math.min(7.4, toward.d / 2 - 1.2)) : range(4.2, 6)) * taper);
     }
     const top = axisAt(tree, tree.height);
     tree.crown = { x: top.x, y: tree.y + tree.height + 0.7, z: top.z };
@@ -125,13 +135,18 @@ export function makeGrove(seed = 11) {
     pointOn(b, t, spot0);
     const up = spot0.y - heightAt(spot0.x, spot0.z);
     const pool = POOLS.some((p) => Math.hypot(p.x - spot0.x, p.z - spot0.z) < p.r + 3.5); // water to mirror it
-    if (up > 14 || pick > (b.tree === 0 ? 0.75 : pool ? 0.95 : 0.48)) continue;
+    if (up > 14 || pick > (b.tree === 0 ? 0.75 : pool ? 0.95 : 0.72)) continue;
     const hang = spot0.y - 2 * (b.ra + (b.rb - b.ra) * t);
     lamps.push({ x: spot0.x, y: hang - drop, z: spot0.z, top: hang, branch: b.id, power: range(0.8, 1.15) });
   }
 
+  for (const [x, z] of STONES) lamps.push({ x, y: heightAt(x, z) + FLAME, z, stone: true, power: 1.05 });
+  { const { x, z } = housePoint(1.95, -3.05), floor = heightAt(HOUSE.x, HOUSE.z) + HOUSE.floor; lamps.push({ x, y: floor + 1.62, z, top: floor + 2.2, power: 1.25 }); } // by Grandma's veranda
+
   // Push something of radius r out of the trunks and back inside the grove.
-  const spot = {}, blocks = [{ x: HOUSE.x, z: HOUSE.z, r: HOUSE.r }];
+  const spot = {}, blocks = HOUSE_ROUNDS.map((b) => ({ ...b, top: 99 })); // top: how high it reaches; she can jump over the rest
+  for (const [x, z] of STONES) blocks.push({ x, z, r: 0.3, top: heightAt(x, z) + 1.7 });
+  for (const s of [-1, 1]) blocks.push({ x: GATE.x + s * GATE.half, z: GATE.z, r: 0.24, top: heightAt(GATE.x, GATE.z) + 4 });
   const collide = (p, r) => {
     for (const t of trees) {
       const above = p.y - t.y;
@@ -141,6 +156,7 @@ export function makeGrove(seed = 11) {
       if (d < min && d > 1e-4) { p.x = spot.x + (dx / d) * min; p.z = spot.z + (dz / d) * min; }
     }
     for (const b of blocks) {
+      if (p.y > b.top) continue;
       const dx = p.x - b.x, dz = p.z - b.z, min = b.r + r, d = Math.hypot(dx, dz);
       if (d < min && d > 1e-4) { p.x = b.x + (dx / d) * min; p.z = b.z + (dz / d) * min; }
     }

@@ -53,7 +53,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `art` (art.js), `story` (story.js), `rng()` seeded: use it for layout, never `Math.random`.
 - `palette.color.*` live `THREE.Color` objects and `palette.num.*` live numbers, named as in `ART.beats`. **Take colours by reference** (`{ value: palette.color.mist }`) and the world changes by itself as moons are watched. Constants for one thing (wood, wolf, necklace) are in `ctx.art`.
 - `shared.uTime, uGirl (vec3), uMoonDir (vec3), uWind (vec4: direction xyz, strength w)`: uniform objects for any shader. petal-and-sound writes `uWind`.
-- `grove`: see below. `view {yaw, pitch}`: where the player is looking. `input {move{x,y}, look{x,y}, jump, leap}`: `jump` and `leap` are true for one frame.
+- `grove`: see below. `view {yaw, pitch}`: where the player is looking. `input {move{x,y}, look{x,y}, jump, leap, tap}`: `jump`, `leap` and `tap` (a click or tap on the picture) are true for one frame.
 - every module by name: `ctx.world`, `ctx.petals`, `ctx.girl`, `ctx.wolves`, `ctx.stage`, `ctx.post`.
 
 ## ctx.state
@@ -64,7 +64,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `pace`: 1, or less for a moment of slow motion after a narrow dodge.
 - `aim {branch, t, x, y, z}`: where the next jump lands; `branch` is -1 when there is nowhere.
 - `wolves [{id,x,y,z,yaw,pitch,roll,speed,mode,time,charge,size,necklace}]`. Modes: `roam, chase, aim, dive, recover, howl, carry`. `charge` is 0..1 during the warning before a dive.
-- `moons`, `best`, `record`, `watch` 0..1 while watching the moon, `rest` seconds the wolves still hold back, `watched` set of tree ids.
+- `moons`, `best`, `record`, `watch` 1 while she can catch the moon, `ring {on, size, show, hit, match, tries}` the circle that closes in on it (size 1 fits), `rest` seconds the wolves still hold back, `watched` set of tree ids.
 
 ## grove
 
@@ -77,14 +77,14 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
 - `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
-- `girl.face(mood)`: a mood from the heroine's moods in `STORY.cast`, or null for play. `girl.pose(name)`: `stand`, `kneel`, `sit`, `turn`, or null for play, where the animation follows `state.girl`. `girl.group` for its place, `girl.head` and `girl.bead` (`Object3D`) for cameras to aim at.
+- `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
-- `stage.set(line)`: the line of the opening that is on screen. `stage.shot(camera, dt, t)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage may write `state.girl`'s place; the player module leaves it alone and puts her back when a run begins.
+- `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
 - `sound.play(name, options)`: one-off sounds. `sound.mute(boolean)`.
 
 ## Events
 
-`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,hit,x,y,z}), `moon`({count,tree}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
+`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,hit,x,y,z}), `moon`({count,tree,perfect}), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
 
 ## Budgets
 

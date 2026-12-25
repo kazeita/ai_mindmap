@@ -45,3 +45,16 @@ test("no branch grows through another tree's trunk", () => {
     }
   }
 });
+
+test("there is room above most branches, and between the trees", () => {
+  let low = 0;
+  for (const b of grove.branches) {
+    const tight = grove.branches.some((o) => o !== b && [0.2, 0.4, 0.6, 0.8].some((s) => STOPS.some((t) => {
+      const p = pointOn(b, s), q = pointOn(o, t), up = q.y - p.y;
+      return up > 0.3 && up < 2.2 && Math.hypot(q.x - p.x, q.z - p.z) < 1.5;
+    })));
+    if (tight) low++;
+  }
+  assert.ok(low < grove.branches.length * 0.08, `${low} branches have another one at head height`);
+  for (const a of grove.trees) for (const b of grove.trees) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 14);
+});

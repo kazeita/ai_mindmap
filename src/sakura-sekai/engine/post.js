@@ -40,7 +40,7 @@ export function createPost(ctx) {
       }
       gl_FragColor = vec4(c, 1.0);
     }`);
-  const grow = pass({ tex: T(), base: T(), px: V2(), mixUp: { value: 0.75 } }, /* glsl */ `
+  const grow = pass({ tex: T(), base: T(), px: V2(), mixUp: { value: 0.68 } }, /* glsl */ `
     uniform sampler2D tex, base; uniform vec2 px; uniform float mixUp;
     void main() {
       vec3 c = texture2D(tex, vUv).rgb * 4.0;
@@ -72,11 +72,11 @@ export function createPost(ctx) {
       gl_FragColor = vec4(c / sum, 1.0);
     }`);
   const finish = pass({
-    tex: T(), bloomTex: T(), shaftTex: T(), size: V2(), time: shared.uTime,
+    tex: T(), bloomTex: T(), shaftTex: T(), depth: T(), range: V2(), size: V2(), time: shared.uTime,
     grade: { value: new THREE.Vector4() },  // exposure, contrast, saturation, bloom
     tint: { value: color.shadowTint }, moon: { value: color.moon }, trim: { value: new THREE.Vector4() }, // vignette, grain, flash, fade
   }, /* glsl */ `
-    uniform sampler2D tex, bloomTex, shaftTex; uniform vec2 size; uniform float time; uniform vec4 grade, trim; uniform vec3 tint, moon;
+    uniform sampler2D tex, bloomTex, shaftTex, depth; uniform vec2 size, range; uniform float time; uniform vec4 grade, trim; uniform vec3 tint, moon;
     float grain(vec2 p) { uvec2 q = uvec2(p) * uvec2(1597334673u, 3812015801u); return float((q.x ^ q.y) * 1597334673u) / 4294967295.0; }
     // Uchimura's curve: keeps pinks pink where the usual film curve turns them grey.
     vec3 film(vec3 x) {
@@ -86,21 +86,40 @@ export function createPost(ctx) {
       vec3 w0 = 1.0 - smoothstep(0.0, m, x), w2 = step(S0, x);
       return toe * w0 + x * (1.0 - w0 - w2) + top * w2;
     }
+    float away(vec2 uv) { float z = texture2D(depth, uv).r * 2.0 - 1.0; return 2.0 * range.x * range.y / (range.y + range.x - z * (range.y - range.x)); }
     void main() {
       vec3 c = texture2D(tex, vUv).rgb;
-      c += texture2D(bloomTex, vUv).rgb * grade.w * 0.32 + texture2D(shaftTex, vUv).rgb * moon;
+      #if TAPS > 0
+        // A soft cool shade behind everything that stands in front of something else: it lifts the near off the far.
+        float here = away(vUv), behind = 0.0;
+        if (here < 500.0) { // never on the sky or the moon
+          for (int i = 0; i < TAPS; i++) {
+            float a = float(i) * 2.39996 + 0.6, r = (0.35 + 0.65 * float(i) / float(TAPS)) * 0.017;
+            behind += smoothstep(0.10, 0.55, (here - away(vUv + vec2(cos(a) * size.y / size.x, sin(a)) * r)) / here);
+          }
+          c *= mix(vec3(1.0), vec3(0.50, 0.56, 0.74), behind / float(TAPS) * 0.8);
+        }
+      #endif
+      c += texture2D(bloomTex, vUv).rgb * grade.w * 0.25 + texture2D(shaftTex, vUv).rgb * moon;
       c = film(c * grade.x);
       float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = max(mix(vec3(y), c, grade.z), 0.0);
       c = pow(c / 0.4, vec3(grade.y)) * 0.4;
-      c += tint * 0.22 * pow(1.0 - clamp(y, 0.0, 1.0), 6.0);
+      c += tint * 0.09 * pow(1.0 - clamp(y, 0.0, 1.0), 6.0);
+      // Cool and warm pulled apart: hazy violet turns to blue, lamplight and city stay gold, shadows sink.
+      // Strong pure colours (her hair, the cord) are left alone.
+      float top = max(c.r, max(c.g, c.b)), pure = 1.0 - min(c.r, min(c.g, c.b)) / max(top, 1e-4), cool = smoothstep(-0.12, 0.10, (c.b - c.r) / max(top, 0.05)) * (1.0 - smoothstep(0.62, 0.86, pure));
+      c.r *= 1.0 - 0.06 * cool; // more than this turns the blossom blue
+      c.b *= 1.0 + 0.04 * cool;
+      c *= mix(vec3(0.90, 0.97, 1.08), vec3(1.03, 1.005, 0.96), smoothstep(0.03, 0.55, y));
       vec2 q = vUv - 0.5; q.x *= min(size.x / size.y, 1.4);
       c *= 1.0 - trim.x * smoothstep(0.25, 0.95, length(q) * 1.25);
       c = mix(mix(c, vec3(1.0, 0.97, 0.93), trim.z), vec3(0.01, 0.01, 0.03), trim.w);
       c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+      c = mix(c, smoothstep(0.0, 1.0, c), 0.30); // deeper shadows, clean lights
       float g = grain(gl_FragCoord.xy + floor(fract(time * 0.37) * 640.0) * vec2(7.0, 13.0)) - 0.5;
       gl_FragColor = vec4(c + g * trim.y, 1.0);
-    }`);
+    }`, { TAPS: quality === "high" ? 9 : low ? 0 : 5 });
 
   const draw = (mat, to) => { quad.material = mat; renderer.setRenderTarget(to); renderer.render(flatScene, flatCam); };
   const moonAt = new THREE.Vector3(), look = new THREE.Vector3();
@@ -162,7 +181,7 @@ export function createPost(ctx) {
       draw(rays, shaft);
 
       const f = finish.uniforms;
-      f.tex.value = picture; f.bloomTex.value = up[0].texture; f.shaftTex.value = shaft.texture;
+      f.tex.value = picture; f.bloomTex.value = up[0].texture; f.shaftTex.value = shaft.texture; f.depth.value = main.depthTexture; f.range.value.set(camera.near, camera.far);
       f.grade.value.set(num.exposure, num.contrast, num.saturation, num.bloom);
       f.trim.value.set(art.finish.vignette, art.finish.grain, ctx.reducedMotion ? 0 : post.flash, post.fade);
       draw(finish, null);

@@ -1,53 +1,84 @@
-// The sky, the moon with its missing piece, the mountains and the city below.
+// The sky and the moon with its missing piece. What stands on the horizon is in valley.js.
 import { beadPoints } from "./look.js";
 import { mulberry } from "./grove.js";
+import { SKY, createValley } from "./valley.js";
 
 export function createSky(ctx) {
-  const { THREE, scene, palette, look, art, events, quality } = ctx;
-  ctx.paint = createPainter(ctx); // world.js, city.js and props.js use it too
+  const { THREE, scene, palette, look, art, events, quality, state } = ctx;
+  ctx.paint = createPainter(ctx); // world.js and ground.js use it too
   const { color, num } = palette, { uniforms } = look;
   const own = {
     uTop: { value: color.skyTop }, uMid: { value: color.skyMid }, uLow: { value: color.skyLow }, uCity: { value: color.city },
-    uNums: { value: new THREE.Vector4() }, // stars, city, moon size, unused
+    uNums: { value: new THREE.Vector4() }, // stars, city, moon size, share of the city's light that has risen
   };
 
   // ---------- dome ----------
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(2000, 48, 32), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { ...uniforms, ...own },
-    vertexShader: "varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); }",
+  // Drawn after the trees, on the far plane: only the sky you can see costs anything.
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2000, ...(quality === "low" ? [24, 16] : [40, 24])), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: { ...uniforms, ...own, uHeap: { value: heaps(ctx.paint, uniforms, quality === "low" ? 2048 : 4096) } }, defines: quality === "low" ? { LOW_LIGHT: "" } : {},
+    vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }",
     fragmentShader: /* glsl */ `
-      ${look.glsl.pars}
-      uniform vec3 uTop, uMid, uLow, uCity; uniform vec4 uNums; varying vec3 vD;
+      ${look.glsl.pars} ${SKY}
+      varying vec3 vD; uniform sampler2D uHeap;
       float h31(vec3 p) { p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
-      float stars(vec3 d, float n) {
+      vec3 stars(vec3 d, float n, float few) {
         vec3 p = d * n, id = floor(p); float s = h31(id);
+        if (s < few) return vec3(0.0);
         vec3 at = id + 0.5 + (vec3(h31(id + 3.1), h31(id + 7.7), h31(id + 1.3)) - 0.5) * 0.6;
-        float r = length(p - at), twinkle = 0.7 + 0.3 * sin(uTime * (1.0 + s * 3.0) + s * 90.0);
-        return step(0.955, s) * smoothstep(0.11, 0.0, r) * twinkle * (0.4 + 2.2 * fract(s * 57.0));
+        float r = length(p - at), k = fract(s * 57.0), twinkle = 0.7 + 0.3 * sin(uTime * (1.0 + s * 3.0) + s * 90.0);
+        return mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.72), fract(s * 131.0)) * (smoothstep(0.11, 0.0, r) + 0.12 * smoothstep(0.34, 0.0, r) * step(0.8, k)) * twinkle * (0.3 + 2.4 * k * k);
       }
+      vec4 n4(vec2 p) { return texture2D(uNoise, p); }
       void main() {
-        vec3 d = normalize(vD); float h = d.y;
-        vec3 c = mix(uLow, uMid, smoothstep(-0.02, 0.24, h)); c = mix(c, uTop, smoothstep(0.16, 0.72, h));
-        c *= 0.62;
-        float m = max(dot(d, uMoonDir), 0.0);
-        c += uMoon * (0.10 * pow(m, 5.0) + 0.30 * pow(m, 60.0));
-        float veil = smoothstep(0.02, 0.35, h);
-        float milky = texture2D(uNoise, d.xy * 0.9 + 0.2).r * smoothstep(0.42, 0.0, abs(dot(d, normalize(vec3(0.75, 0.42, 0.5)))));
-        c += (vec3(0.50, 0.52, 0.90) * milky * milky * 0.5 + stars(d, 130.0) + stars(d, 70.0) * 1.4) * uNums.x * veil * (1.0 - 0.8 * pow(m, 12.0));
-        // Long clouds, lit from behind by the moon.
-        vec2 q = d.xz / (h + 0.16) * 0.11;
-        float n = texture2D(uNoise, q + uTime * 0.0006).r * 0.62 + texture2D(uNoise, q * 2.7 - uTime * 0.0011).r * 0.28 + texture2D(uNoise, q * 7.3).g * 0.10;
-        float cloud = smoothstep(0.50, 0.78, n) * smoothstep(0.01, 0.12, h) * (1.0 - smoothstep(0.45, 0.8, h));
-        float rim = smoothstep(0.50, 0.60, n) - smoothstep(0.60, 0.78, n);
-        vec3 lit = mix(uMid * 0.55, uLow * 0.75, 0.5) + uMoon * (0.10 + 0.9 * pow(m, 9.0)) * (0.35 + rim);
-        c = mix(c, lit, cloud * 0.72);
-        // The city's light on the haze.
-        float toward = smoothstep(-0.35, 0.9, -d.z);
-        c += uCity * uNums.y * (0.42 * exp(-abs(h + 0.02) * 16.0) + 0.16 * exp(-abs(h) * 5.0)) * (0.25 + 0.75 * toward);
+        vec3 d = normalize(vD), c = skyBase(d); float h = d.y, m = max(dot(d, uMoonDir), 0.0), turn = atan(d.x, -d.z), night = uNums.x;
+        // Stars, and the river of them that crosses the sky.
+        float high = smoothstep(0.03, 0.34, h) * (1.0 - 0.85 * smoothstep(0.90, 0.99, m));
+        vec3 far = stars(d, 95.0, 0.955) + stars(d.zxy, 170.0, 0.93) * 0.45;
+        float across = dot(d, vec3(0.50, 0.56, 0.66)), dust = n4(d.xz * 0.75 + d.y * 0.4).r, knots = n4(d.zx * 2.3 + 0.4).a;
+        float river = exp(-across * across * 26.0) * (0.35 + 0.95 * dust) * (1.0 - 0.75 * exp(-pow((across + 0.03 + (dust - 0.5) * 0.16) * 15.0, 2.0)) * knots);
+        far += mix(vec3(0.42, 0.36, 0.86), vec3(0.95, 0.70, 0.86), exp(-across * across * 120.0) * knots) * river * 0.36;
+        #ifndef LOW_LIGHT
+          far += stars(d.yzx, 300.0, 0.90) * river * 0.9;
+        #endif
+        c += far * high * night * (0.35 + 0.65 * smoothstep(-0.2, 0.5, h));
+        // Now and then one falls.
+        float beat = floor(uTime / 11.0), go = (uTime / 11.0 - beat) * 11.0, r1 = h31(vec3(beat, 3.0, 7.0)), r2 = h31(vec3(beat, 9.0, 2.0));
+        vec3 s0 = normalize(vec3(r1 * 2.4 - 1.2, 0.55 + 0.35 * r2, -0.7)), way = normalize(vec3(r2 - 0.5, -0.42, 0.18)), e = d - s0; float along = dot(e, way), side = length(e - way * along);
+        c += uDisc0() * smoothstep(0.0022, 0.0, side) * smoothstep(go * 0.9 - 0.26, go * 0.9, along) * step(along, go * 0.9) * smoothstep(0.9, 0.3, go) * high * 1.6;
+
+        // Thin high clouds, bright where the moon shines through their edges.
+        vec2 q = d.xz / (abs(h) + 0.14) * 0.034 + vec2(uTime * 0.0004, 0.0), w = n4(q * 1.7 + 0.3).rg - 0.5;
+        float n = n4(q + w * 0.10).r * 0.62 + n4(q * 2.9 + w * 0.16).r * 0.26 + n4(q * 9.0 + w * 0.2).a * 0.12, n2 = n4(q + w * 0.10 + normalize(uMoonDir.xz - d.xz) * 0.012).r * 0.62 + n4(q * 2.9 + w * 0.16).r * 0.26 + 0.06;
+        float veil = smoothstep(0.46, 0.70, n) * smoothstep(0.03, 0.20, h) * (1.0 - 0.6 * smoothstep(0.5, 0.9, h)), silver = clamp(0.5 + (n - n2) * 7.0, 0.0, 1.0);
+        vec3 thin = mix(uMid, uLow, 0.45) * (0.34 + 0.22 * silver) + uMoon * (0.06 + 0.85 * pow(m, 8.0)) * (0.35 + 0.9 * silver);
+        c = mix(c, thin, veil * 0.66);
+
+        // Long flat clouds in two layers above the glow. The city and the last light burn on their undersides, the moon silvers those near it.
+        c += uCity * uNums.y * (1.0 - 0.7 * uNums.w) * exp(-max(h, 0.0) * 9.0) * 0.16 * (exp(-pow((turn + 0.26) / 0.26, 2.0)) + 0.7 * exp(-pow((turn - 0.45) / 0.22, 2.0))); // the haze over each downtown
+        if (h > 0.0 && h < 0.52) for (int i = 0; i < 2; i++) {
+          float k = float(i), u = turn / 6.28318 * (2.0 + k) + uTime * (0.00022 + 0.00016 * k) + k * 0.37, rise = h * (2.3 - 0.7 * k) + k * 0.21, warp = (n4(vec2(u * 2.0, rise * 1.3)).r - 0.5) * 0.10;
+          float here = n4(vec2(u, rise + warp)).r * 0.68 + n4(vec2(u * 4.0, rise * 3.0 + warp * 2.0)).r * 0.32, under = n4(vec2(u, rise + warp - 0.045)).r * 0.68 + n4(vec2(u * 4.0, rise * 3.0 + warp * 2.0 - 0.09)).r * 0.32;
+          float cover = smoothstep(0.50, 0.60, here) * smoothstep(0.02 + 0.07 * k, 0.12 + 0.08 * k, h) * smoothstep(0.50, 0.26, h), lit = smoothstep(0.00, 0.10, here - under), rim = smoothstep(0.62, 0.52, here);
+          vec3 body = mix(mix(uTop, uMid, 0.62) * 0.46, mix(uMid, uLow, 0.35) * 0.42, exp(-h * 7.0)), glow = mix(mix(uLow, uMid, 0.25) * 0.74, uMoon * 0.95, 0.75 * pow(m, 5.0));
+          c = mix(c, mix(body, glow, clamp(lit * 0.75 + rim * (0.25 + 0.6 * pow(m, 4.0)), 0.0, 1.0)), cover * (0.80 - 0.2 * k));
+        }
+
+        // Great clouds stand along the horizon, rose where the light reaches them and violet in their folds.
+        if (h > -0.02 && h < 0.33) {
+          vec2 at = vec2(turn / 6.28318 + 0.5, (h + 0.02) / 0.35); vec4 k = texture2D(uHeap, at);
+          float edge = 0.5 + 0.10 * (n4(vec2(turn * 5.0, h * 5.0)).a - 0.4), soft = max(fwidth(k.b), 0.03), cover = smoothstep(edge - soft, edge + soft, k.b);
+          vec2 bump = k.rg * 2.0 - 1.0; float round = sqrt(max(0.0, 1.0 - dot(bump, bump)));
+          vec2 way2 = normalize(vec2(-turn, 0.28 + 0.25 * abs(turn))); // toward the moon, and always a little from above
+          float lit = clamp(dot(bump, way2) * 0.62 + 0.30 * round + 0.10, 0.0, 1.0) * (0.55 + 0.45 * k.a);
+          vec3 fold = mix(uTop, uMid, 0.78) * (0.42 + 0.34 * round * k.a), rose = mix(uLow, uMoon, 0.5) * (0.42 + 0.50 * pow(m, 3.0));
+          vec3 o = mix(fold, mix(mix(uMid, uLow, 0.55) * 0.60, rose, smoothstep(0.42, 0.80, lit)), smoothstep(0.16, 0.46, lit));
+          o += uCity * uNums.y * (1.0 - 0.7 * uNums.w) * 0.20 * exp(-h * 14.0) * smoothstep(-0.35, 0.9, -d.z) + uMoon * smoothstep(edge + 0.16, edge, k.b) * (0.04 + 0.55 * pow(m, 5.0));
+          c = mix(c, mix(o, skyBase(vec3(d.x, 0.03, d.z)), 0.12 + 0.76 * exp(-max(h, 0.0) * 17.0)), cover * 0.95);
+        }
         gl_FragColor = vec4(c, 1.0);
-      }`,
+      }`.replace("uDisc0()", "vec3(1.0, 0.95, 0.88)"),
   }));
-  dome.renderOrder = -10; dome.frustumCulled = false;
+  dome.renderOrder = 50; dome.frustumCulled = false;
   scene.add(dome);
 
   // ---------- moon ----------
@@ -97,81 +128,27 @@ export function createSky(ctx) {
   moon.renderOrder = -9; moon.frustumCulled = false;
   scene.add(moon);
 
-  // ---------- mountains and city ----------
-  const rnd = mulberry(31);
-  const ridge = (z, base, height, tone, seed) => {
-    const pts = [], w = 1500, r = mulberry(seed), ph = [r() * 6, r() * 6, r() * 6];
-    const shape = new THREE.Shape();
-    shape.moveTo(-w, base - 300);
-    for (let x = -w; x <= w; x += 12) {
-      const y = base + height * (0.5 + 0.28 * Math.sin(x * 0.0041 + ph[0]) + 0.16 * Math.sin(x * 0.0103 + ph[1]) + 0.07 * Math.sin(x * 0.031 + ph[2]) + 0.03 * Math.sin(x * 0.09 + ph[0] * 3));
-      pts.push(y); shape.lineTo(x, y);
-    }
-    shape.lineTo(w, base - 300);
-    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.ShaderMaterial({
-      uniforms: { ...uniforms, ...own, uTone: { value: tone } }, depthWrite: true,
-      vertexShader: "varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW,1.0); }",
-      fragmentShader: `uniform vec3 uMid, uLow, uCity; uniform vec4 uNums; uniform float uTone; varying vec3 vW;
-        void main(){ float up = smoothstep(-60.0, 160.0, vW.y); vec3 c = mix(uLow * 0.62 + uCity * uNums.y * 0.25, uMid * 0.42, up * 0.75 + 0.1); gl_FragColor = vec4(mix(c, uMid * 0.18, uTone), 1.0); }`,
-    }));
-    mesh.position.z = z;
-    scene.add(mesh);
-    return mesh;
-  };
-  ridge(-1500, -40, 230, 0.12, 5);
-  ridge(-1250, -60, 150, 0.4, 9);
-
-  // Thousands of windows: boxes in the valley, lit in the shader.
-  const COUNT = { low: 420, mid: 800, high: 1300 }[quality];
-  const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const city = new THREE.InstancedMesh(box, new THREE.ShaderMaterial({
-    uniforms: { ...uniforms, ...own },
-    vertexShader: /* glsl */ `
-      varying vec3 vP, vNn, vW, vS; varying float vId;
-      void main() {
-        vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-        vP = position * vS; vNn = normal; vId = fract(instanceMatrix[3].x * 0.137 + instanceMatrix[3].z * 0.071);
-        vW = (instanceMatrix * vec4(position, 1.0)).xyz;
-        gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
-      }`,
+  // The catch: a circle that closes in on the moon. rules.js moves it (state.ring).
+  const circle = { value: new THREE.Vector4(3, 0, 0, 0) }; // width in moons, opacity, 0..1 of the burst, 0..1 how well it fits
+  const ring = new THREE.Mesh(moon.geometry, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false,
+    uniforms: { uMoonDir: uniforms.uMoonDir, uNums: own.uNums, uCircle: circle, uDisc: { value: color.disc } },
+    vertexShader: moon.material.vertexShader.replace("* 1.6", "* 3.2"),
     fragmentShader: /* glsl */ `
-      uniform vec3 uMid, uLow, uCity, uTop; uniform vec4 uNums; uniform float uTime;
-      varying vec3 vP, vNn, vW, vS; varying float vId;
-      float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      uniform vec4 uCircle; uniform vec3 uDisc; varying vec2 vP;
+      float band(float r, float middle, float wide) { return 1.0 - smoothstep(wide, wide + fwidth(r) * 1.5, abs(r - middle)); }
       void main() {
-        float far = smoothstep(420.0, 1250.0, length(vW.xz)), up = clamp((vW.y + 75.0) / 130.0, 0.0, 1.0);
-        vec3 wall = mix(uTop * 0.5, uMid * 0.30, 0.5);
-        float side = abs(vNn.x) > 0.5 ? vP.z : vP.x;
-        vec2 cellSize = vec2(3.2, 4.0), q = vec2(side, vP.y) / cellSize, id = floor(q), f = fract(q);
-        float px = max(fwidth(q.x), fwidth(q.y));
-        float on = step(0.52, h(id + vId * 91.0));
-        float pane = smoothstep(0.12, 0.2, f.x) * smoothstep(0.88, 0.8, f.x) * smoothstep(0.2, 0.3, f.y) * smoothstep(0.85, 0.75, f.y);
-        float tone = h(id * 1.7 + vId * 13.0);
-        vec3 warm = mix(vec3(1.0, 0.62, 0.32), vec3(1.0, 0.86, 0.66), tone), cool = vec3(0.55, 0.8, 1.0);
-        vec3 win = mix(warm, cool, step(0.86, tone)) * (0.6 + 1.6 * tone);
-        float lit = mix(on * pane, 0.20, smoothstep(0.35, 1.1, px)) * (1.0 - abs(vNn.y));
-        vec3 c = wall + win * lit * 1.5 * uNums.y;
-        // Signs: a few buildings wear a strip of neon.
-        float sign = step(0.80, vId) * step(abs(vNn.y), 0.5) * smoothstep(0.10, 0.06, abs(fract(side / vS.x) - 0.12)) * step(vS.y * 0.25, vP.y) * step(vP.y, vS.y * 0.92);
-        c += mix(vec3(1.0, 0.22, 0.5), vec3(0.2, 0.85, 1.0), step(0.9, vId)) * sign * 2.6;
-        // Red lamps on the tallest roofs.
-        float roof = smoothstep(vS.y - 2.5, vS.y - 1.0, vP.y) * step(70.0, vS.y) * step(0.45, fract(uTime * 0.32 + vId * 5.0));
-        c += vec3(1.0, 0.1, 0.08) * roof * 1.6;
-        vec3 haze = mix(uLow * 0.6 + uCity * uNums.y * 0.34, uMid * 0.5, up);
-        gl_FragColor = vec4(mix(c, haze, clamp(far * 0.62 + (1.0 - up) * 0.30, 0.0, 0.92)), 1.0);
+        float r = length(vP), fit = uCircle.w;
+        float closing = band(r, uCircle.x, 0.030 + 0.030 * fit), target = band(r, 1.03, 0.012 + 0.03 * fit) * 0.8;
+        float burst = uCircle.z > 0.0 ? band(r, 1.0 + uCircle.z * 1.9, 0.10 * (1.0 - uCircle.z)) * (1.0 - uCircle.z) : 0.0;
+        vec3 c = mix(vec3(1.0, 0.94, 0.98), uDisc * 2.4, max(fit, step(0.001, burst)));
+        gl_FragColor = vec4(c, max(max(closing, target) * uCircle.y, burst));
       }`,
-  }), COUNT);
-  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-  for (let i = 0; i < COUNT; i++) {
-    const a = -Math.PI / 2 + (rnd() - 0.5) * 2.5, d = 430 + 760 * Math.sqrt(rnd());
-    const x = Math.cos(a) * d, z = Math.sin(a) * d;
-    // Tall in two downtowns, low everywhere else.
-    const down1 = Math.exp(-((x + 190) ** 2 + (z + 760) ** 2) / 32000), down2 = Math.exp(-((x - 330) ** 2 + (z + 690) ** 2) / 20000);
-    const tall = 9 + 16 * rnd() + (down1 * 120 + down2 * 88) * (0.35 + 0.65 * rnd());
-    city.setMatrixAt(i, m4.compose(pos.set(x, -78, z), q.setFromAxisAngle(Y, Math.floor(rnd() * 3) * 0.26), s.set(10 + 18 * rnd(), tall, 10 + 18 * rnd())));
-  }
-  city.frustumCulled = false;
-  scene.add(city);
+  }));
+  ring.renderOrder = 999; ring.frustumCulled = false; ring.visible = false;
+  scene.add(ring);
+
+  createValley(ctx, own);
 
   // The wolf brings the piece home: the gap closes and the moon is whole.
   let whole = 0;
@@ -179,13 +156,50 @@ export function createSky(ctx) {
   events.on("reset", () => { whole = 0; gap.value = 1; });
 
   return {
-    gap,
+    gap, own,
     update(dt) {
-      own.uNums.value.set(num.stars, num.cityPower, num.moonSize, 0);
+      own.uNums.value.set(num.stars, num.cityPower, num.moonSize, num.lift);
+      const r = state.ring;
+      if (r) { circle.value.set(r.size, r.show, r.hit, r.match); ring.visible = r.show > 0.01 || r.hit > 0; }
       if (whole > 0) { whole += dt; gap.value = 1 - Math.min(1, Math.max(0, (whole - 2.6) / 1.4)); }
     },
     dispose() { face.dispose(); beadTex.dispose(); ctx.paint.dispose(); },
   };
+}
+
+// Heaped clouds all round the horizon, painted once: balls of four sizes piled
+// under an outline. Red and green: which way the surface looks. Blue: 0.5 is the
+// edge. Alpha: dark where two balls meet. x is the bearing, y 0.35 rad of height.
+function heaps(paint, uniforms, size) {
+  return paint.shader(size, /* glsl */ `
+    uniform sampler2D uNoise;
+    vec3 h3(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+    float bump(float x, float c, float w) { x = (x - c) / w; return exp(-x * x); }
+    float outline(float x) { // low by the moon, towers to both sides and behind
+      return 0.012 + 0.155 * bump(x, 0.98, 0.17) + 0.100 * bump(x, 1.36, 0.20) + 0.062 * bump(x, 0.66, 0.13) + 0.120 * bump(x, -1.34, 0.20) + 0.075 * bump(x, -1.02, 0.14) + 0.060 * bump(x, -1.72, 0.2)
+        + 0.190 * bump(x, 2.28, 0.26) + 0.10 * bump(x, 1.86, 0.18) + 0.150 * bump(x, -2.42, 0.28) + 0.05 * bump(x, 0.0, 0.5) * 0.4;
+    }
+    void main() {
+      vec2 p = vec2((vUv.x - 0.5) * 6.28318, vUv.y * 0.35 - 0.02);
+      p += (texture2D(uNoise, p * vec2(1.3, 2.6)).rg - 0.5) * 0.010 + (texture2D(uNoise, p * 6.0).rg - 0.5) * 0.004;
+      float best = -1.0, next = -1.0, inside = -0.03; vec3 sum = vec3(0.0, 0.001, 0.001); float s = 0.058;
+      for (int k = 0; k < 4; k++) {
+        vec2 home = floor(p / s);
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+          vec2 id = home + vec2(float(i), float(j)); vec3 r3 = h3(id + float(k) * 57.0 + 200.0);
+          vec2 c = (id + r3.xy) * s; float r = s * (0.62 + 0.55 * r3.z), roof = outline(c.x) * (0.80 + 0.35 * r3.x) - r * 0.55;
+          if (c.y > roof || (k > 0 && r3.y > 0.62)) continue;
+          vec2 d = (p - c) / r; float dd = length(d);
+          inside = max(inside, (1.0 - dd) * r);
+          if (dd >= 1.0) continue;
+          float front = sqrt(1.0 - dd * dd) * r + float(k) * 0.011 - c.y * 0.12 + r3.z * 0.012;
+          if (front > best) { next = best; best = front; } else next = max(next, front);
+          sum += vec3(d, 1.0) * exp(front * 130.0 - float(k) * 0.5); // balls melt into each other, or it looks like grapes
+        }
+        s *= 0.60;
+      }
+      gl_FragColor = vec4(sum.xy / sum.z * 0.5 + 0.5, clamp(0.5 + inside * 34.0, 0.0, 1.0), 0.45 + 0.55 * smoothstep(0.0, 0.012, best - next));
+    }`, { height: size / 16, uniforms: { uNoise: uniforms.uNoise } });
 }
 
 // Brightness of the moon's face: pale highlands, dark seas, craters with rays.

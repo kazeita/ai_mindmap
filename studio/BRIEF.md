@@ -8,13 +8,13 @@ The first concept was a good story but too confusing to play. **Simple wins.** I
 
 ## The whole game in one line
 
-**Watch the moon from as many treetops as you can before the wolves take your necklace.**
+**Catch the moon from as many treetops as you can before the wolves take your necklace.**
 
 ## How a run goes
 
 1. **Climb.** She stands on branches, walks along them and jumps from one to the next. The game picks the branch you are facing and shows it; pressing jump always lands her on it. No fiddly aiming, no falling off by accident.
 2. **Leap.** Every landing adds light to the stone in her necklace. After a few jumps it is full, and one button sends her from wherever she is in a tree up through the blossom to the very top.
-3. **Watch the moon.** Up there everything opens: a sea of blossom, and a huge moon. She sits and watches for a few seconds, and that treetop counts. The wolves love the moon too, so while she watches, they stop and howl at it. It is the only rest she gets.
+3. **Catch the moon.** Up there everything opens: a sea of blossom, and a huge moon. A circle closes in on the moon; click when it fits, and that treetop counts. She has three tries. The wolves love the moon too, so meanwhile they stop and howl at it. It is the only rest she gets.
 4. **Run.** Then they come. A wolf circles, lines up so you can see it coming, and dives. Jump and it misses. Each moon makes them bolder. A treetop counts once, so she has to keep moving.
 5. **Stolen.** A wolf that catches her takes the necklace and flies off with it toward the moon. She is not hurt. The run is over: how many moons, your best, and again at once, without the story.
 

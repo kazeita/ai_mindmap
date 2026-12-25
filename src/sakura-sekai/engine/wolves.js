@@ -22,7 +22,7 @@ export function createWolves(ctx) {
     w.speed = a.speed ?? Math.hypot(w.vx, w.vy, w.vz); w.acted = true;
     w.x = a.x; w.y = a.y; w.z = a.z; w.yaw = a.yaw || 0; w.pitch = a.pitch || 0; w.roll = a.roll || 0;
     const mode = a.mode || "roam";
-    w.time = w.mode === mode ? w.time + dt : 0; w.mode = mode;
+    w.told = w.telling === mode ? w.told + dt : 0; w.telling = mode; w.time = w.told; w.mode = mode;
     w.mood = a.mood || null; w.charge = a.charge || 0; w.hidden = !!a.hidden; w.eyes = a.look || null; w.show = a.size || w.size;
   }
 
@@ -30,7 +30,7 @@ export function createWolves(ctx) {
     model,
     act(index, actor) { actors[index] = actor || null; },
     update(dt, t) {
-      const thief = thinkPack(pack, {
+      const acting = state.phase === "story" || state.phase === "title", thief = acting ? null : thinkPack(pack, {
         girl: state.girl, view: ctx.view, moons: state.moons, time: t, moonDir: shared.uMoonDir.value,
         hunting: state.phase === "play", watching: state.watch > 0, resting: state.watch > 0 || state.rest > 0, foresee: ctx.player?.foresee,
       }, dt);
@@ -42,6 +42,11 @@ export function createWolves(ctx) {
         const w = pack.wolves[i];
         if (actors[i]) play(w, actors[i], dt);
         else { if (w.acted) { w.acted = false; w.cut = true; } w.mood = null; w.show = w.size; w.hidden = state.phase === "story" || state.phase === "title"; w.eyes = w.mode === "carry" || w.mode === "roam" ? null : stone; }
+      }
+      for (const w of pack.wolves) if (w.mode === "howl") { // the head goes up, then long calls, each wolf a little after the last
+        const u = w.time - 0.35 * w.id, call = (u - 0.9) % 3.6;
+        w.rise = Math.max(0, Math.min(1, u / 0.9)); w.rise *= w.rise * (3 - 2 * w.rise);
+        w.voice = u < 0.9 ? 0 : Math.min(1, call / 0.35) * Math.max(0, Math.min(1, (2.5 - call) / 0.7));
       }
       model.update(pack.wolves, dt, t);
       for (const w of pack.wolves) w.cut = false;

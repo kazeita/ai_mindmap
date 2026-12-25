@@ -5,12 +5,12 @@ export const TUNE = {
   // What one ordinary jump can cover. grove.test.js proves that every treetop
   // can be reached within these limits, so run the tests after changing them.
   jump: {
-    flat: 9, up: 4.6, down: 13,
+    flat: 10, up: 4.6, down: 13,
     gravity: 23, clear: 0.6,          // every arc is a real throw that rises this far above its higher end
     speed: 11.5,                      // fastest she crosses the ground in one
   },
   flip: { flat: 14, up: 7, down: 22 }, // the second jump, in mid-air
-  ground: { flat: 13, up: 6.5, stray: 12 }, // from the ground she can always reach some low branch; stray: how far from a tree she may run
+  ground: { flat: 14.5, up: 6.5, stray: 12 }, // from the ground she can always reach some low branch; stray: how far from a tree she may run
   top: { flat: 16, down: 24 },        // jumping off a treetop carries further
   leap: { reach: 24, over: 4.4, time: 1.5, perMetre: 0.018 }, // to a treetop: how far away, how high above it she floats
   run: { ground: 5.2, branch: 5.4, start: 46, stop: 34 }, // speeds, and how fast she gets there
@@ -18,7 +18,16 @@ export const TUNE = {
   buffer: 0.45,                       // a press this long before landing still counts
   late: 0.15,                         // pressed closer to landing than this, it is the next jump, not a flip
   glow: 3,                            // landings that fill the stone. Never more: it must not become a chore
-  moon: { watch: 4.4, settle: 0.45 }, // seconds to watch; at first jump presses are ignored, or mashing throws her off again
+  moon: { settle: 0.45 },             // at first jump presses are ignored, or mashing throws her off again
+  // Catching the moon: a circle closes in on it, and she presses when it fits.
+  ring: {
+    wait: 0.9, again: 0.7,            // seconds before the first circle, and after a miss
+    from: 2.4,                        // how wide it starts, in moons
+    time: [3, 2.8, 2.6, 2.4, 2.2, 2, 1.85, 1.7, 1.6, 1.5, 1.4], // seconds until it fits
+    window: [0.2, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12], // how far off still counts
+    perfect: 0.35,                    // share of the window that is perfect: the wolves rest longer
+    tries: 3,
+  },
   rest: [2.6, 2.4, 2.2, 2, 1.8, 1.6, 1.5, 1.4, 1.3, 1.2], // head start after a moon
   dodge: { close: 0.26, rest: 2.2, pace: 0.32, slow: 0.42 }, // a jump at the last moment: the pack needs longer, time slows for a blink
   wolves: {

@@ -93,7 +93,7 @@ export const ART = {
   bead: { tilt: 24, holeAt: [0.04, 0.24], holeSize: 0.075 },
 
   wood: { crack: 0x3a303c, bark: 0x7e7078, ridge: 0xccbec2, moss: 0x5c7440 },
-  ground: { earth: 0x685868, grass: 0x627f68, petals: 0xe9a9bd, stone: 0x8a86a0 },
+  ground: { earth: 0x665a62, grass: 0x64876a, petals: 0xe9a9bd, stone: 0x8a86a0 },
   lamp: { paper: 0xff9048, rim: 0x3a2026, power: 4 }, // power: brightness of the paper itself, for bloom
   wolf: { body: 0x07080f, fur: 0x1a1e38, rim: 0xa48cff },
   cord: { color: 0xe23a2e, shade: 0x8c1c2c },

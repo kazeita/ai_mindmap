@@ -8,7 +8,7 @@
 export const STORY = {
   title: "One More Moon",
   subtitle: "A girl, a necklace and wolves that fly",
-  goal: "Watch the moon from as many treetops as you can. Don't let the wolves take your necklace.",
+  goal: "Catch the moon from as many treetops as you can. Don't let the wolves take your necklace.",
   start: "Start",
   loading: "Waiting for the moon",
   warning: "Scary wolves and loud howls. No blood.",
@@ -17,22 +17,14 @@ export const STORY = {
   // does. `who` is a key of `cast`, or null for the narrator. `mood` is one of
   // that character's moods.
   novel: [
-    { scene: "home", who: "grandma", mood: "gentle", text: "My knees are too old for trees now. Will you watch the moon for me tonight, Ten-chan?" },
-    { scene: "home", who: "ten", mood: "happy", text: "Of course! But I can only climb halfway up." },
-    { scene: "home", who: "grandma", mood: "gentle", text: "Then wear my necklace. With it, you can jump to the very top of any tree." },
-    { scene: "home", who: "ten", mood: "happy", text: "Any tree? Then I'll watch a hundred moons for you!" },
-    { scene: "home", who: "grandma", mood: "gentle", text: "The moon looks different from every tree. Come home and tell me about them all." },
-    { scene: "home", who: "grandma", mood: "sly", text: "Oh, and if you meet any wolves, don't stop to talk." },
-    { scene: "branches", who: null, mood: null, text: "Ten-chan jumped from branch to branch until she was halfway up. Then she held the necklace tight, and jumped." },
-    { scene: "treetop", who: "ten", mood: "amazed", text: "Grandma, you never told me it was this big." },
+    { scene: "home", who: "grandma", mood: "gentle", text: "My knees are too old for trees now. Will you catch the moon for me tonight, Ten-chan?" },
+    { scene: "home", who: "grandma", mood: "sly", text: "Wear my necklace, and you can jump to the very top of any tree. And if you meet any wolves, don't stop to talk." },
+    { scene: "home", who: "ten", mood: "happy", text: "Any tree? Then I'll catch a hundred moons for you!" },
     { scene: "treetop", who: "ten", mood: "puzzled", text: "Wait. The moon has a piece missing. It's the same shape as the stone in my necklace." },
     { scene: "wolves", who: null, mood: null, text: "Wolves came up out of the blossom, flying. They howled at the moon. Then they looked at Ten-chan." },
-    { scene: "wolves", who: "wolf", mood: "cold", text: "That stone is a piece of the moon. Your grandmother stole it." },
-    { scene: "wolves", who: "ten", mood: "shocked", text: "Grandma did what?" },
-    { scene: "wolves", who: "wolf", mood: "cold", text: "We do not want you. We want our moon whole again. Give it back." },
-    { scene: "wolves", who: "ten", mood: "brave", text: "One more moon first. I promised her." },
-    { scene: "wolves", who: "wolf", mood: "angry", text: "No." },
-    { scene: "wolves", who: null, mood: null, text: "Climb. Jump to a treetop. Watch the moon. Then find another tree. Don't let them take the necklace!" },
+    { scene: "wolves", who: "wolf", mood: "cold", text: "That stone is a piece of the moon. Your grandmother stole it. Give it back." },
+    { scene: "wolves", who: "ten", mood: "brave", text: "Grandma did what? Well, one more moon first. I promised her." },
+    { scene: "wolves", who: null, mood: null, text: "Jump to a treetop and catch the moon when the circle fits it. Don't let them take the necklace!" },
   ],
   novelButtons: { next: "Next", skip: "Skip story", last: "Climb!" }, // `last` replaces `next` on the final box
 
@@ -86,11 +78,18 @@ export const STORY = {
   hints: {
     jump: "Face a branch and jump. You can't miss.",
     leap: "Now jump to the very top.",
-    watch: "Stay and watch. The wolves will only howl.",
+    watch: { desktop: "Click when the circle fits the moon.", touch: "Tap when the circle fits the moon." },
     dodge: "When a wolf dives, jump!",
   },
 
-  // When a moon has been watched. `first` is for the first one of a run.
+  // The circle that closes in on the moon.
+  ring: {
+    caught: "Caught it!", perfect: "Perfect!", early: "Too early!", late: "Too late!",
+    left: { one: "One more try", many: "{n} tries left" },
+    gone: "It slipped away. Try another tree.",
+  },
+
+  // When a moon has been caught. `first` is for the first one of a run.
   moon: {
     first: "One moon! Now find another tree.",
     lines: [

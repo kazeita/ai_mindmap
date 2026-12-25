@@ -3,19 +3,21 @@
 import { buildWolf } from "./wolfShape.js";
 import { JOINTS, createMotion } from "./wolfMotion.js";
 import { EXTRA, createPaint } from "./wolfPaint.js";
+import { createMist } from "./wolfMist.js";
 
 // How fine the skin is and how thick the coat (wolfShape.js), and how many wolves may be close at once.
+// shade: a wolf farther than this throws no shadow.
 const LEVEL = {
-  high: { near: { cut: 1, fur: 1 }, far: { cut: 0.42, fur: 0.2, small: false }, close: 3 },
-  mid: { near: { cut: 0.85, fur: 0.7 }, far: { cut: 0.42, fur: 0.2, small: false }, close: 3 },
-  low: { near: { cut: 0.62, fur: 0.4 }, far: { cut: 0.3, fur: 0.07, small: false }, close: 1 },
+  high: { near: { cut: 0.95, fur: 0.9 }, far: { cut: 0.42, fur: 0.18, small: false }, close: 3, shade: 45 },
+  mid: { near: { cut: 0.6, fur: 0.42 }, far: { cut: 0.3, fur: 0.07, small: false }, close: 3, shade: 32 },
+  low: { near: { cut: 0.5, fur: 0.3, small: false }, far: { cut: 0.25, fur: 0.04, small: false }, close: 2, shade: 0 },
 };
 
 export function createWolfModel(ctx, count) {
   const { THREE, scene, look, shared, quality, camera } = ctx, level = LEVEL[quality];
   const WIDE = JOINTS * 3 + EXTRA.count, rig = new Float32Array(WIDE * count * 4);
   const rigMap = new THREE.DataTexture(rig, WIDE, count, THREE.RGBAFormat, THREE.FloatType), uRig = { value: rigMap };
-  const paint = createPaint(ctx, uRig, JOINTS);
+  const paint = createPaint(ctx, uRig, JOINTS), mist = createMist(ctx, count, WIDE);
 
   function mesh(shape) {
     const g = buildWolf(shape), geo = new THREE.InstancedBufferGeometry(), add = (name, data, size, norm) => geo.setAttribute(name, new THREE.BufferAttribute(data, size, norm));
@@ -73,6 +75,7 @@ export function createWolfModel(ctx, count) {
       away[i] = w.hidden ? Infinity : Math.hypot(dx, dy, dz) / w.scale;
     }
     rigMap.needsUpdate = true;
+    mist.update(wolves, motions, rig, away, whole, dt, t);
 
     // The closest few get the fine model, if they are close enough to show it.
     order.sort((a, b) => away[a] - away[b]);
@@ -86,10 +89,10 @@ export function createWolfModel(ctx, count) {
       if (isNear[i]) near.rows.array[n++] = i; else far.rows.array[f++] = i;
     }
     rest = f;
-    for (const i of order) if (away[i] !== Infinity && away[i] < 60 && !far.rows.array.subarray(0, f).includes(i)) far.rows.array[rest++] = i;
+    for (const i of order) if (away[i] !== Infinity && away[i] < level.shade && !far.rows.array.subarray(0, f).includes(i)) far.rows.array[rest++] = i;
     near.geo.instanceCount = n; far.geo.instanceCount = f; far.all = rest;
     near.m.visible = n > 0; far.m.visible = rest > 0;
     near.rows.needsUpdate = far.rows.needsUpdate = true;
   }
-  return { update, motions, paint, near, far, dispose() { paint.dispose(); rigMap.dispose(); near.geo.dispose(); far.geo.dispose(); } };
+  return { update, motions, paint, near, far, mist, dispose() { paint.dispose(); mist.dispose(); rigMap.dispose(); near.geo.dispose(); far.geo.dispose(); } };
 }

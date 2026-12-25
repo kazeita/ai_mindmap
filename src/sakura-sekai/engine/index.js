@@ -87,9 +87,9 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   add("world", createWorld);
   add("player", createPlayer);
   add("rules", createRules);
+  add("stage", createStage); // before the wolves and the girl, whom it directs
   add("wolves", createWolves);
   add("girl", createGirl);
-  add("stage", createStage);
   add("follow", createCamera); // ctx.camera is the three.js camera itself
   add("petals", createPetals);
   add("sound", createSound);

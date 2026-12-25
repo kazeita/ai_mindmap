@@ -2,7 +2,7 @@
 // up in this one small object, whatever device it came from.
 export function createInput(ctx) {
   const { canvas } = ctx;
-  const input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, leap: false };
+  const input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, leap: false, tap: false };
   const held = new Set(), off = [];
   const on = (el, type, fn) => { el.addEventListener(type, fn); off.push(() => el.removeEventListener(type, fn)); };
   const axis = (neg, pos) => (pos.some((k) => held.has(k)) ? 1 : 0) - (neg.some((k) => held.has(k)) ? 1 : 0);
@@ -20,7 +20,7 @@ export function createInput(ctx) {
   on(window, "blur", () => { held.clear(); sync(); });
   // Measured from the last place, because Safari on phones reports no movementX for a finger.
   const last = new Map();
-  on(canvas, "pointerdown", (e) => { last.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); });
+  on(canvas, "pointerdown", (e) => { input.tap = true; last.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); });
   on(canvas, "pointermove", (e) => {
     const p = last.get(e.pointerId);
     if (!p) return;
@@ -30,7 +30,7 @@ export function createInput(ctx) {
   });
   for (const type of ["pointerup", "pointercancel"]) on(canvas, type, (e) => last.delete(e.pointerId));
   return Object.assign(input, {
-    endFrame() { input.look.x = input.look.y = 0; input.jump = input.leap = false; },
+    endFrame() { input.look.x = input.look.y = 0; input.jump = input.leap = input.tap = false; },
     dispose() { off.forEach((f) => f()); },
   });
 }

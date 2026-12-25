@@ -43,6 +43,7 @@ function run(bot, seed) {
     }
     if (!goal) break;
     input.jump = input.leap = false;
+    if (state.ring.on && state.ring.match > 0.4 && rnd() > 0.5) input.jump = true; // catches the moon
     ctx.view.yaw = Math.atan2(-(goal.x - g.x), -(goal.z - g.z));
     ctx.view.pitch = g.mode === "top" ? -0.5 : 0.05;
     input.move.y = g.mode === "ground" ? 1 : 0;
@@ -50,7 +51,7 @@ function run(bot, seed) {
     else if (g.mode !== "air" && !(g.mode === "top" && state.watch > 0)) {
       wait -= dt;
       if (wait <= 0) {
-        if (g.tree === goal.id || (g.mode === "ground" && near < 6)) input.leap = true; else input.jump = true;
+        if (g.glow > 0.99 && (g.tree === goal.id || near < 6)) input.leap = true; else input.jump = true;
         wait = 0.25 + rnd() * bot.idle;
       }
     }
