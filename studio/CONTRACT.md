@@ -25,7 +25,7 @@ Only edit your own files. If you need something from someone else's, tell the pr
 
 One evening for everything: a moon that casts shadows, soft light from the sky and from below, about ninety lanterns, and air. `look.js` builds it and `post.js` finishes the picture (bloom, shafts of moonlight, depth of field, film curve, grade). Never use bare three.js materials for something you can see.
 
-- `ctx.look.solid({ color, map, normalMap, roughness, baked, extra })`: detailed, lit surfaces. `baked: true` (the default) needs geometry in world space that went through `look.bake(geometry)`; use `baked: false` for things that move or are instanced. `extra(shader)` patches the shader further: see `world.js`.
+- `ctx.look.solid({ color, map, normalMap, roughness, baked, extra, moon })`: detailed, lit surfaces. `moon` is how much brighter moonlight is than the shade beside it: high out of doors, 1 in the house. `baked: true` (the default) needs geometry in world space that went through `look.bake(geometry)`; use `baked: false` for things that move or are instanced. `extra(shader)` patches the shader further: see `world.js`.
 - `ctx.look.anime({ color, shade, map, gloss, glossColor, rim, step, soft, here })`: characters. Two tones with a warm edge between them, a moonlit rim, and an optional band of gloss for hair. Draw the same mesh again with `look.outline(width)` for its line. Skinning, morph targets and shadows work.
 - `const here = look.here()`, then `here.update(x, y, z)` once a frame: the lantern and moonlight at that spot. Pass it to `anime`.
 - `look.lampAt(x, y, z, out)`, `look.openAt(x, y, z)`: lantern light and open sky at any point.

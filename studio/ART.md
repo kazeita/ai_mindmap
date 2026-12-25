@@ -52,7 +52,7 @@ Ridged bark, moss, great roots. Flowers no wider than Mio's hand, in thousands, 
 
 **Blossom is deep, never a pink cloud.** Every heap of flowers is painted from real ones in 80 layers: petals with veins, stamens with pollen, buds, bronze leaves. Four shadows lie on it, from large to small: the crowns above, the next heap, the heap itself, the flower beside it. Light that goes from petal to petal gets pinker, so shade is plum, the edge of the light rose, the top almost white. In the shade and far away the single flowers melt together, or they turn into a dot pattern. Small tufts grow straight out of the bark, never where she walks.
 
-**It moves.** Gusts cross the forest as fronts you can follow. Flowers make room for her and light up as she passes, a landing sends a ring of light through them, and behind the wave of a caught moon they spring open anew. A few drops of dew catch the moon. Moonbeams hang where a crown really has a gap.
+**It moves.** Gusts cross the forest as fronts you can follow. Flowers make room for her and light up as she passes, a landing sends a ring of light through them, and behind the wave of a caught moon they spring open anew. A few drops of dew catch the moon. Moonbeams hang where a crown really has a gap, and turn faint in front of Ten-chan. A heap that stands between her and the camera sheds its flowers layer by layer; it never shrinks, or it would look like a toy.
 
 Things that floated up from the city hang where branches caught them: a vending machine, a street lamp, a bicycle, all still lit (002).
 
