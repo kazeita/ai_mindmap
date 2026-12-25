@@ -22,11 +22,12 @@ export function createPaint(ctx, uRig, joints) {
     attribute float aRow; attribute vec4 aBone, aWeight, aFur, aLook; attribute vec3 aRoot;
     uniform float uTime;
     void place(inout vec3 p, inout vec3 n) {
-      vec4 a = vec4(0.0), b = a, c = a;
+      // Rounded weights don't quite add up to 1, and joints are in world space: a hair too much throws a point far off.
+      vec4 a = vec4(0.0), b = a, c = a, share = aWeight / dot(aWeight, vec4(1.0));
       for (int i = 0; i < 4; i++) {
-        if (aWeight[i] <= 0.0) break;
+        if (share[i] <= 0.0) break;
         int k = int(aBone[i] + 0.5) * 3;
-        a += rig(k, aRow) * aWeight[i]; b += rig(k + 1, aRow) * aWeight[i]; c += rig(k + 2, aRow) * aWeight[i];
+        a += rig(k, aRow) * share[i]; b += rig(k + 1, aRow) * share[i]; c += rig(k + 2, aRow) * share[i];
       }
       vec4 q = vec4(p, 1.0);
       p = vec3(dot(a, q), dot(b, q), dot(c, q)); n = normalize(vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)));
