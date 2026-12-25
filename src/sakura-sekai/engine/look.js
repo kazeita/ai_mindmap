@@ -12,11 +12,13 @@
 //                                                     pass it to look.anime({ here })
 //   look.lampAt(x, y, z, out)                         lantern light at a point
 //   look.openAt(x, y, z)                              0..1, how much moonlight gets through the blossom to a point
+//   look.canopy                                       the 80 layers of blossom and the trees' sharp shadow, see canopy.js
 //
 // In your own shader: put `${look.glsl.pars}` at the top of the fragment shader,
 // spread look.uniforms into the material's uniforms, and finish with
 // `gl_FragColor.rgb = atmosphere(gl_FragColor.rgb, worldPosition);`
 // Output linear light: post.js does tone mapping and conversion to screen colours.
+import { createCanopy } from "./canopy.js";
 import { mulberry } from "./grove.js";
 
 const LAMP_REACH = 9;
@@ -29,12 +31,15 @@ export function createLook(ctx) {
   const low = quality === "low";
 
   // ---------- lights ----------
+  // The moon hangs over the city; its light falls from a little higher, or every shadow would be endless.
+  const toward = new THREE.Vector3(0.32, Math.sin(0.62), -Math.cos(0.62)).normalize(), canopy = createCanopy(ctx, toward);
+  // The trees' shadows are printed once in canopy.js. This light only draws what moves: the girl and the wolves.
   const key = new THREE.DirectionalLight(0xffffff, 1);
   key.color = color.moon;
   key.castShadow = !low;
   if (key.castShadow) {
     key.shadow.mapSize.setScalar(quality === "high" ? 2048 : 1024);
-    const s = key.shadow.camera, half = quality === "high" ? 30 : 22;
+    const s = key.shadow.camera, half = quality === "high" ? 18 : 15;
     s.left = s.bottom = -half; s.right = s.top = half; s.near = 1; s.far = 130;
     key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05; key.shadow.radius = 3;
   }
@@ -48,13 +53,14 @@ export function createLook(ctx) {
   const uniforms = {
     uTime: shared.uTime, uGirl: shared.uGirl, uWind: shared.uWind,
     uMoonDir: shared.uMoonDir,                       // toward the moon in the sky
-    uKeyDir: { value: new THREE.Vector3(0, 0.6, -0.8).normalize() }, // where moonlight falls from, a little higher
+    uKeyDir: { value: toward.clone() },              // where moonlight falls from, a little higher
     uMoon: { value: color.moon }, uMoonPower: { value: 1 },
     uSky: { value: color.skyLight }, uBounce: { value: color.bounce }, uSkyPower: { value: 1 },
     uLamp: { value: color.lamp }, uLampPower: { value: 1 },
     uAir: { value: color.air }, uMist: { value: color.mist },
     uFog: { value: new THREE.Vector4() },            // mist density, ground height, falloff, far haze
     uNoise: { value: noise },
+    ...canopy.uniforms,
   };
 
   const pars = /* glsl */ `
@@ -62,14 +68,15 @@ export function createLook(ctx) {
     uniform float uMoonPower, uSkyPower, uLampPower, uTime;
     uniform vec4 uFog, uWind;
     uniform sampler2D uNoise;
-    // Moonlight broken up by the blossom overhead. open: 1 is clear sky, 0 deep shade.
-    float dapple(vec3 p, float open) {
-      vec2 q = (p.xz - uKeyDir.xz / uKeyDir.y * p.y) + vec2(sin(uTime * 0.5), cos(uTime * 0.37)) * 0.10;
-      float n = texture2D(uNoise, q * 0.055).r * 0.55 + texture2D(uNoise, q * 0.19).r * 0.45;
-      return smoothstep(-0.10, 0.10, mix(0.12, 0.98, open) - (n - 0.5) * 1.5 - 0.5);
+    ${canopy.glsl}
+    // Moonlight that reaches a point under the trees: white where it falls through a gap between
+    // the flowers, a dim pink where it had to come through their petals. The gaps sway with the wind.
+    vec3 moonThrough(vec3 p) {
+      vec3 sway = vec3(sin(p.z * 0.8 + uTime * 0.83), 0.0, cos(p.x * 0.7 + uTime * 0.69)) * (0.018 + 0.05 * uWind.w);
+      return mix(vec3(0.78, 0.36, 0.52) * moonLeft(p), vec3(1.0), printed(p + uKeyDir * 0.08 + sway));
     }
     #ifndef LOW_LIGHT
-      uniform sampler2D uLampMap, uLampLife;
+      uniform highp sampler2D uLampMap, uLampLife;
       // Light of the nearest lanterns on a surface.
       float lanterns(vec3 p, vec3 n) {
         ivec3 c = ivec3(clamp(floor((p - vec3(-${GRID.half}.0, ${GRID.floor}.0, -${GRID.half}.0)) / vec3(${GRID.cell}.0, ${GRID.rise}.0, ${GRID.cell}.0)), vec3(0.0), vec3(${GRID.n - 1}.0, ${GRID.levels - 1}.0, ${GRID.n - 1}.0)));
@@ -80,6 +87,17 @@ export function createLook(ctx) {
           // w is the lantern's number, and its power behind the point.
           float power = fract(l.w) * 2.0 * texelFetch(uLampLife, ivec2(int(l.w), 0), 0).r;
           sum += power * f * f * max(0.0, dot(v / max(d, 0.01), n) * 0.7 + 0.3) / (0.35 + d * d * 0.22);
+        }
+        return sum;
+      }
+      // The same for something soft, like a cloud of blossom: where their light comes from, times its strength, and its strength.
+      vec4 lampsAt(vec3 p) {
+        ivec3 c = ivec3(clamp(floor((p - vec3(-${GRID.half}.0, ${GRID.floor}.0, -${GRID.half}.0)) / vec3(${GRID.cell}.0, ${GRID.rise}.0, ${GRID.cell}.0)), vec3(0.0), vec3(${GRID.n - 1}.0, ${GRID.levels - 1}.0, ${GRID.n - 1}.0)));
+        vec4 sum = vec4(0.0);
+        for (int i = 0; i < ${GRID.each}; i++) {
+          vec4 l = texelFetch(uLampMap, ivec2(c.x * ${GRID.each} + i, c.z + c.y * ${GRID.n}), 0);
+          vec3 v = l.xyz - p; float d = length(v), f = max(0.0, 1.0 - d / ${LAMP_REACH}.0), e = fract(l.w) * 2.0 * texelFetch(uLampLife, ivec2(int(l.w), 0), 0).r * f * f / (0.35 + d * d * 0.22);
+          sum += vec4(v / max(d, 0.05), 1.0) * e;
         }
         return sum;
       }
@@ -154,22 +172,7 @@ export function createLook(ctx) {
   }
 
   // ---------- shade under the blossom ----------
-  let canopy = []; // {x,y,z,r,h}: world.js hands over its blossom before it bakes anything
-  const toward = new THREE.Vector3(0.32, Math.sin(0.62), -Math.cos(0.62)).normalize();
-  function openAt(x, y, z) {
-    let thick = 0;
-    for (const c of canopy) {
-      // Squash space so the cloud is a ball, then measure how far the ray to the moon runs inside it.
-      const k = c.r / c.h, dy = toward.y * k, l = Math.hypot(toward.x, dy, toward.z);
-      const px = c.x - x, py = (c.y - y) * k, pz = c.z - z;
-      const along = (px * toward.x + py * dy + pz * toward.z) / l, off = px * px + py * py + pz * pz - along * along, in2 = c.r * c.r - off;
-      if (in2 <= 0) continue;
-      const half = Math.sqrt(in2), run = Math.max(0, along + half) - Math.max(0, along - half);
-      thick += run / l;
-      if (thick > 6) return 0;
-    }
-    return Math.exp(-thick * 0.55);
-  }
+  const { openAt } = canopy;
   const sampled = {};
   // Geometry must already be in world space and have normals.
   function bake(geo) {
@@ -177,7 +180,7 @@ export function createLook(ctx) {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
       if (low) a[i * 2] = lampAt(x, y, z, sampled, nx, ny, nz).power;
-      a[i * 2 + 1] = nx * toward.x + ny * toward.y + nz * toward.z > -0.15 ? openAt(x, y, z) : 0;
+      a[i * 2 + 1] = 1;
     }
     geo.setAttribute("aBake", new THREE.BufferAttribute(a, 2));
     return geo;
@@ -214,8 +217,9 @@ export function createLook(ctx) {
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", `#include <common>\n${pars}\nvarying vec2 vBake; varying vec3 vWorld;`)
         .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
-          float broken = dapple(vWorld, vBake.y);
-          reflectedLight.directDiffuse *= broken; reflectedLight.directSpecular *= broken;
+          vec3 facing = inverseTransformDirection(normalize(vNormal), viewMatrix), reached = moonThrough(vWorld + facing * 0.06); float broken = reached.r, above = skyLeft(vWorld + facing * 0.4);
+          reflectedLight.directDiffuse *= reached; reflectedLight.directSpecular *= reached;
+          reflectedLight.indirectDiffuse *= mix(vec3(0.42, 0.36, 0.50), vec3(1.08), above); // less sky under the blossom, and what is left has been between the petals
           #ifdef LOW_LIGHT
             float lantern = vBake.x;
           #else
@@ -293,7 +297,7 @@ export function createLook(ctx) {
           #endif
           vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), V = normalize(cameraPosition - vWorld);
           float sun = dot(N, uKeyDir) * 0.5 + 0.5;
-          float lit = smoothstep(uStep.x - uStep.y, uStep.x + uStep.y, sun) * mix(1.0, getShadowMask() * dapple(vWorld, uOpen), 0.85);
+          float lit = smoothstep(uStep.x - uStep.y, uStep.x + uStep.y, sun) * mix(1.0, getShadowMask() * moonThrough(vWorld).r, 0.85);
           vec3 light = uBase * t.rgb, dark = uShade * t.rgb;
           vec3 c = mix(dark, light, lit) * mix(uSky * uSkyPower * 0.62, uMoon * uMoonPower * 0.52, lit);
           // A warm, saturated line where light turns to shade: the thing that makes skin look alive.
@@ -349,10 +353,8 @@ export function createLook(ctx) {
     uniforms.uSkyPower.value = num.skyPower;
     uniforms.uLampPower.value = num.lampPower;
     uniforms.uFog.value.set(num.fog, -1.5, 0.17, num.haze);
-    // The moon hangs over the city; its light falls from a little higher, or every shadow would be endless.
     const up = (num.moonUp * Math.PI) / 180;
     shared.uMoonDir.value.set(0, Math.sin(up), -Math.cos(up));
-    uniforms.uKeyDir.value.copy(toward);
     key.intensity = num.moonPower * 1.25;
     soft.intensity = num.skyPower * 1.5;
     if (key.castShadow) {
@@ -367,7 +369,7 @@ export function createLook(ctx) {
   }
   update();
 
-  return { lights: { key, soft }, uniforms, glsl: { pars }, noise, solid, patch, anime, outline, bake, here, lampAt, openAt, dim, lamp: (i) => life[i], setCanopy(list) { canopy = list; }, update, dispose() { noise.dispose(); lampMap.dispose(); lifeMap.dispose(); }, low };
+  return { lights: { key, soft }, uniforms, glsl: { pars }, noise, solid, patch, anime, outline, bake, here, lampAt, openAt, canopy, dim, lamp: (i) => life[i], update, dispose() { noise.dispose(); lampMap.dispose(); lifeMap.dispose(); canopy.dispose(); }, low };
 }
 
 // The magatama: a comma of light. Points of its outline, unit height, y up, counter-clockwise.

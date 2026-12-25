@@ -285,8 +285,10 @@ function moonFace(paint, uniforms, size) {
 // Paints textures once, at the start, on the graphics card: much quicker than
 // pixel by pixel in here, and fine enough to look at from close by.
 //   paint.shader(size, "void main(){ … vUv … }", { uniforms })   a pattern
-//   paint.scene(size, scene, { empty: [r, g, b] })               a picture of real shapes, seen from +z, x and y 0..1
-// Both return a texture. `empty` is the colour under transparent pixels, so edges don't go dark.
+//   paint.scene(size, scene, { empty: [r, g, b], ready })         a picture of real shapes, seen from +z, x and y 0..1
+//   paint.free(texture)                                          for a picture that was only needed to make others
+// Both return a texture. `empty` is the colour under transparent pixels, so edges don't go dark. `ready` runs
+// just before the scene is drawn. More options: half (numbers finer than a colour), repeat, sharp, small (false: no smaller copies).
 function createPainter({ THREE, renderer }) {
   const made = [], cam = new THREE.OrthographicCamera(0, 1, 1, 0, -2, 2), flat = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
@@ -297,19 +299,27 @@ function createPainter({ THREE, renderer }) {
     fragmentShader: `varying vec2 vUv;\n${fragment}`,
   });
   function draw(job) {
-    const before = renderer.getRenderTarget();
-    renderer.setRenderTarget(job.target);
+    const before = renderer.getRenderTarget(), { width, height, texture } = job.target;
+    // Smooth edges need four times the memory, so shapes are drawn on a canvas that is thrown away afterwards.
+    const rough = job.scene && new THREE.WebGLRenderTarget(width, height, { samples: 4, type: texture.type, format: texture.format });
+    job.ready?.();
+    renderer.setRenderTarget(rough || job.target);
     if (job.empty) { quad.material = cover("uniform vec3 e; void main(){ gl_FragColor = vec4(e, 0.0); }", { e: { value: new THREE.Vector3(...job.empty) } }); job.scene.add(quad); }
     else { quad.material = cover(job.fragment, job.uniforms); flat.add(quad); }
     renderer.render(job.scene ?? flat, cam);
     quad.material.dispose(); quad.removeFromParent();
+    if (rough) {
+      quad.material = cover("uniform sampler2D tex; void main(){ gl_FragColor = texture2D(tex, vUv); }", { tex: { value: rough.texture } }); flat.add(quad);
+      renderer.setRenderTarget(job.target); renderer.render(flat, cam);
+      quad.material.dispose(); quad.removeFromParent(); rough.dispose();
+    }
     renderer.setRenderTarget(before);
   }
-  function add(job, size, { height = size, repeat = false, sharp = 4 } = {}) {
+  function add(job, size, { height = size, repeat = false, sharp = 4, half = false, small = true } = {}) {
     const wrap = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
     job.target = new THREE.WebGLRenderTarget(size, height, {
-      depthBuffer: !!job.scene, samples: job.scene ? 4 : 0, wrapS: wrap, wrapT: wrap,
-      generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: sharp,
+      depthBuffer: false, wrapS: wrap, wrapT: wrap, type: half && renderer.extensions.has("EXT_color_buffer_float") ? THREE.HalfFloatType : THREE.UnsignedByteType,
+      generateMipmaps: small, minFilter: small ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, anisotropy: sharp,
     });
     made.push(job);
     draw(job);
@@ -319,7 +329,8 @@ function createPainter({ THREE, renderer }) {
   renderer.domElement.addEventListener("webglcontextrestored", again);
   return {
     shader: (size, fragment, { uniforms, ...options } = {}) => add({ fragment, uniforms }, size, options),
-    scene: (size, scene, { empty = [0, 0, 0], ...options } = {}) => add({ scene, empty }, size, options),
+    scene: (size, scene, { empty = [0, 0, 0], ready, ...options } = {}) => add({ scene, empty, ready }, size, options),
+    free(...textures) { for (const j of made) if (textures.includes(j.target.texture)) j.target.dispose(); }, // it is painted again if it has to be
     dispose() { renderer.domElement.removeEventListener("webglcontextrestored", again); made.forEach((j) => j.target.dispose()); },
   };
 }

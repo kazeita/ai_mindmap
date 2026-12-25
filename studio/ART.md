@@ -48,7 +48,13 @@ Buildings stay put; you see each light leave. Blossom takes the colour of the ni
 
 ## Trees
 
-Ridged bark, moss, great roots. Flowers no wider than Mio's hand, in thousands, glowing against the moon. Things that floated up from the city hang where branches caught them: a vending machine, a street lamp, a bicycle, all still lit (002).
+Ridged bark, moss, great roots. Flowers no wider than Mio's hand, in thousands, glowing against the moon.
+
+**Blossom is deep, never a pink cloud.** Every heap of flowers is painted from real ones in 80 layers: petals with veins, stamens with pollen, buds, bronze leaves. Four shadows lie on it, from large to small: the crowns above, the next heap, the heap itself, the flower beside it. Light that goes from petal to petal gets pinker, so shade is plum, the edge of the light rose, the top almost white. In the shade and far away the single flowers melt together, or they turn into a dot pattern. Small tufts grow straight out of the bark, never where she walks.
+
+**It moves.** Gusts cross the forest as fronts you can follow. Flowers make room for her and light up as she passes, a landing sends a ring of light through them, and behind the wave of a caught moon they spring open anew. A few drops of dew catch the moon. Moonbeams hang where a crown really has a gap.
+
+Things that floated up from the city hang where branches caught them: a vending machine, a street lamp, a bicycle, all still lit (002).
 
 **A branch that holds her** is broad, covered in petals and lit along the top. Lanterns hang only from these. **The next branch:** its petals turn the moon's colour and float up.
 
@@ -68,6 +74,8 @@ About twelve, 1.5 m, five and a half heads tall, hands and shoes slightly big. W
 - **Hair:** chin-length, about twenty pointed locks, one that won't lie down. Blue-black, violet inside, a glossy band. Each moon leaves a petal in it.
 - **Clothes (003):** Grandma's old indigo jacket, too big, wide sleeves turned back over lilac lining, on its back a large moon in white stitching, gap and all. Cream high-collared top. Pale baggy trousers tied at the ankle. Chunky white trainers.
 - **Surfaces:** matte cloth, glossy hair and shoes, skin that turns rosy where light meets shadow, thin plum outline.
+
+**Ten-chan** is drawn by the client, so her textures, colours and shape stay as they are. Only light changes: 80 slices of her, cut anew every frame, let her hair shade her neck and her skirt shade itself. The middle of her hair is dark and its rim glows, because there the moon gets through.
 
 ## Wolves (005)
 

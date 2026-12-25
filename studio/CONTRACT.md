@@ -13,8 +13,8 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | producer | `index.js`, `palette.js`, `look.js`, `post.js`, `ten.js` (loads her), `studio/*.md` and tools |
 | art-director | `art.js`, `ART.md` |
 | storyteller | `story.js`, `STORY.md` |
-| world-builder | `sky.js`, `valley.js`, `lake.js`, `world.js`, `grove.js`, `props.js`, `ground.js`, `shrine.js`, `house.js` |
-| character-artist | `girl.js` and what it needs (`girlMoves.js`, …) |
+| world-builder | `sky.js`, `valley.js`, `lake.js`, `world.js`, `blossom.js`, `canopy.js`, `beams.js`, `grove.js`, `props.js`, `ground.js`, `shrine.js`, `house.js` |
+| character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, …) |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
 | game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
 | petal-and-sound | `petals.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
@@ -31,6 +31,9 @@ One evening for everything: a moon that casts shadows, soft light from the sky a
 - `look.lampAt(x, y, z, out)`, `look.openAt(x, y, z)`: lantern light and open sky at any point.
 - `look.dim(x, y, z, reach)`: call it every frame for a wolf; lanterns within reach burn low and come back by themselves. `look.lamp(i)` is lantern i's brightness right now, 0..1; in shaders `uLampLife` holds one texel per lantern, in the order of `grove.lamps`.
 - Your own shader: spread `look.uniforms` into its uniforms, start the fragment shader with `look.glsl.pars` and end it with `atmosphere(color, worldPosition)`. `uNoise` is a tile of noise: r soft clouds, g fine grain, b cells, a ridges.
+- **Shadows.** The moon's light never changes its direction, so everything that stands still throws its shadow once, at the start: `world.js` hands trees, blossom and buildings to `look.canopy`. A mesh of yours that stands still only needs `castShadow = true` before that. Only Ten-chan and the wolves go into the shadow map that is drawn every frame.
+- **The 80 layers of blossom** (`canopy.js`) say how much light is left below the crowns. In a shader, add `look.canopy.glsl` or `look.glsl.pars`: `moonLeft(p)` moonlight, soft; `skyLeft(p)` light from the whole sky; `printed(p)` the sharp shadow; `moonThrough(p)` all of the moon's shadow together, in colour; `lampsAt(p)` the nearest lanterns, direction and strength. In JavaScript: `look.canopy.openAt(x, y, z)`.
+- **The 80 slices of Ten-chan** (`strata.js`): `girl.cut()` cuts her up once a frame, before the lake and the picture are drawn. Each slice is one bit that says whether a part of her is there; her materials count them on the way to the moon. Mid and high only.
 - `beadPoints()` in `look.js` is the only outline of the stone, the gap in the moon and every icon.
 
 Work in linear light. three.js converts hex colours by itself; don't tone map or convert at the end of a shader. Anything brighter than about 1.2 glows. The picture buffer doesn't clamp, so **keep opacity between 0 and 1 and colours above 0** or the frame burns.
@@ -72,7 +75,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 ## Between modules
 
-- `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is.
+- `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is. `world.cardMesh(cards, middle)` turns a list of blossom cards into a mesh, see `blossom.js`.
 - `petals.burst(x, y, z, strength, dx, dy, dz)`: throws petals. Anyone may call it.
 - `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
 - `lake.ring(x, z, power)`: a ring on the water. The lake draws the world a second time from below its surface (`lake.reflect()`, before `post.render()`). **Layers:** what is on layer 0 is mirrored, what is on layer 1 only the real camera sees; put small and many things on layer 1. `shared.mirrored` is true during that pass.
@@ -97,7 +100,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 | triangles | 160k | 450k | 900k |
 | shadows, depth of field | no | yes | yes |
 
-These are for the whole game: `shot.mjs` prints both. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
+These are for the whole game: `shot.mjs` prints both. The lake draws the world a second time, so on a branch low has about 280k triangles and 105 draw calls, mid 550k and 156, high 770k and 157, up to 1,020k when the whole forest is in view: over on low and mid. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
 
 ## Rules
 

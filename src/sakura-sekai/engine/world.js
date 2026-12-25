@@ -2,6 +2,8 @@
 // lanterns, and shows which branch comes next. The ground, and everything that
 // stands on it or hangs in the trees, is in props.js.
 import { AXIS, axisAt, mulberry, pointOn } from "./grove.js";
+import { createBeams } from "./beams.js";
+import { createBlossom, petalGrid } from "./blossom.js";
 import { createProps } from "./props.js";
 
 const TAU = Math.PI * 2;
@@ -186,7 +188,6 @@ export function createWorld(ctx) {
 
     return { geo: wood(), far: J, tree };
   });
-  look.setCanopy(clouds); // before anything is baked
 
   // Everything that `tube` has made, as one geometry.
   function wood() {
@@ -222,6 +223,59 @@ export function createWorld(ctx) {
     }
   }
   const bough = wood();
+
+  // ---------- blossom ----------
+  // Painted cards, turned most of the way to the camera. One mesh per tree: trees
+  // out of view cost nothing, and far trees draw fewer, larger cards.
+  const per = [0.5, 1, 1.75][fine], scale = [1.36, 1, 0.86][fine], lamp = {};
+  const byTree = [...grove.trees, guest].map(() => []);
+  const nearest = (x, y, z) => { let best = 0, d0 = 99; for (let i = 0; i < grove.lamps.length; i++) { const l = grove.lamps[i], d = Math.abs(l.x - x) + Math.abs(l.y - y) + Math.abs(l.z - z); if (d < d0) { d0 = d; best = i; } } return best; };
+  const warm = (p) => p / (6 + p * 3); // near a lantern it levels off, so that no single card burns orange among violet ones
+  for (const p of puffs) {
+    const count = Math.max(2, Math.round((p.r * p.r * 9.5 + 1.6) * per)), open = 1, tint = rnd(), id = nearest(p.x, p.y, p.z), spin = rnd() * 6, c0 = Math.cos(spin * 1.7), s0 = Math.sin(spin * 1.7);
+    for (let i = 0; i < count; i++) {
+      // Even over the shell, with a few inside so it isn't hollow. Longer than wide, with bumps of two sizes: a clump must never look like a ball.
+      const y = 1 - (2 * (i + 0.5)) / count, an = i * 2.39996 + spin, rr = Math.sqrt(1 - y * y), deep = rnd() < [0.08, 0.1, 0.16][fine] ? range(0.3, 0.7) : range(0.74, 1.12);
+      const cx = Math.cos(an) * rr, cz = Math.sin(an) * rr, lump = 1 + 0.34 * noise3(cx * 1.6 + p.x, y * 1.6 + p.y, cz * 1.6 + p.z) + 0.24 * noise3(cx * 3.9 + p.z, y * 3.9 + p.x, cz * 3.9 + p.y);
+      const long = 0.24 * (cx * c0 + cz * s0), across = -0.14 * (cz * c0 - cx * s0);
+      const x = p.x + (cx + c0 * long + s0 * across) * p.r * deep * lump, yy = p.y + y * p.h * deep * lump, z = p.z + (cz + s0 * long - c0 * across) * p.r * deep * lump, size = range(0.36, 0.6) * scale * (p.r < 0.5 ? 0.8 : 1);
+      if (inWay(x, yy, z, size * 0.35)) continue;
+      v.set(cx * 0.55 + p.ox * 0.7, y * 0.55 + p.oy * 0.7 + 0.12, cz * 0.55 + p.oz * 0.7).normalize();
+      const tile = p.r < 0.46 && rnd() < 0.4 ? 11 + Math.floor(rnd() * 2) : deep > 0.92 && rnd() < 0.55 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4); // 4 and 5 are the loose ones, for the rim
+      byTree[p.tree].push([x, yy, z, tile > 10 ? size * 0.62 : tile > 3 ? size * 1.2 : size, v.x, v.y, v.z, rnd() * 2 - 1, warm(look.lampAt(x, yy, z, lamp).power), Math.min(1, 0.2 + 0.8 * deep) * (0.6 + 0.4 * (y * 0.5 + 0.5)), open, rnd(), tile, tint, id, (x - p.x) / p.r, (yy - p.y) / p.h, (z - p.z) / p.r, p.r]);
+    }
+  }
+  for (const h of hangs) {
+    if (rnd() > [0.55, 0.85, 1][fine] || inWay(h.x, h.y - h.len * 0.8, h.z, 0.1) || inWay(h.x, h.y - h.len * 0.3, h.z, 0.1)) continue;
+    const open = 1, id = nearest(h.x, h.y - 0.6, h.z);
+    byTree[h.tree].push([h.x, h.y, h.z, h.len / 2, 0, 0.1, 0, rnd() * 2 - 1, look.lampAt(h.x, h.y - h.len * 0.6, h.z, lamp).power / 4, 0.8, open, rnd(), 6 + Math.floor(rnd() * 4), rnd(), id]);
+  }
+  // Old cherries also flower straight out of the bark: small tufts on trunks and along the sides of branches,
+  // never on top, where she walks.
+  function tuft(tree, x, y, z, nx, ny, nz) {
+    for (let i = 0, n = 2 + Math.floor(rnd() * 2); i < n; i++) {
+      const size = i ? range(0.10, 0.15) : range(0.15, 0.21), off = i ? range(0.06, 0.17) : 0, an = rnd() * TAU, px = x + nx * size * 0.4 + Math.cos(an) * off, py = y + ny * size * 0.4 + Math.sin(an) * off, pz = z + nz * size * 0.4 - Math.cos(an) * off * 0.6;
+      byTree[tree].push([px, py, pz, size, nx, ny + 0.1, nz, rnd() * 2 - 1, warm(look.lampAt(px, py, pz, lamp).power), 0.85, 1, rnd(), i ? 11 + Math.floor(rnd() * 2) : 4 + Math.floor(rnd() * 2), rnd(), nearest(px, py, pz)]);
+    }
+  }
+  for (const tree of grove.trees) {
+    const H = tree.height, sites = Math.round((tree.id ? 9 : 26) * [0.6, 1, 1.3][fine]);
+    for (let i = 0; i < sites; i++) {
+      const y = lerp(1.0, H * 0.78, (i + rnd()) / sites), an = i * 2.39996 + rnd() * 1.2, p = axisAt(tree, y), r = tree.r * (1 - (0.72 * y) / H) * 1.03;
+      tuft(tree.id, p.x + Math.cos(an) * r, tree.y + y, p.z + Math.sin(an) * r, Math.cos(an), 0, Math.sin(an));
+    }
+    for (const id of tree.branches) {
+      const k = grove.branches[id], dx = (k.b.x - k.a.x) / k.length, dz = (k.b.z - k.a.z) / k.length, many = Math.round(k.length * [0.4, 0.65, 0.8][fine]);
+      for (let i = 0; i < many; i++) {
+        const t = lerp(0.08, 0.94, (i + rnd()) / many), p = pointOn(k, t), r = lerp(k.ra, k.rb, t), s = i % 2 ? 1 : -1, an = range(-1.15, 0.05), out = Math.cos(an); // from below the branch up to its shoulder
+        tuft(tree.id, p.x - dz * s * r * out, p.y - r + Math.sin(an) * r, p.z + dx * s * r * out, -dz * s * out, Math.sin(an), dx * s * out);
+      }
+    }
+  }
+  // 80 layers of blossom stand between the moon and everything below, see canopy.js. The title's boughs don't count.
+  look.canopy.fill(byTree.slice(0, guest.id).flat());
+  const beams = createBeams(ctx);
+  scene.add(beams);
 
   // The next branch: its curve (as in pointOn), where on it she lands, and how strongly it shows. Wood and blossom both read it.
   const aim = { uAimA: { value: new THREE.Vector4() }, uAimB: { value: new THREE.Vector4() }, uAimC: { value: new THREE.Vector3() }, uDisc: { value: color.disc } };
@@ -299,151 +353,8 @@ export function createWorld(ctx) {
   });
 
   // ---------- blossom ----------
-  // Painted cards, turned most of the way to the camera. One mesh per tree: trees
-  // out of view cost nothing, and far trees draw fewer, larger cards.
-  const per = [0.5, 1, 1.75][fine], scale = [1.36, 1, 0.86][fine], lamp = {}, crowns = [];
-  const byTree = [...grove.trees, guest].map(() => []);
-  const nearest = (x, y, z) => { let best = 0, d0 = 99; for (let i = 0; i < grove.lamps.length; i++) { const l = grove.lamps[i], d = Math.abs(l.x - x) + Math.abs(l.y - y) + Math.abs(l.z - z); if (d < d0) { d0 = d; best = i; } } return best; };
-  const warm = (p) => p / (6 + p * 3); // near a lantern it levels off, so that no single card burns orange among violet ones
-  for (const p of puffs) {
-    const count = Math.max(2, Math.round((p.r * p.r * 9.5 + 1.6) * per)), open = look.openAt(p.x, p.y + p.h * 0.5, p.z), tint = rnd(), id = nearest(p.x, p.y, p.z), spin = rnd() * 6;
-    for (let i = 0; i < count; i++) {
-      // Even over the shell, with a few inside so it isn't hollow, and never quite round.
-      const y = 1 - (2 * (i + 0.5)) / count, an = i * 2.39996 + spin, rr = Math.sqrt(1 - y * y), deep = rnd() < [0.08, 0.1, 0.16][fine] ? range(0.3, 0.7) : range(0.74, 1.12);
-      const cx = Math.cos(an) * rr, cz = Math.sin(an) * rr, lump = 1 + 0.34 * noise3(cx * 1.6 + p.x, y * 1.6 + p.y, cz * 1.6 + p.z);
-      const x = p.x + cx * p.r * deep * lump, yy = p.y + y * p.h * deep * lump, z = p.z + cz * p.r * deep * lump, size = range(0.36, 0.6) * scale * (p.r < 0.5 ? 0.8 : 1);
-      if (inWay(x, yy, z, size * 0.35)) continue;
-      v.set(cx * 0.55 + p.ox * 0.7, y * 0.55 + p.oy * 0.7 + 0.12, cz * 0.55 + p.oz * 0.7).normalize();
-      const tile = p.r < 0.46 && rnd() < 0.4 ? 11 + Math.floor(rnd() * 2) : deep > 0.92 && rnd() < 0.55 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4); // 4 and 5 are the loose ones, for the rim
-      byTree[p.tree].push([x, yy, z, tile > 10 ? size * 0.62 : tile > 3 ? size * 1.2 : size, v.x, v.y, v.z, rnd() * 2 - 1, warm(look.lampAt(x, yy, z, lamp).power), Math.min(1, 0.2 + 0.8 * deep) * (0.6 + 0.4 * (y * 0.5 + 0.5)), open, rnd(), tile, tint, id, (x - p.x) / p.r, (yy - p.y) / p.h, (z - p.z) / p.r, p.r]);
-    }
-  }
-  for (const h of hangs) {
-    if (rnd() > [0.55, 0.85, 1][fine] || inWay(h.x, h.y - h.len * 0.8, h.z, 0.1) || inWay(h.x, h.y - h.len * 0.3, h.z, 0.1)) continue;
-    const open = look.openAt(h.x, h.y - 0.4, h.z), id = nearest(h.x, h.y - 0.6, h.z);
-    byTree[h.tree].push([h.x, h.y, h.z, h.len / 2, 0, 0.1, 0, rnd() * 2 - 1, look.lampAt(h.x, h.y - h.len * 0.6, h.z, lamp).power / 4, 0.8, open, rnd(), 6 + Math.floor(rnd() * 4), rnd(), id]);
-  }
   const quad = new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3);
-  // Turns a list of cards into a mesh; props.js uses it for bushes and far trees. A card is
-  // [x, y, z, size, normal x, y, z, turn -1..1, lantern light / 4, how open, moonlight, random, tile, tint, lantern], and
-  // for a card in a clump: its place in the clump, x, y, z (1 is the skin), and the clump's radius.
-  function cardMesh(cards, mid) {
-    for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } // drawing only the first part then thins the tree evenly
-    const geo = new THREE.InstancedBufferGeometry(), n = cards.length, at = new Float32Array(n * 4), dir = new Int8Array(n * 4), more = new Uint8Array(n * 4), kind = new Uint8Array(n * 4), hub = new Int8Array(n * 4), byte = (x) => Math.max(0, Math.min(255, Math.round(x * 255)));
-    let wide = 0;
-    cards.forEach((k, i) => {
-      at.set([k[0] - mid.x, k[1] - mid.y, k[2] - mid.z, k[3]], i * 4);
-      dir.set([k[4] * 127, k[5] * 127, k[6] * 127, k[7] * 127], i * 4);
-      more.set([byte(k[8]), byte(k[9]), byte(k[10]), byte(k[11])], i * 4);
-      kind.set([k[12], byte(k[13]), k[14], 0], i * 4);
-      const own = k.length > 15, at1 = (x) => Math.max(-127, Math.min(127, x * 56));
-      hub.set([at1(own ? k[15] : k[4] * 0.8), at1(own ? k[16] : k[5] * 0.8), at1(own ? k[17] : k[6] * 0.8), Math.min(127, (own ? k[18] : k[3] * 1.3) * 50)], i * 4);
-      wide = Math.max(wide, Math.hypot(k[0] - mid.x, k[1] - mid.y, k[2] - mid.z));
-    });
-    geo.setAttribute("position", quad); geo.setIndex([0, 1, 2, 0, 2, 3]);
-    geo.setAttribute("aPos", new THREE.InstancedBufferAttribute(at, 4)); geo.setAttribute("aDir", new THREE.InstancedBufferAttribute(dir, 4, true));
-    geo.setAttribute("aMore", new THREE.InstancedBufferAttribute(more, 4, true)); geo.setAttribute("aKind", new THREE.InstancedBufferAttribute(kind, 4, false)); geo.setAttribute("aHub", new THREE.InstancedBufferAttribute(hub, 4, false));
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), wide + 1.5);
-    const mesh = new THREE.Mesh(geo, bloomMat), entry = { geo, mesh, mid, count: n, share: 1, leak: 0, crown: null, reach: 62, least: 0.3 };
-    mesh.position.copy(mid);
-    mesh.onBeforeRender = () => {
-      const u = bloomMat.uniforms, l = u.uLeak.value;
-      const share = ctx.shared.mirrored ? entry.share * 0.5 : entry.share; // in the lake half of them are enough
-      geo.instanceCount = Math.ceil(n * share); u.uShare.value = share; u.uPer.value = 1 / n; l.w = entry.leak;
-      if (entry.crown) { l.x = entry.crown.x; l.y = entry.crown.y; l.z = entry.crown.z; }
-      bloomMat.uniformsNeedUpdate = true;
-    };
-    scene.add(mesh);
-    crowns.push(entry);
-    return entry;
-  }
-  const wideAtlas = [512, 1024, 2048][fine], spray = sprays(ctx, wideAtlas);
-  const bloomMat = new THREE.ShaderMaterial({
-    uniforms: {
-      ...uniforms, ...aim, uLitC: { value: color.bloomLit }, uMidC: { value: color.bloomMid }, uShadeC: { value: color.bloomShade }, uThrough: { value: color.glowThrough }, map: { value: spray.map }, uFace: { value: spray.face },
-      uAtlas: { value: wideAtlas }, uShare: { value: 1 }, uPer: { value: 1 }, uLeak: { value: new THREE.Vector4() }, uLeaf: { value: new THREE.Color(art.ground.grass) },
-    },
-    defines: fine ? { FACES: "" } : {}, alphaToCoverage: true,
-    vertexShader: /* glsl */ `
-      attribute vec4 aPos, aDir, aMore, aKind, aHub; uniform float uTime, uShare, uPer; uniform vec4 uWind, uLeak; uniform vec3 uGirl; uniform highp sampler2D uLampLife; ${onAim}
-      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec3 vM, vH;
-      void main() {
-        vec3 p = aPos.xyz + modelMatrix[3].xyz; float s = aMore.w * 6.28, k = aKind.x, rank = float(gl_InstanceID) * uPer;
-        float gust = uWind.w * (0.5 + 0.5 * sin(uTime * 0.7 - dot(p.xz, uWind.xz) * 0.12));
-        p += uWind.xyz * gust * (0.12 + 0.10 * sin(uTime * 2.3 + s)) + vec3(sin(uTime * 1.3 + s), sin(uTime * 1.7 + s * 2.0) * 0.6, cos(uTime * 1.1 + s)) * 0.022;
-        // Never stand between the camera and the girl: sprays in the way fold up.
-        vec3 eye = p - cameraPosition, to = uGirl + vec3(0.0, 1.0, 0.0) - cameraPosition; float len = max(length(to), 0.01), far = length(eye); to /= len;
-        float along = dot(eye, to), off = length(eye - to * along);
-        float keep = smoothstep(0.7, 2.2, far) * (1.0 - (1.0 - smoothstep(0.8, 1.9, off)) * smoothstep(len + 0.2, len - 0.8, along) * step(-1.0, along) * step(len, 26.0));
-        float size = aPos.w * keep * clamp((uShare - rank) * 16.0, 0.0, 1.0) * mix(1.55, 1.0, uShare);
-        vec3 top = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-        vec2 q = position.xy, uv0, uv1; vec3 puff;
-        if (k > 5.5 && k < 9.5) { // hangs from its top end and swings
-          vF = normalize(vec3(-eye.x, 0.0, -eye.z)); vR = normalize(cross(vec3(0.0, 1.0, 0.0), vF)); vT = vec3(0.0, 1.0, 0.0);
-          float low = (1.0 - q.y) * 0.5;
-          puff = vR * q.x * size * 0.375 + vT * (q.y - 1.0) * size + (uWind.xyz * gust * (0.35 + 0.25 * sin(uTime * 1.9 + s)) + vec3(sin(uTime * 1.1 + s), 0.0, cos(uTime * 0.9 + s)) * 0.07) * low * low * size * 2.0;
-          vN = normalize(vF * 0.8 + vR * q.x * 0.6 + vec3(0.0, 0.25, 0.0)); vH = vN + vec3(0.0, q.y * 0.6, 0.0); uv0 = vec2((k - 6.0) * 0.125, 0.0); uv1 = vec2(0.125, 0.33333);
-        } else {
-          vec3 away = normalize(aDir.xyz + 1e-4); vF = normalize(mix(away, -eye / max(far, 0.01), 0.66));
-          vR = normalize(cross(top, vF)); vT = cross(vF, vR);
-          float an = aDir.w * 3.1416 + sin(uTime * 0.9 + s) * 0.05, c = cos(an), t = sin(an);
-          vec3 r0 = vR * c + vT * t; vT = vT * c - vR * t; vR = r0;
-          puff = (vR * q.x + vT * q.y) * size; vN = away + puff * 0.35; vH = aHub.xyz / 56.0 + puff / max(aHub.w / 50.0, 0.3);
-          if (k < 5.5) { uv0 = vec2(mod(k, 3.0), floor(k / 3.0) + 1.0) / 3.0; uv1 = vec2(0.33333); }
-          else if (k < 10.5) { uv0 = vec2(0.5, 0.0); uv1 = vec2(0.33333); }
-          else { uv0 = vec2(0.83333, (k - 11.0) / 6.0); uv1 = vec2(0.16667); }
-        }
-        vWorld = p + puff; vUv = uv0 + (q * 0.5 + 0.5) * uv1;
-        float life = texelFetch(uLampLife, ivec2(int(aKind.z + 0.5), 0), 0).r;
-        vL = vec4(aMore.x * 4.0 * life, aMore.y, aMore.z, aKind.y / 255.0);
-        vec3 leak = (p - uLeak.xyz) * vec3(0.30, 0.42, 0.30);
-        vM = vec3(aimed(p, 2.5), uLeak.w * exp(-dot(leak, leak)) * (1.15 - aMore.y), k > 9.5 && k < 10.5 ? 1.0 : 0.0); // last: a bush
-        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      ${look.glsl.pars}
-      uniform vec3 uLitC, uMidC, uShadeC, uThrough, uDisc, uLeaf; uniform sampler2D map, uFace; uniform float uAtlas;
-      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec3 vM, vH;
-      void main() {
-        vec4 t = texture2D(map, vUv);
-        vec2 dx = dFdx(vUv) * uAtlas, dy = dFdy(vUv) * uAtlas;
-        float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
-        float al = t.a * (1.0 + lod * 0.24);
-        al = clamp((al - 0.42) / max(fwidth(al), 1e-4) + 0.5, 0.0, 1.0);
-        if (al < 0.05) discard;
-        vec3 V = normalize(vWorld - cameraPosition);
-        // Lit as one round clump, not card by card: that is what gives a cloud of blossom its volume.
-        float r = length(vH); vec3 D = vH / max(r, 0.05), soft = sin(vWorld * 2.3 + 1.7 * sin(vWorld.yzx * 1.9)), N0 = normalize(D * 0.75 + normalize(vN) * 0.72 + soft * 0.20), N = N0;
-        #ifdef FACES
-          vec2 m = texture2D(uFace, vUv).xy * 2.0 - 1.0;
-          N = normalize(N0 + (vR * m.x + vT * m.y + vF * 0.25) * mix(0.62, 0.22, clamp(lod * 0.33, 0.0, 1.0)));
-        #endif
-        float sun = dot(N, uKeyDir) * 0.5 + 0.5, open = vL.z, front = smoothstep(-0.55, 0.30, -dot(N0, V)); // front: 0 where we see it from behind
-        float tone = sun * 0.42 + (N.y * 0.5 + 0.5) * 0.58, hollow = clamp((1.0 - smoothstep(0.35, 0.95, r)) * 0.8 + smoothstep(0.42, 0.05, tone), 0.0, 1.0), ao = vL.y * (1.0 - 0.45 * hollow);
-        float leaf = smoothstep(0.2, 0.45, t.b);
-        // Violet in the hollows, rose at the sides, nearly white on top.
-        vec3 deep = uShadeC * uShadeC * vec3(0.58, 0.86, 1.30);
-        vec3 c = mix(deep, uShadeC * mix(vec3(1.0), uMidC, 0.35), smoothstep(0.12, 0.34, tone)); c = mix(c, uMidC, smoothstep(0.30, 0.54, tone)); c = mix(c, uLitC, smoothstep(0.52, 0.82, tone) * (0.45 + 0.55 * open));
-        c = mix(c, deep, hollow * 0.45);
-        c = mix(c, mix(uShadeC, uLitC, vL.w), abs(vL.w - 0.5) * 0.22); // no two clumps quite alike
-        c *= mix(vec3(1.0), vec3(0.98, 0.50, 0.70), min(t.g, 0.8)) * (0.32 + 0.86 * t.r); // the heart of a flower is a deeper pink
-        c = mix(c, vec3(1.0, 0.76, 0.36) * 0.9, smoothstep(0.84, 0.95, t.g));
-        // Twigs, young leaves of bronze, old ones of green.
-        vec3 young = mix(vec3(0.42, 0.13, 0.17), vec3(0.72, 0.36, 0.34), t.r), old = mix(uLeaf * vec3(0.42, 0.62, 0.72), uLeaf * vec3(1.9, 1.85, 1.15), t.r * 1.15);
-        c = vM.z > 0.5 ? old : mix(c, mix(vec3(0.24, 0.13, 0.14), young, smoothstep(0.58, 0.70, t.b)), leaf);
-        leaf = max(leaf, vM.z);
-        vec3 light = mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * (0.20 + 0.52 * ao) + uMoon * uMoonPower * smoothstep(0.34, 0.95, sun) * (0.10 + 0.62 * open) * (0.35 + 0.65 * ao) * mix(0.35, 1.0, front);
-        vec3 o = c * light;
-        // Moonlight through the petals: thin clumps glow, thick ones don't.
-        float m1 = max(dot(V, uMoonDir), 0.0), m2 = max(dot(V, uKeyDir), 0.0);
-        o += uThrough * uMoon * uMoonPower * (pow(m1, 7.0) * 0.6 + pow(m2, 3.0) * 0.5) * (0.12 + 0.75 * t.r * t.r) * (0.25 + 0.75 * open) * (0.35 + 0.4 * ao) * (1.0 - 0.8 * leaf) * 0.62;
-        float rim = 1.0 - abs(dot(D, V)); // the skin of a clump is thin where it turns away from us
-        o += uThrough * mix(uMoon, uLitC, 0.4) * uMoonPower * rim * rim * smoothstep(0.7, 1.1, r) * pow(m1, 5.0) * (0.2 + 0.8 * open) * t.r * (1.0 - 0.8 * leaf) * 0.55;
-        o += mix(c, uLitC * t.r, 0.22 * (1.0 - leaf)) * uLamp * uLampPower * (vL.x * (0.55 + 0.6 * t.r) + vM.y * 1.3) * 0.62;
-        o = mix(o, uDisc * (0.25 + 1.25 * t.r * t.r), vM.x * 0.82 * (1.0 - leaf));
-        gl_FragColor = vec4(atmosphere(o, vWorld), al);
-      }`,
-  });
+  const blossom = createBlossom(ctx, { aim, onAim, rnd }), { cardMesh, crowns } = blossom;
   grove.trees.forEach((tree, i) => {
     const e = cardMesh(byTree[i], { x: tree.x + tree.lean.x * 0.5, y: tree.y + tree.height * 0.62, z: tree.z + tree.lean.z * 0.5 });
     e.crown = { x: tree.crown.x, y: tree.crown.y - 1.4, z: tree.crown.z }; e.tree = i; e.leak = 1;
@@ -564,12 +475,10 @@ export function createWorld(ctx) {
   }
 
   const home = extra[0].position.clone();
-  let detail = 1; // drops below 1 on a slow device
-  events.on("detail", (d) => { detail = d; });
   events.on("reset", () => { leaks.fill(1); leakMap.needsUpdate = true; });
 
   const world = {
-    clouds, cardMesh, scatter,
+    clouds, cardMesh, scatter, blossom, beams,
     // The boughs in the corners of the title, moved by this much; null hides them.
     frame(by) {
       extra.forEach((m, i) => { m.visible = !!by; if (by) m.position.copy(by); if (by && !i) m.position.add(home); });
@@ -586,9 +495,8 @@ export function createWorld(ctx) {
     },
     update(dt, t) {
       const eye = ctx.camera.position;
+      blossom.update(dt, t);
       for (const c of crowns) {
-        const far = Math.hypot(eye.x - c.mid.x, eye.y - c.mid.y, eye.z - c.mid.z);
-        c.share = Math.min(1, Math.max(c.least, 1.25 - far / c.reach)) * detail;
         if (c.tree === undefined) continue;
         const want = state.watched.has(c.tree) ? 0 : 1;
         if (Math.abs(want - leaks[c.tree]) > 0.004) { leaks[c.tree] += (want - leaks[c.tree]) * Math.min(1, dt * 0.9); leakMap.needsUpdate = true; }
@@ -603,6 +511,11 @@ export function createWorld(ctx) {
   ctx.world = world; // props.js already needs it
   const props = createProps(ctx);
   world.maps = props.maps; // the shape of the islands, for lake.js
+  // The trees and everything built throw their shadow once, for good.
+  const still = [];
+  scene.traverse((o) => { if (o.isMesh && o.castShadow) { still.push(o); o.castShadow = false; } });
+  for (const b of barks) b.mesh.geometry.setDrawRange(0, Infinity);
+  look.canopy.print(still, crowns.filter((c) => c.mesh !== extra[0]).map((c) => c.mesh), blossom.map);
   return world;
 }
 
@@ -667,118 +580,6 @@ function barkMaps(paint, uniforms, size, art, THREE) {
     void main() { vec2 d = vec2(h(vec2(-1.0, 0.0)) - h(vec2(1.0, 0.0)), h(vec2(0.0, -1.0)) - h(vec2(0.0, 1.0))) * ${(5 * (size / 1024) ** 0.6).toFixed(2)}; gl_FragColor = vec4(normalize(vec3(d, 1.0)) * 0.5 + 0.5, 1.0); }`,
   { repeat: true, sharp: 8, uniforms: { tex: { value: map }, px: { value: 1 / size } } });
   return { map, normal };
-}
-
-// One petal as a small cupped grid. Its tip has a notch.
-function petalGrid(across, along, broad = 0.43) {
-  const pos = [], idx = [], info = [];
-  for (let j = 0; j <= along; j++) for (let i = 0; i <= across; i++) {
-    const u = (i / across) * 2 - 1, t = j / along, w = 0.07 + broad * Math.sin(Math.PI * t ** 0.85 * 0.86);
-    pos.push(u * w, t * (1 - t * (0.2 * Math.exp(-((u / 0.24) ** 2)) + 0.09 * u * u)), 0.3 * t * t + 0.16 * u * u * t); info.push(t, u);
-    if (i && j) { const q = j * (across + 1) + i; idx.push(q - 1, q - across - 2, q, q, q - across - 2, q - across - 1); }
-  }
-  return { pos, idx, info };
-}
-
-// The blossom cards, painted once from real flowers of five petals. `map`: red is
-// light and dark, green the deep pink heart, blue twigs (half) and leaves (full).
-// `face`: which way each petal looks, so that a flat card is lit like flowers.
-// Three by two tiles of sprays on top; below, four hanging sprays, leaves and two single clusters.
-function sprays(ctx, size) {
-  const { THREE, paint } = ctx, rnd = mulberry(8), range = (a, b) => a + rnd() * (b - a);
-  const geo = new THREE.BufferGeometry(), pos = [], info = [], idx = [], one = size > 512 ? petalGrid(6, 5, 0.38) : petalGrid(4, 3, 0.38);
-  for (let p = 0; p < 5; p++) {
-    const a = (p / 5) * TAU, c = Math.cos(a), s = Math.sin(a), base = pos.length / 3;
-    for (let i = 0; i < one.pos.length; i += 3) { const [x, y, z] = one.pos.slice(i, i + 3); pos.push(x * c - y * s, x * s + y * c, z); }
-    info.push(...one.info); idx.push(...one.idx.map((k) => k + base));
-  }
-  for (let i = 0; i < 9; i++) { // stamens
-    const a = (i / 9) * TAU + 0.3, l = 0.34 + 0.1 * (i % 3), base = pos.length / 3, c = Math.cos(a), s = Math.sin(a);
-    pos.push(-s * 0.03, c * 0.03, 0.05, s * 0.03, -c * 0.03, 0.05, c * l - s * 0.05, s * l + c * 0.05, 0.42, c * l + s * 0.05, s * l - c * 0.05, 0.42);
-    info.push(-1, 0, -1, 0, -2, 0, -2, 0); idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-  }
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("aInfo", new THREE.Float32BufferAttribute(info, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-  const leafGeo = new THREE.BufferGeometry();
-  leafGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 0.3, 0.42, 0.1, 0, 0.45, 0, -0.3, 0.42, 0.1, 0, 1, 0.06], 3)); leafGeo.setAttribute("aInfo", new THREE.Float32BufferAttribute([0.3, 0, 0.6, 0, 0.45, 0, 0.6, 0, 1, 0], 2)); leafGeo.setIndex([0, 1, 2, 0, 2, 3, 2, 1, 4, 2, 4, 3]); leafGeo.computeVertexNormals();
-  const twigGeo = new THREE.BufferGeometry();
-  twigGeo.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.35, 1, 0, -0.35, 1, 0], 3)); twigGeo.setAttribute("aInfo", new THREE.Float32BufferAttribute([0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0], 2)); twigGeo.setIndex([0, 1, 2, 0, 2, 3]); twigGeo.computeVertexNormals();
-
-  const flowers = [], leaves = [], twigs = [], o = new THREE.Object3D(), z = new THREE.Vector3(0, 0, 1), d = new THREE.Vector3();
-  const flower = (x, y, h, r, dx, dy, dz, light) => {
-    o.position.set(x, y, h); o.quaternion.setFromUnitVectors(z, d.set(dx, dy, dz).normalize()); o.rotateZ(rnd() * 6.28); o.scale.setScalar(r * range(0.86, 1.12)); o.updateMatrix();
-    flowers.push([o.matrix.clone(), light * range(0.9, 1.06)]);
-  };
-  const leaf = (x, y, h, l, a, tilt, light) => { o.position.set(x, y, h); o.rotation.set(0, 0, a - Math.PI / 2); o.rotateX(tilt); o.scale.set(l, l, l); o.updateMatrix(); leaves.push([o.matrix.clone(), light]); };
-  const twig = (x0, y0, x1, y1, w, h) => { o.position.set(x0, y0, h); o.rotation.set(0, 0, Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2); o.scale.set(w, Math.hypot(x1 - x0, y1 - y0), 1); o.updateMatrix(); twigs.push([o.matrix.clone(), 1]); };
-  const petals = [], petal = (x, y, r) => { o.position.set(x, y, 0.02); o.rotation.set(0, 0, rnd() * 6.28); o.rotateX(range(-0.9, 0.9)); o.scale.setScalar(r); o.updateMatrix(); petals.push([o.matrix.clone(), range(0.85, 1)]); };
-  const F = 0.0185; // the size of one flower: big enough to count its petals from the next branch
-  for (let k = 0; k < 6; k++) {
-    const cx = ((k % 3) + 0.5) / 3, cy = (Math.floor(k / 3) + 1.5) / 3, R = 0.158, loose = k > 3, ph = rnd() * 6, main = rnd() * 6.28;
-    // A lumpy heap of flowers: dark ones underneath, bright ones on top, and an edge that
-    // comes apart into single flowers and petals. The two loose tiles are only edge.
-    const lump = (a) => 0.70 + 0.10 * Math.sin(a * 2 + ph) + 0.09 * Math.sin(a * 5 + ph * 2) + 0.06 * Math.sin(a * 9 + ph);
-    const put = (a, q, low, r) => {
-      const h = 0.12 * Math.sqrt(Math.max(0, 1 - q * q)) - low, w = 0.55 * q;
-      flower(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, h + rnd() * 0.012, r, Math.cos(a) * w + range(-0.42, 0.42), Math.sin(a) * w + range(-0.42, 0.42), 0.95, low ? range(0.34, 0.52) : range(0.74, 1));
-    };
-    for (let i = 0; i < 9; i++) { const a = main + (i % 2 ? Math.PI : 0) + range(-0.8, 0.8), q = range(0.6, 0.95); twig(cx, cy, cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, 0.0026, -0.08); }
-    if (loose) for (let i = 0; i < 46; i++) { const t = range(-0.94, 0.94), q = Math.abs(t); put(main + (t < 0 ? Math.PI : 0) + range(-0.62, 0.62) * (1.25 - q), Math.min(0.9, q), i % 3 ? 0 : 0.05, F * range(0.8, 1.1)); }
-    else {
-      for (let i = 0; i < 70; i++) { const a = i * 2.39996 + ph; put(a, Math.sqrt((i + 0.5) / 70) * lump(a), 0.05, F * 1.05); }
-      for (let i = 0; i < 84; i++) { const a = i * 2.39996 + ph + 1; put(a, Math.sqrt((i + 0.5) / 84) * lump(a) * 1.05, 0, F * range(0.85, 1.12)); }
-      for (let i = 0; i < 20; i++) { const a = rnd() * 6.28; put(a, Math.min(0.9, lump(a) * range(1.02, 1.28)), 0, F * range(0.6, 0.9)); }
-    }
-    for (let i = 0; i < 12; i++) { const a = rnd() * 6.28, q = range(0.78, 0.97); petal(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, F * range(0.55, 0.8)); }
-    for (let i = 0; i < 2; i++) { const a = rnd() * 6.28; leaf(cx + Math.cos(a) * 0.66 * R, cy + Math.sin(a) * 0.66 * R, -0.01, range(0.030, 0.038), a + range(-0.6, 0.6), 0.4, 0.8); }
-  }
-  for (let k = 0; k < 4; k++) { // hanging sprays, thinner toward the end
-    const cx = (k + 0.5) / 8, top = 0.330, len = 0.31, ph = rnd() * 6, at = (t) => cx + Math.sin(t * 3 + ph) * 0.012 * t;
-    for (let i = 0; i < 12; i++) twig(at(i / 12), top - len * (i / 12), at((i + 1) / 12), top - len * ((i + 1) / 12), 0.0024 * (1.2 - i / 16), -0.05);
-    for (let i = 0; i < 17; i++) {
-      const t = 0.03 + 0.93 * (i / 17) + range(-0.02, 0.02), wide = 0.040 * (1 - 0.72 * t), n = Math.round(5 - 3 * t);
-      for (let j = 0; j < n; j++) { const a = rnd() * 6.28, s = wide * Math.sqrt(rnd()); flower(at(t) + Math.cos(a) * s, top - len * t + Math.sin(a) * s * 0.7, rnd() * 0.03, F * 0.95 * (1 - 0.35 * t), Math.cos(a) * 0.8, -0.35 + Math.sin(a) * 0.4, 0.8, range(0.5, 1)); }
-    }
-  }
-  for (let i = 0; i < 150; i++) { const a = i * 2.39996, q = Math.sqrt((i + 0.5) / 150), h = 0.12 * (1 - q * q); leaf(0.66667 + Math.cos(a) * q * 0.118, 0.16667 + Math.sin(a) * q * 0.112, h, range(0.030, 0.050), a + range(-0.9, 0.9), range(-0.2, 0.9), 0.35 + 0.65 * (1 - q) * rnd() + 0.2 * q); }
-  for (let k = 0; k < 2; k++) {
-    const cx = 0.91667, cy = (k + 0.5) / 6, n = 9 - k * 5;
-    for (let j = 0; j < n; j++) { const b = j * 2.39996 + k, s = j || k ? (k ? 0.044 : 0.045 * Math.sqrt(j / n) + 0.008) : 0; twig(cx, cy - 0.02, cx + Math.cos(b) * s, cy + Math.sin(b) * s, 0.002, -0.05); flower(cx + Math.cos(b) * s, cy + Math.sin(b) * s, 0.02 - s * 0.3, 0.0235, Math.cos(b) * s * 20, Math.sin(b) * s * 20, 0.9, range(0.8, 1)); }
-    for (let j = 0; j < 5; j++) { const a = rnd() * 6.28; petal(cx + Math.cos(a) * 0.066, cy + Math.sin(a) * 0.066, 0.012); }
-    leaf(cx, cy, -0.02, 0.05, rnd() * 6.28, 0.3, 0.6);
-  }
-
-  const loosePetal = new THREE.BufferGeometry();
-  loosePetal.setAttribute("position", new THREE.Float32BufferAttribute(one.pos, 3)); loosePetal.setAttribute("aInfo", new THREE.Float32BufferAttribute(one.info, 2)); loosePetal.setIndex(one.idx); loosePetal.computeVertexNormals();
-
-  const face = { value: 0 }, set = new THREE.Scene();
-  const mat = (kind) => new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { uFacing: face }, defines: { KIND: kind },
-    vertexShader: "attribute vec2 aInfo; attribute float aLight; varying vec2 vI; varying vec3 vN; varying float vL; void main(){ vI = aInfo; vL = aLight; vN = mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }",
-    fragmentShader: /* glsl */ `
-      uniform float uFacing; varying vec2 vI; varying vec3 vN; varying float vL;
-      void main() {
-        vec3 n = normalize(vN); if (n.z < 0.0) n = -n;
-        if (uFacing > 0.5) { gl_FragColor = vec4(n.xy * 0.5 + 0.5, n.z, 1.0); return; }
-        #if KIND == 0
-          float t = max(vI.x, 0.0), vein = 0.05 * cos(vI.y * 19.0) * t, light = vL * (0.60 + 0.40 * smoothstep(0.0, 0.85, t) - vein) * (0.70 + 0.30 * n.z) * (1.0 - 0.20 * smoothstep(0.62, 1.0, abs(vI.y)) * smoothstep(0.1, 0.4, t)), heart = 0.78 * smoothstep(0.46, 0.04, t) + 0.10 * vein;
-          if (vI.x < -0.5) { light = vI.x < -1.5 ? 1.0 : 0.8; heart = vI.x < -1.5 ? 1.0 : 0.55; } // stamens: full green is pollen
-          gl_FragColor = vec4(light, heart, 0.0, 1.0);
-        #elif KIND == 1
-          gl_FragColor = vec4(vL * (0.5 + 0.5 * vI.x) * (0.6 + 0.4 * n.z), 0.0, 1.0, 1.0);
-        #else
-          gl_FragColor = vec4(0.5, 0.0, 0.5, 1.0);
-        #endif
-      }`,
-  });
-  [[geo, flowers, 0], [loosePetal, petals, 0], [leafGeo, leaves, 1], [twigGeo, twigs, 2]].forEach(([g, list, kind]) => {
-    const mesh = new THREE.InstancedMesh(g, mat(kind), list.length);
-    list.forEach(([m], i) => mesh.setMatrixAt(i, m));
-    g.setAttribute("aLight", new THREE.InstancedBufferAttribute(Float32Array.from(list, (l) => l[1]), 1));
-    mesh.frustumCulled = false; set.add(mesh);
-  });
-  const map = paint.scene(size, set, { empty: [0.75, 0.12, 0] });
-  face.value = 1;
-  return { map, face: size > 512 ? paint.scene(size, set, { empty: [0.5, 0.5, 1] }) : null };
 }
 
 // Fallen petals, as a tile. Red: light and dark. Green: pinker or paler. Blue: when

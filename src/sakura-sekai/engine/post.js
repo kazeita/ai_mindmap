@@ -17,7 +17,7 @@ export function createPost(ctx) {
   main.depthTexture.type = THREE.UnsignedIntType;
   const LEVELS = low ? 4 : 6;
   const down = Array.from({ length: LEVELS }, () => target()), up = Array.from({ length: LEVELS - 1 }, () => target());
-  const shaft = target(), blur = low ? null : target();
+  const shaft = target(), blur = low ? null : target(), nook = low ? null : target(), calm = low ? null : target();
   // The last picture of the night before, see `freeze`.
   const before = target({ type: THREE.UnsignedByteType }), beforeAt = new THREE.Matrix4(), toWorld = new THREE.Matrix4(), front = new THREE.Vector4(0, 0, 0, -1);
 
@@ -62,6 +62,27 @@ export function createPost(ctx) {
       float off = length((vUv - at.xy) * vec2(wide, 1.0)) / at.w; // never burn out the moon's own face
       gl_FragColor = vec4(c / float(STEPS) * at.z * smoothstep(0.7, 2.6, off), 1.0);
     }`, { STEPS: low ? 14 : 28, DECAY: low ? "0.9" : "0.95" });
+  // Soft shade where things meet, at half the sharpness of the picture.
+  const back = new THREE.Matrix4();
+  const meet = nook && pass({ depth: T(), back: { value: back }, eye: { value: camera.position }, shape: { value: new THREE.Vector4() } }, /* glsl */ `
+    uniform highp sampler2D depth; uniform mat4 back; uniform vec3 eye; uniform vec4 shape; // size of a pixel, how large a metre is one metre away, width / height
+    vec3 at(vec2 uv) { vec4 w = back * vec4(vec3(uv, texture2D(depth, uv).r) * 2.0 - 1.0, 1.0); return w.xyz / w.w; }
+    void main() {
+      vec3 P = at(vUv); float far = length(P - eye), shade = 0.0;
+      if (far < 70.0) {
+        // Sixteen starting points in a fixed pattern: settle averages just as many, so no noise is left.
+        ivec2 c = ivec2(gl_FragCoord.xy) & 3; float n = (float((((c.x ^ c.y) & 1) << 3) | ((c.y & 1) << 2) | (((c.x ^ c.y) & 2)) | ((c.y & 2) >> 1)) + 0.5) / 16.0;
+        vec2 e = shape.xy; vec3 l = P - at(vUv - vec2(e.x, 0.0)), r = at(vUv + vec2(e.x, 0.0)) - P, b = P - at(vUv - vec2(0.0, e.y)), t = at(vUv + vec2(0.0, e.y)) - P;
+        vec3 N = normalize(cross(dot(l, l) < dot(r, r) ? l : r, dot(b, b) < dot(t, t) ? b : t));
+        float R = min(shape.z * 0.62 / far, 0.16);
+        for (int i = 0; i < SHADE; i++) {
+          float a = (n + float(i)) * 2.39996 * 1.7, q = (float(i) + 0.4 + 0.5 * n) / float(SHADE); vec3 v = at(vUv + vec2(cos(a) / shape.w, sin(a)) * R * q) - P; float d = dot(v, v);
+          shade += max(dot(v, N) / sqrt(d + 1e-4) - 0.12, 0.0) * smoothstep(0.62, 0.0, d);
+        }
+      }
+      gl_FragColor = vec4(shade / float(SHADE), 0.0, 0.0, 1.0);
+    }`, { SHADE: quality === "high" ? 10 : 6 });
+  const settle = nook && pass({ tex: { value: nook.texture }, px: V2() }, "uniform sampler2D tex; uniform vec2 px; void main(){ vec2 m = vUv - px * 0.5; gl_FragColor = (texture2D(tex, m - px) + texture2D(tex, m + px) + texture2D(tex, m + vec2(px.x, -px.y)) + texture2D(tex, m + vec2(-px.x, px.y))) * 0.25; }");
   const lens = blur && pass({ tex: T(), depth: T(), px: V2(), focus: { value: new THREE.Vector4() } }, /* glsl */ `
     uniform sampler2D tex, depth; uniform vec2 px; uniform vec4 focus; // distance, amount, near, far
     float away(vec2 uv) { float z = texture2D(depth, uv).r * 2.0 - 1.0; return 2.0 * focus.z * focus.w / (focus.w + focus.z - z * (focus.w - focus.z)); }
@@ -79,8 +100,11 @@ export function createPost(ctx) {
     tex: T(), bloomTex: T(), shaftTex: T(), depth: T(), range: V2(), size: V2(), time: shared.uTime,
     grade: { value: new THREE.Vector4() },  // exposure, contrast, saturation, bloom
     tint: { value: color.shadowTint }, moon: { value: color.moon }, trim: { value: new THREE.Vector4() }, // vignette, grain, flash, fade
-    before: { value: before.texture }, beforeAt: { value: beforeAt }, toWorld: { value: toWorld }, front: { value: front }, eye: { value: camera.position }, moonDir: shared.uMoonDir, disc: { value: color.disc },
+    meetTex: T(), meetPx: V2(), before: { value: before.texture }, beforeAt: { value: beforeAt }, toWorld: { value: toWorld }, front: { value: front }, eye: { value: camera.position }, moonDir: shared.uMoonDir, disc: { value: color.disc },
   }, /* glsl */ `
+    #ifdef MEET
+      uniform sampler2D meetTex; uniform vec2 meetPx;
+    #endif
     uniform sampler2D before; uniform mat4 beforeAt, toWorld; uniform vec4 front; uniform vec3 eye, moonDir, disc;
     uniform sampler2D tex, bloomTex, shaftTex, depth; uniform vec2 size, range; uniform float time; uniform vec4 grade, trim; uniform vec3 tint, moon;
     float grain(vec2 p) { uvec2 q = uvec2(p) * uvec2(1597334673u, 3812015801u); return float((q.x ^ q.y) * 1597334673u) / 4294967295.0; }
@@ -121,6 +145,9 @@ export function createPost(ctx) {
           c *= mix(vec3(1.0), vec3(0.50, 0.56, 0.74), behind / float(TAPS) * 0.8);
         }
       #endif
+      #ifdef MEET
+        c *= mix(vec3(1.0), vec3(0.34, 0.26, 0.46), min(texture2D(meetTex, vUv + meetPx * 0.5).r * 1.5, 0.85));
+      #endif
       c += texture2D(bloomTex, vUv).rgb * grade.w * 0.25 + texture2D(shaftTex, vUv).rgb * moon;
       c = film(c * grade.x);
       float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -145,7 +172,7 @@ export function createPost(ctx) {
       }
       float g = grain(gl_FragCoord.xy + floor(fract(time * 0.37) * 640.0) * vec2(7.0, 13.0)) - 0.5;
       gl_FragColor = vec4(c + g * trim.y, 1.0);
-    }`, { TAPS: quality === "high" ? 9 : low ? 0 : 5, ...(ctx.reducedMotion && { CALM: "" }) });
+    }`, { ...(nook && { MEET: "" }), TAPS: quality === "high" ? 9 : low ? 0 : 5, ...(ctx.reducedMotion && { CALM: "" }) });
 
   const draw = (mat, to) => { quad.material = mat; renderer.setRenderTarget(to); renderer.render(flatScene, flatCam); };
   const moonAt = new THREE.Vector3(), look = new THREE.Vector3();
@@ -160,7 +187,7 @@ export function createPost(ctx) {
       down.forEach((t, i) => t.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1))));
       up.forEach((t, i) => t.setSize(down[i].width, down[i].height));
       shaft.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
-      blur?.setSize(W, H); before.setSize(W, H); front.w = -1;
+      blur?.setSize(W, H); for (const t of [nook, calm]) t?.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); before.setSize(W, H); front.w = -1;
     },
     // Keeps the picture that is on screen now; from here on the new night spreads over it.
     freeze(x, y, z) {
@@ -217,17 +244,23 @@ export function createPost(ctx) {
       draw(rays, shaft);
 
       const f = finish.uniforms;
+      toWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (nook) {
+        const u = meet.uniforms; back.copy(toWorld).invert(); u.depth.value = main.depthTexture;
+        u.shape.value.set(1 / nook.width, 1 / nook.height, camera.projectionMatrix.elements[5] * 0.5, camera.aspect);
+        draw(meet, nook); settle.uniforms.px.value.set(1 / nook.width, 1 / nook.height); draw(settle, calm); f.meetTex.value = calm.texture; f.meetPx.value.set(1 / nook.width, 1 / nook.height);
+      }
+      toWorld.invert();
       f.tex.value = picture; f.bloomTex.value = up[0].texture; f.shaftTex.value = shaft.texture; f.depth.value = main.depthTexture; f.range.value.set(camera.near, camera.far);
       f.grade.value.set(num.exposure, num.contrast, num.saturation, num.bloom);
-      if (front.w >= 0) toWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
       f.trim.value.set(art.finish.vignette, art.finish.grain, ctx.reducedMotion ? 0 : post.flash, post.fade);
       draw(finish, null);
       renderer.autoClear = auto;
     },
     dispose() {
-      [main, before, shaft, blur, ...down, ...up].forEach((t) => t?.dispose());
+      [main, before, shaft, blur, nook, calm, ...down, ...up].forEach((t) => t?.dispose());
       main.depthTexture.dispose();
-      [shrink, grow, rays, lens, finish].forEach((m) => m?.dispose());
+      [shrink, grow, rays, meet, settle, lens, finish].forEach((m) => m?.dispose());
       quad.geometry.dispose();
     },
   };

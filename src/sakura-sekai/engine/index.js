@@ -100,7 +100,7 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   add("post", createPost);
 
   let raf = 0, last = 0;
-  const render = () => { ctx.lake.reflect(); ctx.post.render(); };
+  const render = () => { ctx.girl.cut(); ctx.lake.reflect(); ctx.post.render(); };
   let ratio = Math.min(devicePixelRatio || 1, MAX_RATIO[ctx.quality]);
   function resize() {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;

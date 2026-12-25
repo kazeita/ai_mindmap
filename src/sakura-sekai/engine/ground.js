@@ -104,7 +104,7 @@ export function createGround(ctx) {
         uFallen: { value: color.petalBack }, uScatter: { value: world.scatter }, uTurf: { value: turf }, uPebbles: { value: pebbles },
       });
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uEarth, uGrass, uMoss, uStone, uFallen; uniform sampler2D uScatter, uLand, uShade, uTurf, uPebbles; float tall = 0.0, damp = 0.0, sward = 0.0;")
-        .replace("void main() {", LOW_AIR + SHORE + "\nvoid main() {").replace(EVEN_AIR, "gl_FragColor.rgb = lowAir(gl_FragColor.rgb, vWorld, broken * vBake.y, uLamp * lantern);")
+        .replace("void main() {", LOW_AIR + SHORE + "\nvoid main() {").replace(EVEN_AIR, "gl_FragColor.rgb = lowAir(gl_FragColor.rgb, vWorld, broken, uLamp * lantern);")
         .replace("#include <map_fragment>", /* glsl */ `
           { vec2 q = vWorld.xz; vec4 L = ${onLand}; if (deepAt(q, L.r) > 0.0) discard; vec4 a1 = texture2D(uNoise, q * 0.037), b1 = texture2D(uNoise, q * 0.21), c1 = texture2D(uNoise, q * 0.83);
             float far = smoothstep(${level ? "9.0, 26.0" : "3.0, 13.0"}, length(vViewPosition)); vec4 H = texture2D(uShade, q / ${SIZE}.0 + 0.5), T = texture2D(uTurf, q * 0.62), S = texture2D(uPebbles, q * 0.36);
@@ -213,7 +213,7 @@ export function createGround(ctx) {
             lightHere = texture2D(uShade, q / ${SIZE}.0 + 0.5).gr; transformed = p; }`)
         .replace("vBake = vec2(0.0, 1.0);", "vBake = lightHere;");
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uGrass; uniform sampler2D uLand, uShade, uBlades; varying vec4 vBlade; varying vec2 vPetal;")
-        .replace("void main() {", LOW_AIR + "\nvoid main() {").replace(EVEN_AIR, "gl_FragColor.rgb = lowAir(gl_FragColor.rgb, vWorld, broken * vBake.y, uLamp * lantern);")
+        .replace("void main() {", LOW_AIR + "\nvoid main() {").replace(EVEN_AIR, "gl_FragColor.rgb = lowAir(gl_FragColor.rgb, vWorld, broken, uLamp * lantern);")
         .replace("#include <map_fragment>", /* glsl */ `
           float t = vBlade.x; vec4 B = texture2D(uBlades, vPetal);
           if (vBlade.w > 1.5) {

@@ -1,0 +1,166 @@
+// Ten-chan in 80 layers.
+//
+// Every frame the moon looks at her once and cuts her into 80 slices, a centimetre and a half each.
+// For every point of that picture one bit per slice says whether there is hair, skin or cloth:
+// eight colour channels with ten bits each. Her materials then count how many layers lie
+// between a point and the moon, and look around for what is close. So one lock of hair takes
+// away a little light and ten of them a lot, the nape of her neck and the folds of her skirt
+// lie in soft shade, and at the rim of her hair the moon shines through.
+//
+// The bits are added up by blending. When two surfaces share a slice they carry over into the
+// next one, which is off by that much and never more. Her textures, colours and shape stay as drawn;
+// all of this is only light. Needs mid or high quality; on low she is lit as a whole.
+import { LAYERS } from "./canopy.js";
+
+const SLICE = 0.014, HALF = 1.12; // metres: how thick a slice is along the light, and half the width of the picture
+
+export function createStrata(ctx) {
+  const { THREE, renderer, look, quality, palette } = ctx, toward = look.uniforms.uKeyDir.value;
+  const on = quality !== "low" && renderer.extensions.has("EXT_color_buffer_float"), size = quality === "high" ? 640 : 448;
+  const target = on && new THREE.WebGLRenderTarget(size, size, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  const right = new THREE.Vector3(0, 1, 0).cross(toward).normalize(), up = toward.clone().cross(right), at = new THREE.Matrix4(), mid = new THREE.Vector3();
+  const uniforms = { uSlicesA: { value: on ? target.textures[0] : null }, uSlicesB: { value: on ? target.textures[1] : null }, uSlicesAt: { value: at } };
+
+  // ---------- cutting her up ----------
+  const set = new THREE.Scene(), cam = new THREE.Camera(), mats = new Map();
+  set.matrixWorldAutoUpdate = false;
+  // solid: skin and cloth fill three slices, so that they stop the light; hair fills one.
+  function cutter(map, cut, solid) {
+    const key = `${map?.uuid},${solid}`;
+    if (!mats.has(key)) mats.set(key, new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      uniforms: { uSlicesAt: uniforms.uSlicesAt, map: { value: map }, cut: { value: map ? cut : -1 } },
+      vertexShader: /* glsl */ `
+        #include <common>
+        #include <skinning_pars_vertex>
+        uniform mat4 uSlicesAt; out highp float vDeep; out vec2 vAt;
+        void main() {
+          #include <skinbase_vertex>
+          #include <begin_vertex>
+          #include <skinning_vertex>
+          vec3 q = (uSlicesAt * modelMatrix * vec4(transformed, 1.0)).xyz; vDeep = q.z; vAt = uv;
+          gl_Position = vec4(q.xy / ${(size / 2).toFixed(1)} - 1.0, 0.0, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        layout(location = 0) out highp vec4 a; layout(location = 1) out highp vec4 b;
+        in highp float vDeep; in vec2 vAt; uniform sampler2D map; uniform float cut;
+        void slice(int k) { int c = k / 10; float v = float(1 << (k - c * 10)); a += vec4(equal(ivec4(c), ivec4(0, 1, 2, 3))) * v; b += vec4(equal(ivec4(c), ivec4(4, 5, 6, 7))) * v; }
+        void main() {
+          if (texture(map, vAt).a < cut) discard;
+          int k = clamp(int(vDeep), 0, ${LAYERS - 1}); a = b = vec4(0.0); slice(k);
+          ${solid ? `slice(min(k + 1, ${LAYERS - 1})); slice(min(k + 2, ${LAYERS - 1}));` : ""}
+        }`,
+    }));
+    return mats.get(key);
+  }
+  function add(mesh) {
+    const mat = [].concat(mesh.material)[0];
+    if (!on || !mesh.isSkinnedMesh || !/SKIN|HAIR|CLOTH/.test(mat.name)) return;
+    // A twin that shares her bones and her place, so it moves without any work.
+    const twin = new THREE.SkinnedMesh(mesh.geometry, cutter(mat.map, mat.alphaTest || 0.5, !/_Hair_/.test(mat.name)));
+    twin.skeleton = mesh.skeleton; twin.bindMatrix = mesh.bindMatrix; twin.bindMatrixInverse = mesh.bindMatrixInverse; twin.matrixWorld = mesh.matrixWorld;
+    twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = twin.frustumCulled = false;
+    set.add(twin);
+  }
+  const nothing = new THREE.Color(0, 0, 0), was = new THREE.Color();
+  function draw({ x, y, z }) {
+    if (!on || !set.children.length) return;
+    // The picture moves in whole pixels and whole slices, or shadows would crawl over her.
+    const px = (2 * HALF) / size, snap = (v, s) => Math.round(v / s) * s; mid.set(x, y + 0.78, z);
+    const flat = toward.x ** 2 + toward.z ** 2, nx = -toward.x / flat / SLICE, nz = -toward.z / flat / SLICE; // the slices stand upright like she does, so all 80 fit into her width
+    const a = snap(mid.dot(right), px), b = snap(mid.dot(up), px), c = Math.round(mid.x * nx + mid.z * nz);
+    at.set(right.x / px, right.y / px, right.z / px, size / 2 - a / px, up.x / px, up.y / px, up.z / px, size / 2 - b / px, nx, 0, nz, LAYERS / 2 - c, 0, 0, 0, 1);
+    const before = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha(); renderer.getClearColor(was);
+    renderer.autoClear = true; renderer.setClearColor(nothing, 0); renderer.setRenderTarget(target); renderer.render(set, cam);
+    renderer.setRenderTarget(before); renderer.setClearColor(was, alpha); renderer.autoClear = auto;
+  }
+
+  // ---------- light on her ----------
+  const reading = /* glsl */ `
+    uniform highp sampler2D uSlicesA, uSlicesB; uniform mat4 uSlicesAt;
+    bool outside(vec3 q) { return min(min(q.x, q.y), q.z) < 2.0 || max(q.x, q.y) > ${(size - 3).toFixed(1)} || q.z > ${LAYERS - 1}.0; }
+    ivec4 ones(ivec4 v) { v -= (v >> 1) & 0x555; v = (v & 0x333) + ((v >> 2) & 0x333); return (v & 15) + ((v >> 4) & 15) + (v >> 8); }
+    // How many layers of her lie between the moon and depth z, at one pixel of the picture.
+    float over(ivec2 i, float z) {
+      int k = int(z), c = k / 10; ivec4 a = ivec4(texelFetch(uSlicesA, i, 0)), b = k < 40 ? ivec4(0) : ivec4(texelFetch(uSlicesB, i, 0));
+      ivec4 m = clamp(ivec4(k) - ivec4(0, 10, 20, 30), 0, 10), n = clamp(ivec4(k) - ivec4(40, 50, 60, 70), 0, 10);
+      ivec4 s = ones(a & ((ivec4(1) << (m + m / 10)) - 1)) + ones(b & ((ivec4(1) << (n + n / 10)) - 1));
+      return float(s.x + s.y + s.z + s.w) + fract(z) * float(((c < 4 ? a[c] : b[c - 4]) >> (k - c * 10)) & 1);
+    }
+    // The share of the moonlight that gets through them, softly.
+    float through(vec3 p, float thick) {
+      vec3 q = (uSlicesAt * vec4(p, 1.0)).xyz; if (outside(q)) return 1.0;
+      ivec2 i = ivec2(q.xy); vec2 f = fract(q.xy); float sum = 0.0;
+      vec3 u = vec3(0.5 * (1.0 - f.x) * (1.0 - f.x), 0.5 + f.x * (1.0 - f.x), 0.5 * f.x * f.x), v = vec3(0.5 * (1.0 - f.y) * (1.0 - f.y), 0.5 + f.y * (1.0 - f.y), 0.5 * f.y * f.y);
+      for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++) sum += u[x] * v[y] * exp(-thick * over(i + ivec2(x - 1, y - 1), q.z));
+      return sum;
+    }
+    // The same with a wide, very soft edge: how deep inside her a point lies, seen from the moon.
+    float deep(vec3 p, float thick) {
+      vec3 q = (uSlicesAt * vec4(p, 1.0)).xyz; if (outside(q)) return 1.0;
+      float sum = 0.0; ivec2 i = ivec2(q.xy);
+      for (int k = 0; k < 12; k++) { float r = sqrt((float(k) + 0.5) / 12.0) * 13.0, a = float(k) * 2.39996; sum += min(over(clamp(i + ivec2(cos(a) * r, sin(a) * r), ivec2(0), ivec2(${size - 1})), q.z), 14.0); }
+      return exp(-thick * sum / 12.0);
+    }
+    // 1 when a part of her is at this very place.
+    float filled(vec3 p) {
+      vec3 q = (uSlicesAt * vec4(p, 1.0)).xyz; if (outside(q)) return 0.0;
+      int k = int(q.z), c = k / 10; float v = c < 4 ? texelFetch(uSlicesA, ivec2(q.xy), 0)[c] : texelFetch(uSlicesB, ivec2(q.xy), 0)[c - 4];
+      return float((int(v) >> (k - c * 10)) & 1);
+    }
+    float blocked(vec3 p, vec3 d) { return max(max(filled(p + d * 0.036), filled(p + d * 0.062) * 0.9), filled(p + d * 0.105) * 0.6); }
+    // How open a point is to the sky around it.
+    float openTo(vec3 p, vec3 n) {
+      vec3 s = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), t = cross(n, s); p += n * 0.012;
+      return 1.0 - (blocked(p, n) * 1.6 + blocked(p, n * 0.62 + s * 0.78) + blocked(p, n * 0.62 - s * 0.78) + blocked(p, n * 0.62 + t * 0.78) + blocked(p, n * 0.62 - t * 0.78)) / 5.6;
+    }`;
+  // Moonlight, lantern light and shade for one of her own materials.
+  function light(mat) {
+    if (!mat.isMToonMaterial || mat.isOutline || !/SKIN|HAIR|CLOTH/.test(mat.name)) return;
+    const hair = /HAIR/.test(mat.name), skin = /SKIN/.test(mat.name), face = /Face/.test(mat.name), compile = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+    mat.onBeforeCompile = (s, r) => {
+      compile.call(mat, s, r);
+      Object.assign(s.uniforms, look.uniforms, uniforms);
+      const swap = (from, to) => { if (!s.fragmentShader.includes(from)) console.warn("Ten-chan's light: missing", from); s.fragmentShader = s.fragmentShader.replace(from, () => to); };
+      swap("#include <common>", `#include <common>\n${look.low ? "#define LOW_LIGHT\n" : ""}${look.glsl.pars}\n${on ? reading : ""}\nfloat herMoon = 1.0;`);
+      swap("getShading( dotNL, shadow, material.shadingShift )", "getShading( dotNL, shadow * herMoon, material.shadingShift )");
+      swap("IncidentLight directLight;\n", /* glsl */ `IncidentLight directLight;
+        vec3 herAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, herN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), herV = normalize(herAt - cameraPosition);
+        float fallen = mix(1.0, moonThrough(herAt).r, ${face ? 0.5 : 0.85}), above = skyLeft(herAt), open = 1.0, core = 1.0; // fallen: what the blossom lets through
+        herMoon = fallen;
+        #ifndef LOW_LIGHT
+          ${on ? `core = deep(herAt + uKeyDir * 0.022, 0.24); open = openTo(herAt, herN);
+          herMoon *= through(herAt + uKeyDir * ${hair ? 0.022 : 0.015} + herN * 0.008, 0.42);` : ""}
+        #endif
+        // Where her own layers keep the sky away, shade is warm on skin and violet on hair and cloth. Behind her, away from the moon, the middle of her is darker than the rim.
+        vec3 herSky = mix(${skin ? "vec3(0.62, 0.34, 0.42)" : "vec3(0.30, 0.20, 0.46)"}, vec3(1.0), open * open) * mix(0.78, 1.08, above) * mix(${skin ? "vec3(0.84, 0.74, 0.86)" : "vec3(0.56, 0.45, 0.74)"}, vec3(1.0), core);\n`);
+      swap("#include <lights_fragment_maps>", `irradiance *= herSky; reflectedLight.directDiffuse *= mix(${skin ? "vec3(0.84, 0.64, 0.72)" : "vec3(0.62, 0.50, 0.78)"}, vec3(1.0), herMoon) * mix(vec3(1.0), herSky, 0.6);\n#include <lights_fragment_maps>`);
+      swap("col += rimMix * rim;", /* glsl */ `col += rimMix * rim;
+        vec3 moonDir = normalize((viewMatrix * vec4(uKeyDir, 0.0)).xyz);
+        // Moonlight along her edges.
+        float turned = 1.0 - saturate(dot(viewDir, normal)), upward = saturate((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz.y * normal.y + 0.35);
+        float reached = max(dot(normal, moonDir), 0.0) + 0.45 * max(-dot(viewDir, moonDir), 0.0) * upward;
+        col += mix(uMoon, vec3(0.62, 0.80, 1.0), 0.6) * uMoonPower * smoothstep(0.32, 0.88, turned) * reached * (0.24 + 1.5 * diffuseColor.rgb) * mix(0.45, 1.0, fallen);
+        #ifndef LOW_LIGHT
+          ${hair && on ? `
+          // Through the thin parts of her hair, when the moon is behind it.
+          float behind = pow(max(dot(herV, uKeyDir), 0.0), 2.0) * 0.8 + pow(max(dot(herV, uMoonDir), 0.0), 6.0) * 0.6;
+          col += diffuseColor.rgb * mix(diffuseColor.rgb, vec3(1.0), 0.25) * uMoon * uMoonPower * core * behind * mix(0.4, 1.0, fallen) * 2.2;
+          // A ring of gloss that wanders with the moon and the sky, broken up by the strands that are drawn on it.
+          float strand = dot(diffuseColor.rgb, vec3(0.5, 1.0, 0.3)) * 1.6 - 0.35;
+          vec3 along = normalize(vec3(0.0, 1.0, 0.0) - herN * herN.y + herN * strand * 0.45), h1 = normalize(uKeyDir - herV), h2 = normalize(vec3(0.0, 0.8, 0.0) - herV);
+          float r1 = pow(max(1.0 - dot(along, h1) * dot(along, h1), 0.0), 60.0) * smoothstep(-0.1, 0.5, dot(herN, uKeyDir)) * herMoon, r2 = pow(max(1.0 - dot(along, h2) * dot(along, h2), 0.0), 44.0) * smoothstep(0.0, 0.5, herN.y) * open;
+          col += mix(diffuseColor.rgb * 2.0, vec3(1.0), 0.35) * (uMoon * uMoonPower * r1 * 0.26 + uSky * uSkyPower * r2 * 0.16);` : ""}
+          ${!hair && !skin ? "vec3 half1 = normalize(uKeyDir - herV); col += uMoon * uMoonPower * pow(max(dot(herN, half1), 0.0), 14.0) * herMoon * 0.055; // satin" : ""}
+          // The nearest lanterns, with the shadow of whatever part of her is in the way.
+          vec4 lamps = lampsAt(herAt); vec3 lampAt = lamps.xyz / max(lamps.w, 1e-3); float warm = lamps.w * 4.0 / (6.0 + 3.0 * lamps.w) * smoothstep(-0.30, 0.80, dot(herN, lampAt));
+          ${on ? "warm *= 1.0 - 0.75 * max(max(filled(herAt + lampAt * 0.045 + herN * 0.012), filled(herAt + lampAt * 0.08 + herN * 0.012)), max(filled(herAt + lampAt * 0.13), filled(herAt + lampAt * 0.21)));" : ""}
+          col += diffuseColor.rgb * uLamp * uLampPower * warm * ${face ? 0.16 : 0.24};
+        #endif`);
+    };
+    mat.customProgramCacheKey = () => `${key.call(mat)},moonlit${hair ? "h" : face ? "f" : ""}`;
+  }
+
+  return { on, uniforms, add, draw, light, target, dispose() { if (on) target.dispose(); mats.forEach((m) => m.dispose()); } };
+}

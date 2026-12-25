@@ -23,7 +23,7 @@ export function createPetals(ctx) {
     }`;
   const paint = `
     ${look.glsl.pars} ${outline}
-    uniform vec3 uFace, uBack, uThrough; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint; varying vec2 vP;
+    uniform vec3 uFace, uBack, uThrough; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP;
     void main() {
       float d = inside(vP), a = clamp(d / max(fwidth(d), 1e-4) + 0.5, 0.0, 1.0);
       if (vFade < 0.02 || a < 0.1) discard;
@@ -31,8 +31,9 @@ export function createPetals(ctx) {
       if (dot(N, V) > 0.0) N = -N;
       float sun = dot(N, uKeyDir) * 0.5 + 0.5, through = pow(max(dot(V, uKeyDir), 0.0), 2.0);
       vec3 base = mix(uFace, uBack, gl_FrontFacing ? vTint * 0.7 : 1.0); base = mix(base * uBack, base, smoothstep(-1.0, 0.2, vP.y)); // pinker at the foot
-      vec3 c = base * (mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * 0.55 + uMoon * uMoonPower * (0.12 + 0.5 * smoothstep(0.45, 0.8, sun))) + uThrough * uMoon * uMoonPower * through * 0.4;
-      c += uMoon * uMoonPower * pow(max(dot(reflect(V, N), uKeyDir), 0.0), 14.0) * 0.6; // a glint as it turns to the moon
+      // vMoon: the moonlight the 80 layers above have left for it. Falling through a beam it lights up.
+      vec3 c = base * (mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * 0.55 + uMoon * uMoonPower * (0.06 + 0.62 * smoothstep(0.45, 0.8, sun)) * vMoon) + uThrough * uMoon * uMoonPower * (0.12 + through) * 0.42 * vMoon;
+      c += uMoon * uMoonPower * pow(max(dot(reflect(V, N), uKeyDir), 0.0), 14.0) * 0.9 * vMoon; // a glint as it turns to the moon
       c += base * uLamp * uLampPower * vGlow;
       gl_FragColor = vec4(atmosphere(c, vWorld), a);
     }`;
@@ -43,7 +44,7 @@ export function createPetals(ctx) {
   const fall = new THREE.Mesh(shape(COUNT), new THREE.ShaderMaterial({
     side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...uniforms, ...tints, uDrift: drift, uShare: share, uDry: dry },
     vertexShader: /* glsl */ `
-      attribute vec4 aSeed; uniform float uTime, uShare; uniform vec3 uDrift; uniform vec4 uDry; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint; varying vec2 vP; ${turn}
+      attribute vec4 aSeed; uniform float uTime, uShare; uniform vec3 uDrift; uniform vec4 uDry; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP; ${look.canopy.glsl} ${turn}
       void main() {
         const float B = ${BOX.toFixed(1)}; vec4 s = aSeed; float t = uTime * (0.7 + 0.6 * s.w) + s.x * 40.0;
         vec3 p = s.xyz * 2.0 * B; p.y -= uTime * (0.55 + 0.5 * s.w); p += uDrift * (0.7 + 0.6 * s.w);
@@ -52,7 +53,7 @@ export function createPetals(ctx) {
         vec3 a = vec3(t * (0.8 + 1.8 * s.y), t * (1.6 - 1.2 * s.z) + s.y * 6.0, s.z * 6.0 + sin(t) * 0.8); // some tumble, some only sway round
         vP = position.xy; vTint = fract(s.x * 13.7); float size = mix(0.030, 0.066, s.w * s.w); size = max(size, d * 0.0013);
         vN = spin(vec3(-position.x * 0.8, 0.0, 1.0), a); vWorld = cameraPosition + p + spin(position, a) * size;
-        vFade = step(fract(s.w * 7.31) * 0.999, uShare) * smoothstep(B, B * 0.8, d) * smoothstep(0.35, 0.8, d) * step(0.0, dot(vec4(vWorld, 1.0), uDry)); vGlow = 0.10 + 0.25 * s.y * smoothstep(16.0, 4.0, vWorld.y);
+        vFade = step(fract(s.w * 7.31) * 0.999, uShare) * smoothstep(B, B * 0.8, d) * smoothstep(0.35, 0.8, d) * step(0.0, dot(vec4(vWorld, 1.0), uDry)); vGlow = 0.10 + 0.25 * s.y * smoothstep(16.0, 4.0, vWorld.y); vMoon = 0.12 + 1.05 * moonLeft(cameraPosition + p);
         gl_Position = vFade < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: paint,
@@ -89,13 +90,13 @@ export function createPetals(ctx) {
   const thrown = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...uniforms, ...tints },
     vertexShader: /* glsl */ `
-      attribute vec4 aSeed, aFrom, aVel; uniform float uTime; uniform vec4 uWind; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint; varying vec2 vP; ${turn}
+      attribute vec4 aSeed, aFrom, aVel; uniform float uTime; uniform vec4 uWind; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP; ${look.canopy.glsl} ${turn}
       void main() {
         vP = position.xy; vTint = aSeed.z; float t = uTime - aFrom.w, life = 2.6 + aSeed.w; vFade = step(0.0, t) * step(t, life) * smoothstep(life, life - 0.8, t);
         float slow = (1.0 - exp(-t * 2.6)) / 2.6; vec3 p = aFrom.xyz + aVel.xyz * slow + uWind.xyz * uWind.w * t * 0.9; p.y -= 0.55 * t * min(t, 1.0);
         p += vec3(sin(t * 3.0 + aSeed.x * 9.0), 0.0, cos(t * 2.6 + aSeed.y * 9.0)) * 0.16 * min(t, 1.5);
         vec3 a = aSeed.xyz * 6.28 + vec3(5.0, 3.6, 2.0) * t; vN = spin(vec3(-position.x * 0.8, 0.0, 1.0), a);
-        vWorld = p + spin(position, a) * mix(0.045, 0.085, aSeed.w) * smoothstep(0.0, 0.08, t); vGlow = 0.25;
+        vWorld = p + spin(position, a) * mix(0.045, 0.085, aSeed.w) * smoothstep(0.0, 0.08, t); vGlow = 0.25; vMoon = 0.25 + 0.9 * moonLeft(p);
         gl_Position = vFade < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: paint,
