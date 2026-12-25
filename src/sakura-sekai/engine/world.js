@@ -132,7 +132,7 @@ export function createWorld(ctx) {
       puff(tree, e.x + dx * 1.7, e.y + 0.75, e.z + dz * 1.7, range(0.6, 0.95));
       puff(tree, e.x + dx * 1.1, e.y + 0.2, e.z + dz * 1.1, range(0.35, 0.55));
       // Side twigs, left and right in turn. They carry the flowers, clear of the path.
-      const count = Math.round(k.length * [0.8, 1.15, 1.5][fine]);
+      const count = Math.round(k.length * [0.8, 1.15, 1.5][fine] * (high > 0.6 ? 0.8 : 0.5)); // few flowers low down, where she needs to see
       for (let i = 0; i < count; i++) {
         const t = lerp(0.2, 1, (i + rnd() * 0.7) / count), o = pointOn(k, t), s = i % 2 ? 1 : -1, r = lerp(k.ra, k.rb, t), len = range(1.1, 2.3) * (1 - 0.25 * t), lift = high > 0.6 ? range(0.1, 0.8) : range(-0.35, 0.55);
         const sx = -dz * s * 0.86 + dx * 0.5, sz = dx * s * 0.86 + dz * 0.5, a = { x: o.x - dz * s * r, y: o.y - r, z: o.z + dx * s * r };
@@ -140,15 +140,15 @@ export function createWorld(ctx) {
         const line = bend(a, mid, b, 4, 0.075, 0.018, 0.05);
         tube(line, 3, { thin: true });
         for (const [j, g] of [[4, 1], [3, 0.8], [2, 0.6]]) if (rnd() < g) puff(tree, line[j].x + range(-0.15, 0.15), line[j].y + range(-0.05, 0.25), line[j].z + range(-0.15, 0.15), small() * 0.8);
-        if (rnd() < 0.8) hangs.push({ x: line[3].x, y: line[3].y + 0.05, z: line[3].z, len: range(0.7, 1.7), tree: tree.id });
-        if (rnd() < 0.55) hangs.push({ x: b.x, y: b.y + 0.1, z: b.z, len: range(0.6, 1.3), tree: tree.id });
+        if (rnd() < 0.45) hangs.push({ x: line[3].x, y: line[3].y + 0.05, z: line[3].z, len: range(0.7, 1.7), tree: tree.id });
+        if (rnd() < 0.3) hangs.push({ x: b.x, y: b.y + 0.1, z: b.z, len: range(0.6, 1.3), tree: tree.id });
       }
       for (let i = 0; i < 2; i++) { const o = pointOn(k, range(0.3, 0.98)); hangs.push({ x: o.x + range(-0.3, 0.3), y: o.y - 0.3, z: o.z + range(-0.3, 0.3), len: range(0.6, 1.5), tree: tree.id }); }
       clouds.push({ x: e.x + dx * 0.9, y: e.y + 0.6, z: e.z + dz * 0.9, r: high > 0.6 ? 1.9 : 1.25, h: high > 0.6 ? 1.0 : 0.7, tree: tree.id });
     }
 
     // The roof: limbs that fork up and out into a dome of blossom, joined to its neighbours'.
-    const reach = big ? 9.5 : range(6.6, 7.9), roof = (d) => c.y - 0.42 - d * d * (big ? 0.034 : 0.056), n = big ? 18 : 11;
+    const reach = big ? 9 : range(5.8, 7), roof = (d) => c.y - 0.42 - d * d * (big ? 0.034 : 0.056), n = big ? 18 : 11;
     for (let i = 0; i < n; i++) {
       const an = ((i + range(-0.3, 0.3)) / n) * TAU, far = reach * (i % 3 ? range(0.82, 1.04) : range(0.42, 0.62)), from = H * range(0.5, 0.84), o = axisAt(tree, from);
       const a = { x: o.x, y: tree.y + from, z: o.z }, b = { x: c.x + Math.cos(an) * far, y: roof(far) - range(0.35, 1.0), z: c.z + Math.sin(an) * far };

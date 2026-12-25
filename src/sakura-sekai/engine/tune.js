@@ -5,12 +5,12 @@ export const TUNE = {
   // What one ordinary jump can cover. grove.test.js proves that every treetop
   // can be reached within these limits, so run the tests after changing them.
   jump: {
-    flat: 9, up: 4.6, down: 13,
+    flat: 10, up: 4.6, down: 13,
     gravity: 23, clear: 0.6,          // every arc is a real throw that rises this far above its higher end
     speed: 11.5,                      // fastest she crosses the ground in one
   },
   flip: { flat: 14, up: 7, down: 22 }, // the second jump, in mid-air
-  ground: { flat: 13, up: 6.5, stray: 12 }, // from the ground she can always reach some low branch; stray: how far from a tree she may run
+  ground: { flat: 14.5, up: 6.5, stray: 12 }, // from the ground she can always reach some low branch; stray: how far from a tree she may run
   top: { flat: 16, down: 24 },        // jumping off a treetop carries further
   leap: { reach: 24, over: 4.4, time: 1.5, perMetre: 0.018 }, // to a treetop: how far away, how high above it she floats
   run: { ground: 5.2, branch: 5.4, start: 46, stop: 34 }, // speeds, and how fast she gets there

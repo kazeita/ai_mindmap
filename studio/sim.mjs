@@ -51,7 +51,7 @@ function run(bot, seed) {
     else if (g.mode !== "air" && !(g.mode === "top" && state.watch > 0)) {
       wait -= dt;
       if (wait <= 0) {
-        if (g.tree === goal.id || (g.mode === "ground" && near < 6)) input.leap = true; else input.jump = true;
+        if (g.glow > 0.99 && (g.tree === goal.id || near < 6)) input.leap = true; else input.jump = true;
         wait = 0.25 + rnd() * bot.idle;
       }
     }
