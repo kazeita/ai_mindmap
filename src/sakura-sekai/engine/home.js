@@ -39,7 +39,7 @@ export function createHome(ctx) {
       return (uSky * 0.75 + uLow * 0.5) * mix(open, 0.55 + 0.45 * n.y, outside);
     }`;
   // polish: how much of the evening sky a surface mirrors at a flat angle.
-  const solid = (key, opts, polish = 0, code = "", own = {}) => look.solid({
+  const solid = (key, opts, polish = 0, code = "", own = {}) => look.solid({ moon: 1,
     baked: false, vertexColors: true, roughness: 0.8, ...opts,
     extra: Object.assign((s) => {
       Object.assign(s.uniforms, light, own);

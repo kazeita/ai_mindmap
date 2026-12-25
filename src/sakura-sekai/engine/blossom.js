@@ -62,7 +62,8 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
     #ifdef LOW_LIGHT
       uniform highp sampler2D uLampLife;
     #endif
-    varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF, vH, vM; varying vec4 vL, vLamp, vFx;
+    varying vec3 vAt, vN, vWorld, vR, vT, vF, vH, vM; varying vec4 vL, vLamp, vFx;
+    #define vUv vAt.xy // z: how much of the cluster is there
     void main() {
       vec3 p = aPos.xyz + modelMatrix[3].xyz; float s = aMore.w * 6.28, k = aKind.x, rank = float(gl_InstanceID) * uPer;
       // Gusts cross the forest as fronts that you can follow with your eyes.
@@ -79,11 +80,11 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       // Behind the wave of a caught moon they all spring open anew.
       if (uWave.w > 0.0) { float since = log(uWave.w / max(length(p - uWave.xyz), 1.5)) / 3.6; if (since > 0.0) { shine += 1.3 * exp(-since * 3.2); open = 1.0 - 0.55 * exp(-since * 5.0) * cos(since * 11.0); } }
       shine = min(shine, 1.6) * (0.4 + 0.6 * uCalm);
-      // Never stand between the camera and the girl: sprays in the way fold up.
+      // Never stand between the camera and the girl: clusters in the way shed their flowers.
       vec3 eye = p - cameraPosition, to = uGirl + vec3(0.0, 1.0, 0.0) - cameraPosition; float len = max(length(to), 0.01), away = length(eye); to /= len;
       float along = dot(eye, to), off = length(eye - to * along);
-      float keep = smoothstep(0.7, 2.2, away) * (1.0 - (1.0 - smoothstep(0.8, 1.9, off)) * smoothstep(len + 0.2, len - 0.8, along) * step(-1.0, along) * step(len, 26.0));
-      float size = aPos.w * open * keep * clamp((uShare - rank) * 16.0, 0.0, 1.0) * mix(1.55, 1.0, uShare);
+      float keep = smoothstep(0.7, 2.2, away) * (1.0 - (1.0 - smoothstep(0.8, 1.9, off)) * smoothstep(len + 0.2, len - 0.8, along) * step(-1.0, along) * step(len, 26.0)) * clamp((uShare * 1.0625 - rank) * 16.0, 0.0, 1.0);
+      float size = aPos.w * open * (keep > 0.01 ? 0.75 + 0.25 * keep : 0.0) * mix(1.55, 1.0, uShare); vAt.z = keep;
       vec3 top = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
       vec2 q = position.xy; vec3 puff; vec4 tile = tileAt(k); vUv = tile.xy + (q * 0.5 + 0.5) * tile.zw;
       if (k > 5.5 && k < 9.5) { // hangs from its top end and swings
@@ -96,7 +97,7 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
         vR = normalize(cross(top, vF)); vT = cross(vF, vR);
         float an = aDir.w * 3.1416 + sin(uTime * 0.9 + s) * 0.05, c = cos(an), t = sin(an);
         vec3 r0 = vR * c + vT * t; vT = vT * c - vR * t; vR = r0;
-        puff = (vR * q.x + vT * q.y) * size; vN = out0 + puff * 0.35; vH = aHub.xyz / 56.0 + puff / max(aHub.w / 50.0, 0.3); vFx.w = size;
+        float slim = 1.0 + 0.36 * (fract(aMore.w * 7.3) - 0.5); puff = (vR * q.x * slim + vT * q.y / slim) * size; vN = out0 + puff * 0.35; vH = aHub.xyz / 56.0 + puff / max(aHub.w / 50.0, 0.3); vFx.w = size;
       }
       vWorld = p + puff;
       #ifdef LOW_LIGHT
@@ -113,7 +114,8 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
   const fragmentShader = /* glsl */ `
     ${look.glsl.pars}
     uniform vec3 uLitC, uMidC, uShadeC, uThrough, uDisc, uLeaf; uniform sampler2D map, uFace, uRise; uniform float uAtlas; uniform mat4 projectionMatrix;
-    varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF, vH, vM; varying vec4 vL, vLamp, vFx;
+    varying vec3 vAt, vN, vWorld, vR, vT, vF, vH, vM; varying vec4 vL, vLamp, vFx;
+    #define vUv vAt.xy // z: how much of the cluster is there
     // How much light from direction l (right, up, out of the picture) gets past the neighbours; rise: how high they stand on each side.
     float past(vec3 l, vec4 rise) {
       vec2 a = abs(l.xy) + 1e-3; float wall = ((l.x > 0.0 ? rise.x : rise.z) * a.x + (l.y > 0.0 ? rise.y : rise.w) * a.y) / (a.x + a.y);
@@ -131,6 +133,12 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
         vec4 f = texture2D(uFace, vUv), rise = texture2D(uRise, vUv); float tall = f.b, petals = f.a * 8.0;
       #else
         vec4 rise = vec4(0.3); float tall = 0.6, petals = 2.0;
+      #endif
+      // A cluster that makes room goes layer by layer, the outermost flowers first. (Shrunk, it would look like a toy.)
+      #ifdef FACES
+        if (tall > vAt.z * 1.25) discard;
+      #else
+        if (vAt.z < 0.99 && texture2D(uNoise, vUv * 19.0).b > vAt.z * 1.1) discard;
       #endif
       // The picture is flat, the flowers in it aren't: every point goes back to where it belongs.
       P += V * (0.72 - tall) * vFx.w * ${DEEP.toFixed(2)};
@@ -159,7 +167,7 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       c = mix(c, uMidC, smoothstep(0.20, 0.46, lit)); c = mix(c, uLitC, smoothstep(0.40, 1.02, lit));
       c = mix(c, mix(uShadeC, uLitC, vL.y), abs(vL.y - 0.5) * 0.18); // no two clumps quite alike
       // In the shade and far away single flowers melt together, so the big shapes stay clear.
-      float calm = smoothstep(0.42, 0.10, lit) * smoothstep(5.0, 20.0, vFx.z) * 0.75, shape = mix(t.r, 0.80, calm);
+      float calm = smoothstep(0.42, 0.10, lit) * smoothstep(4.5, 15.0, vFx.z) * 0.85, shape = mix(t.r, 0.80, calm);
       c *= mix(vec3(1.0), vec3(0.98, 0.46, 0.66), min(t.g * (1.0 - calm), 0.8)) * (0.30 + 0.84 * shape); // the heart of a flower is a deeper pink
       c = mix(c, vec3(1.0, 0.76, 0.36) * 0.9, smoothstep(0.84, 0.95, t.g) * (1.0 - calm));
       // Twigs, young leaves of bronze, old ones of green.
@@ -256,14 +264,18 @@ function sprays(ctx, size) {
   const o = new THREE.Object3D(), z = new THREE.Vector3(0, 0, 1), y1 = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
   // Every flower belongs to one of 80 layers.
   const layer = (h) => LOW_AT + (Math.round(Math.max(0, Math.min(1, (h - LOW_AT) / (HIGH_AT - LOW_AT))) * (LAYERS - 1)) / (LAYERS - 1)) * (HIGH_AT - LOW_AT);
+  // Every picture keeps to its own tile: what would reach over the border moves in, or it would be cut off in a straight line.
+  let tile = null; const EDGE = 0.004, room = (x, y, w, h) => { tile = [x + EDGE, y + EDGE, x + w - EDGE, y + h - EDGE]; };
+  const place = (x, y, h, reach) => o.position.set(Math.max(tile[0] + reach, Math.min(tile[2] - reach, x)), Math.max(tile[1] + reach, Math.min(tile[3] - reach, y)), layer(h));
   const flower = (x, y, h, r, dx, dy, dz, light = 1, cup = 1) => {
-    o.position.set(x, y, layer(h)); o.quaternion.setFromUnitVectors(z, d.set(dx, dy, dz).normalize()); o.rotateZ(rnd() * TAU); o.scale.set(r, r, r * cup).multiplyScalar(range(0.88, 1.12)); o.updateMatrix();
+    const turn = rnd() * TAU, big = range(0.88, 1.12);
+    place(x, y, h, r * big * 0.96); o.quaternion.setFromUnitVectors(z, d.set(dx, dy, dz).normalize()); o.rotateZ(turn); o.scale.set(r, r, r * cup).multiplyScalar(big); o.updateMatrix();
     lists.flower.push([o.matrix.clone(), light * range(0.92, 1.05)]);
   };
-  const bud = (x, y, h, l, dx, dy, dz) => { o.position.set(x, y, layer(h)); o.quaternion.setFromUnitVectors(y1, d.set(dx, dy, dz).normalize()); o.scale.setScalar(l); o.updateMatrix(); lists.bud.push([o.matrix.clone(), range(0.9, 1.05)]); };
-  const leaf = (x, y, h, l, a, tilt, light) => { o.position.set(x, y, layer(h)); o.rotation.set(0, 0, a - Math.PI / 2); o.rotateX(tilt); o.scale.set(l, l, l); o.updateMatrix(); lists.leaf.push([o.matrix.clone(), light]); };
+  const bud = (x, y, h, l, dx, dy, dz) => { place(x, y, h, l); o.quaternion.setFromUnitVectors(y1, d.set(dx, dy, dz).normalize()); o.scale.setScalar(l); o.updateMatrix(); lists.bud.push([o.matrix.clone(), range(0.9, 1.05)]); };
+  const leaf = (x, y, h, l, a, tilt, light) => { place(x, y, h, l); o.rotation.set(0, 0, a - Math.PI / 2); o.rotateX(tilt); o.scale.set(l, l, l); o.updateMatrix(); lists.leaf.push([o.matrix.clone(), light]); };
   const twig = (x0, y0, x1, y1, w, h) => { o.position.set(x0, y0, layer(h)); o.rotation.set(0, 0, Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2); o.scale.set(w, Math.hypot(x1 - x0, y1 - y0), 1); o.updateMatrix(); lists.twig.push([o.matrix.clone(), 1]); };
-  const petal = (x, y, h, r) => { o.position.set(x, y, layer(h)); o.rotation.set(0, 0, rnd() * TAU); o.rotateX(range(-0.9, 0.9)); o.scale.setScalar(r); o.updateMatrix(); lists.petal.push([o.matrix.clone(), range(0.88, 1)]); };
+  const petal = (x, y, h, r) => { place(x, y, h, r); o.rotation.set(0, 0, rnd() * TAU); o.rotateX(range(-0.9, 0.9)); o.scale.setScalar(r); o.updateMatrix(); lists.petal.push([o.matrix.clone(), range(0.88, 1)]); };
   const F = 0.0232; // the size of one flower: big enough to count its petals from the next branch
   // Cherry flowers grow in small balls, a handful from one bud. facing: how they sit on the ball.
   const ball = (x, y, h, r, n, f, light = 1) => {
@@ -274,20 +286,21 @@ function sprays(ctx, size) {
     }
   };
   for (let k = 0; k < 6; k++) {
-    const cx = ((k % 3) + 0.5) / 3, cy = (Math.floor(k / 3) + 1.5) / 3, R = 0.150, loose = k > 3, ph = rnd() * 6, main = rnd() * TAU, balls = loose ? 9 : 14;
+    const cx = ((k % 3) + 0.5) / 3, cy = (Math.floor(k / 3) + 1.5) / 3, R = 0.150, heart = 0.122, loose = k > 3, ph = rnd() * 6, main = rnd() * TAU, balls = loose ? 9 : 14;
+    room(cx - 1 / 6, cy - 1 / 6, 1 / 3, 1 / 3);
     const dome = (q) => 0.080 * Math.sqrt(Math.max(0, 1 - q * q)), lump = (a) => 0.80 + 0.10 * Math.sin(a * 2 + ph) + 0.07 * Math.sin(a * 5 + ph * 2);
     for (let i = 0; i < balls; i++) {
       const t = range(-0.9, 0.9), a = loose ? main + (t < 0 ? Math.PI : 0) + range(-0.7, 0.7) * (1.2 - Math.abs(t)) : i * 2.39996 + ph, q = loose ? 0.12 + Math.abs(t) * 0.76 : Math.sqrt((i + 0.35) / balls) * lump(a);
-      const x = cx + Math.cos(a) * q * R, y = cy + Math.sin(a) * q * R, h = dome(q) + (loose ? range(-0.01, 0.02) : (i * 0.618) % 1 * 0.058 - 0.028), r = range(0.036, 0.052) * (loose ? 0.64 : 1); // some in front, some behind
+      const x = cx + Math.cos(a) * q * heart, y = cy + Math.sin(a) * q * heart, h = dome(q) + (loose ? range(-0.01, 0.02) : (i * 0.618) % 1 * 0.058 - 0.028), r = range(0.036, 0.052) * (loose ? 0.64 : 1); // some in front, some behind
       ball(x, y, h, r, Math.round((r / 0.04) ** 2 * (loose ? 8 : 9)), F);
       twig(cx, cy, x, y, 0.0026, -0.04);
       for (let j = 0; j < (loose ? 3 : 2); j++) { // buds on their stalks, looking out between the flowers
-        const b = a + range(-1.3, 1.3), l = r * range(1.0, 1.4), bx = x + Math.cos(b) * l, by = y + Math.sin(b) * l; if (Math.hypot(bx - cx, by - cy) > 0.158) continue;
+        const b = a + range(-1.3, 1.3), l = r * range(1.0, 1.4), bx = x + Math.cos(b) * l, by = y + Math.sin(b) * l; if (Math.hypot(bx - cx, by - cy) > 0.142) continue;
         twig(x, y, bx, by, 0.0016, h + 0.01); bud(bx, by, h + 0.012, F * range(0.7, 0.95), Math.cos(b), Math.sin(b), 0.5);
       }
     }
     // What lies beneath and between them, in the shade.
-    if (!loose) for (let i = 0; i < 46; i++) { const a = i * 2.39996 + ph, q = Math.sqrt((i + 0.5) / 46) * lump(a) * 0.98; flower(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, dome(q) - range(0.030, 0.058), F * 1.05, Math.cos(a) * q * 0.5 + range(-0.5, 0.5), Math.sin(a) * q * 0.5 + range(-0.5, 0.5), 0.9); }
+    if (!loose) for (let i = 0; i < 46; i++) { const a = i * 2.39996 + ph, q = Math.sqrt((i + 0.5) / 46) * lump(a) * 0.98; flower(cx + Math.cos(a) * q * 0.135, cy + Math.sin(a) * q * 0.135, dome(q) - range(0.030, 0.058), F * 1.05, Math.cos(a) * q * 0.5 + range(-0.5, 0.5), Math.sin(a) * q * 0.5 + range(-0.5, 0.5), 0.9); }
     // The edge comes apart into single flowers and petals.
     for (let i = 0; i < (loose ? 10 : 18); i++) { const a = rnd() * TAU, q = Math.min(0.92, lump(a) * range(1.0, 1.24)); flower(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, range(-0.03, 0.03), F * range(0.7, 0.95), Math.cos(a) * 0.8 + range(-0.3, 0.3), Math.sin(a) * 0.8 + range(-0.3, 0.3), 0.7); }
     for (let i = 0; i < 12; i++) { const a = rnd() * TAU, q = range(0.80, 0.99); petal(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, range(-0.02, 0.04), F * range(0.55, 0.8)); }
@@ -295,6 +308,7 @@ function sprays(ctx, size) {
   }
   for (let k = 0; k < 4; k++) { // hanging sprays, thinner toward the end
     const cx = (k + 0.5) / 8, top = 0.328, len = 0.305, ph = rnd() * 6, at = (t) => cx + Math.sin(t * 3 + ph) * 0.012 * t;
+    room(k / 8, 0, 1 / 8, 1 / 3);
     for (let i = 0; i < 12; i++) twig(at(i / 12), top - len * (i / 12), at((i + 1) / 12), top - len * ((i + 1) / 12), 0.0024 * (1.2 - i / 16), -0.05);
     for (let i = 0; i < 9; i++) {
       const t = 0.03 + 0.90 * (i / 9) + range(-0.02, 0.02), wide = 0.030 * (1 - 0.70 * t), a = i * 2.4 + ph, r = 0.030 * (1 - 0.55 * t);
@@ -302,9 +316,10 @@ function sprays(ctx, size) {
     }
     for (let i = 0; i < 6; i++) { const t = 0.55 + 0.43 * (i / 6), a = i % 2 ? 0.7 : 2.4; bud(at(t) + Math.cos(a) * 0.012, top - len * t, 0.0, F * 0.7, Math.cos(a) * 0.6, -1, 0.3); }
   }
+  room(0.5, 0, 1 / 3, 1 / 3);
   for (let i = 0; i < 150; i++) { const a = i * 2.39996, q = Math.sqrt((i + 0.5) / 150), h = 0.12 * (1 - q * q); leaf(0.66667 + Math.cos(a) * q * 0.118, 0.16667 + Math.sin(a) * q * 0.112, h, range(0.030, 0.050), a + range(-0.9, 0.9), range(-0.2, 0.9), 0.35 + 0.65 * (1 - q) * rnd() + 0.2 * q); }
   for (let k = 0; k < 2; k++) {
-    const cx = 0.91667, cy = (k + 0.5) / 6, n = 9 - k * 5;
+    const cx = 0.91667, cy = (k + 0.5) / 6, n = 9 - k * 5; room(cx - 1 / 12, cy - 1 / 12, 1 / 6, 1 / 6);
     for (let j = 0; j < n; j++) { const b = j * 2.39996 + k, s = j || k ? (k ? 0.044 : 0.045 * Math.sqrt(j / n) + 0.008) : 0; twig(cx, cy - 0.02, cx + Math.cos(b) * s, cy + Math.sin(b) * s, 0.002, -0.05); flower(cx + Math.cos(b) * s, cy + Math.sin(b) * s, 0.05 - s * 0.6, 0.0235, Math.cos(b) * s * 20, Math.sin(b) * s * 20, 0.9); }
     for (let j = 0; j < 3; j++) { const b = j * 2.1 + 1; twig(cx, cy, cx + Math.cos(b) * 0.056, cy + Math.sin(b) * 0.056, 0.0016, 0); bud(cx + Math.cos(b) * 0.056, cy + Math.sin(b) * 0.056, 0.0, 0.016, Math.cos(b), Math.sin(b), 0.4); }
     for (let j = 0; j < 5; j++) { const a = rnd() * TAU; petal(cx + Math.cos(a) * 0.066, cy + Math.sin(a) * 0.066, 0, 0.012); }

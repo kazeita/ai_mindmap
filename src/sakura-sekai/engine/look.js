@@ -200,8 +200,9 @@ export function createLook(ctx) {
 
   // ---------- materials ----------
   // Adds lantern light, dapples and the shared air to a built-in lit material.
-  // baked: the geometry went through bake(). extra(shader): your own additions.
-  function patch(mat, { baked = true, extra } = {}) {
+  // baked: the geometry went through bake(). extra(shader): your own additions. moon: how much brighter
+  // moonlight is than the shade beside it; high out of doors, so that shadows have clear shapes.
+  function patch(mat, { baked = true, extra, moon = 3.5 } = {}) {
     mat.fog = false;
     if (low) mat.defines = { ...mat.defines, LOW_LIGHT: "" };
     mat.onBeforeCompile = (s) => {
@@ -218,8 +219,8 @@ export function createLook(ctx) {
         .replace("#include <common>", `#include <common>\n${pars}\nvarying vec2 vBake; varying vec3 vWorld;`)
         .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
           vec3 facing = inverseTransformDirection(normalize(vNormal), viewMatrix), reached = moonThrough(vWorld + facing * 0.06); float broken = reached.r, above = skyLeft(vWorld + facing * 0.4);
-          reflectedLight.directDiffuse *= reached; reflectedLight.directSpecular *= reached;
-          reflectedLight.indirectDiffuse *= mix(vec3(0.42, 0.36, 0.50), vec3(1.08), above); // less sky under the blossom, and what is left has been between the petals
+          reflectedLight.directDiffuse *= reached * ${moon.toFixed(2)}; reflectedLight.directSpecular *= reached;
+          reflectedLight.indirectDiffuse *= mix(vec3(0.42, 0.36, 0.50), vec3(1.08), above)${moon > 1 ? " * mix(vec3(0.60, 0.53, 0.82), vec3(1.0), broken)" : ""}; // less sky under the blossom, and what is left has been between the petals
           #ifdef LOW_LIGHT
             float lantern = vBake.x;
           #else
@@ -235,12 +236,12 @@ export function createLook(ctx) {
         .replace("#include <fog_fragment>", "gl_FragColor.rgb = atmosphere(gl_FragColor.rgb, vWorld);");
       extra?.(s);
     };
-    mat.customProgramCacheKey = () => `look${baked ? 1 : 0}${extra ? extra.key || extra.toString().length : ""}`;
+    mat.customProgramCacheKey = () => `look${baked ? 1 : 0}${moon}${extra ? extra.key || extra.toString().length : ""}`;
     return mat;
   }
-  function solid({ baked = true, extra, roughness = 0.9, ...rest } = {}) {
+  function solid({ baked = true, extra, moon, roughness = 0.9, ...rest } = {}) {
     const mat = low ? new THREE.MeshLambertMaterial(rest) : new THREE.MeshStandardMaterial({ roughness, metalness: 0, ...rest });
-    return patch(mat, { baked, extra });
+    return patch(mat, { baked, extra, moon });
   }
 
   // Characters: two tones with a soft edge, lit by the moon, the nearest lantern and the sky.

@@ -12,7 +12,7 @@ export function createBeams(ctx) {
   // The moonlight that passes ground point (x, z), at height y; and the mean of the light around it.
   const at = (x, z, y) => openAt(x + lean.x * y, y, z + lean.z * y);
   const around = (x, z, y, r) => { let sum = 0; for (let i = 0; i < 8; i++) sum += at(x + Math.cos(i * 0.785) * r, z + Math.sin(i * 0.785) * r, y); return sum / 8; };
-  const most = { low: 4, mid: 6, high: 8 }[quality], found = [];
+  const most = { low: 4, mid: 5, high: 6 }[quality], found = [];
   for (const { crown } of grove.trees) {
     const cx = crown.x - lean.x * (crown.y - 1), cz = crown.z - lean.z * (crown.y - 1), list = [];
     for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) {
@@ -46,9 +46,9 @@ export function createBeams(ctx) {
         float down = position.y; vec3 mid = aTop.xyz - uKeyDir * aTop.w * down, eye = mid - cameraPosition; float far = length(eye);
         vec3 side = cross(uKeyDir, eye / far); float turned = length(side); side /= max(turned, 1e-3);
         vWorld = mid + side * position.x * aMore.x * (0.75 + 0.6 * down); // it widens a little on its way
-        // Not where one would look along it, nor right in front of the lens. Clouds and wind let it come and go.
+        // Not where one would look along it, nor right in front of the lens, and fainter from above the trees. Clouds and wind let it come and go.
         float s = aMore.y * 6.28, breath = 0.72 + 0.28 * sin(uTime * 0.31 + s) * sin(uTime * 0.17 + s * 3.0);
-        vBeam = vec4(position.x, down, aMore.y, aMore.z * breath * smoothstep(0.10, 0.45, turned) * smoothstep(1.5, 5.0, far));
+        vBeam = vec4(position.x, down, aMore.y, aMore.z * breath * smoothstep(0.10, 0.45, turned) * smoothstep(1.5, 5.0, far) * mix(1.0, 0.6, smoothstep(-2.0, 4.0, cameraPosition.y - aTop.y)));
         gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -59,7 +59,10 @@ export function createBeams(ctx) {
         // Finer threads of light inside it, and dust that drifts through.
         float threads = texture2D(uNoise, vec2(x * 0.09 + vBeam.z * 7.0, vBeam.y * 0.015 + uTime * 0.0012)).r, dust = texture2D(uNoise, vec2(x * 0.22 + vBeam.z, vBeam.y * 1.7 - uTime * 0.006)).g;
         float light = soft * ends * vBeam.w * (0.35 + 1.3 * smoothstep(0.30, 0.72, threads)) * (0.8 + 0.5 * dust);
-        gl_FragColor = vec4(uDisc * uMoonPower * light * STRONG * exp(-length(vWorld - cameraPosition) * 0.012), 1.0);
+        // Faint where it would hang between the camera and her.
+        vec3 eye = vWorld - cameraPosition, to = uGirl + vec3(0.0, 0.8, 0.0) - cameraPosition; float len = length(to), along = dot(eye, to / len);
+        light *= 1.0 - 0.75 * smoothstep(1.5, 0.5, length(eye - to / len * along)) * smoothstep(len + 0.5, len - 0.5, along);
+        gl_FragColor = vec4(uDisc * uMoonPower * light * STRONG * exp(-length(eye) * 0.012), 1.0);
       }`,
     defines: { STRONG: "0.15" },
   }));

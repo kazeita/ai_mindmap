@@ -241,7 +241,7 @@ export function createWorld(ctx) {
       const x = p.x + (cx + c0 * long + s0 * across) * p.r * deep * lump, yy = p.y + y * p.h * deep * lump, z = p.z + (cz + s0 * long - c0 * across) * p.r * deep * lump, size = range(0.36, 0.6) * scale * (p.r < 0.5 ? 0.8 : 1);
       if (inWay(x, yy, z, size * 0.35)) continue;
       v.set(cx * 0.55 + p.ox * 0.7, y * 0.55 + p.oy * 0.7 + 0.12, cz * 0.55 + p.oz * 0.7).normalize();
-      const tile = p.r < 0.46 && rnd() < 0.4 ? 11 + Math.floor(rnd() * 2) : deep > 0.92 && rnd() < 0.55 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4); // 4 and 5 are the loose ones, for the rim
+      const tile = p.r < 0.46 && rnd() < 0.4 ? 11 + Math.floor(rnd() * 2) : deep > 0.88 && rnd() < 0.68 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4); // 4 and 5 are the loose ones, for the rim
       byTree[p.tree].push([x, yy, z, tile > 10 ? size * 0.62 : tile > 3 ? size * 1.2 : size, v.x, v.y, v.z, rnd() * 2 - 1, warm(look.lampAt(x, yy, z, lamp).power), Math.min(1, 0.2 + 0.8 * deep) * (0.6 + 0.4 * (y * 0.5 + 0.5)), open, rnd(), tile, tint, id, (x - p.x) / p.r, (yy - p.y) / p.h, (z - p.z) / p.r, p.r]);
     }
   }

@@ -24,9 +24,11 @@ export function createStrata(ctx) {
   // ---------- cutting her up ----------
   const set = new THREE.Scene(), cam = new THREE.Camera(), mats = new Map();
   set.matrixWorldAutoUpdate = false;
-  // solid: skin and cloth fill three slices, so that they stop the light; hair fills one.
-  function cutter(map, cut, solid) {
-    const key = `${map?.uuid},${solid}`;
+  // Hair fills one slice. Skin and cloth fill several, so that they stop the light, and always toward the inside:
+  // where they reached out of her, the air beside her arm would throw a shadow on it.
+  const FILL = { hair: "", skin: "if (!gl_FrontFacing) discard; slice(k + 1); slice(k + 2); slice(k + 3);", cloth: "if (gl_FrontFacing) { slice(k + 1); slice(k + 2); } else slice(k - 1);" };
+  function cutter(map, cut, kind) {
+    const key = `${map?.uuid},${kind}`;
     if (!mats.has(key)) mats.set(key, new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
@@ -45,11 +47,11 @@ export function createStrata(ctx) {
       fragmentShader: /* glsl */ `
         layout(location = 0) out highp vec4 a; layout(location = 1) out highp vec4 b;
         in highp float vDeep; in vec2 vAt; uniform sampler2D map; uniform float cut;
-        void slice(int k) { int c = k / 10; float v = float(1 << (k - c * 10)); a += vec4(equal(ivec4(c), ivec4(0, 1, 2, 3))) * v; b += vec4(equal(ivec4(c), ivec4(4, 5, 6, 7))) * v; }
+        void slice(int k) { k = clamp(k, 0, ${LAYERS - 1}); int c = k / 10; float v = float(1 << (k - c * 10)); a += vec4(equal(ivec4(c), ivec4(0, 1, 2, 3))) * v; b += vec4(equal(ivec4(c), ivec4(4, 5, 6, 7))) * v; }
         void main() {
           if (texture(map, vAt).a < cut) discard;
-          int k = clamp(int(vDeep), 0, ${LAYERS - 1}); a = b = vec4(0.0); slice(k);
-          ${solid ? `slice(min(k + 1, ${LAYERS - 1})); slice(min(k + 2, ${LAYERS - 1}));` : ""}
+          int k = int(floor(vDeep)); a = b = vec4(0.0); slice(k);
+          ${FILL[kind]}
         }`,
     }));
     return mats.get(key);
@@ -58,7 +60,7 @@ export function createStrata(ctx) {
     const mat = [].concat(mesh.material)[0];
     if (!on || !mesh.isSkinnedMesh || !/SKIN|HAIR|CLOTH/.test(mat.name)) return;
     // A twin that shares her bones and her place, so it moves without any work.
-    const twin = new THREE.SkinnedMesh(mesh.geometry, cutter(mat.map, mat.alphaTest || 0.5, !/_Hair_/.test(mat.name)));
+    const twin = new THREE.SkinnedMesh(mesh.geometry, cutter(mat.map, mat.alphaTest || 0.5, /_HAIR/.test(mat.name) && /_Hair_/.test(mat.name) ? "hair" : /_SKIN/.test(mat.name) ? "skin" : "cloth"));
     twin.skeleton = mesh.skeleton; twin.bindMatrix = mesh.bindMatrix; twin.bindMatrixInverse = mesh.bindMatrixInverse; twin.matrixWorld = mesh.matrixWorld;
     twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = twin.frustumCulled = false;
     set.add(twin);
@@ -146,7 +148,7 @@ export function createStrata(ctx) {
           ${hair && on ? `
           // Through the thin parts of her hair, when the moon is behind it.
           float behind = pow(max(dot(herV, uKeyDir), 0.0), 2.0) * 0.8 + pow(max(dot(herV, uMoonDir), 0.0), 6.0) * 0.6;
-          col += diffuseColor.rgb * mix(diffuseColor.rgb, vec3(1.0), 0.25) * uMoon * uMoonPower * core * behind * mix(0.4, 1.0, fallen) * 2.2;
+          col += diffuseColor.rgb * mix(diffuseColor.rgb, vec3(1.0), 0.25) * uMoon * uMoonPower * core * behind * mix(0.4, 1.0, fallen) * 1.5;
           // A ring of gloss that wanders with the moon and the sky, broken up by the strands that are drawn on it.
           float strand = dot(diffuseColor.rgb, vec3(0.5, 1.0, 0.3)) * 1.6 - 0.35;
           vec3 along = normalize(vec3(0.0, 1.0, 0.0) - herN * herN.y + herN * strand * 0.45), h1 = normalize(uKeyDir - herV), h2 = normalize(vec3(0.0, 0.8, 0.0) - herV);
