@@ -1,0 +1,361 @@
+// The camera. Four shots: `follow` behind Mio, `leap` round her and up through
+// the blossom, `moon` for the picture at a treetop, `theft` after the wolf. When
+// the shot changes, what is left of the old one fades out, so it never cuts.
+// Writes ctx.view, which player.js uses to know what "forward" means.
+//
+// Angles: yaw 0 looks toward -z, plus is left; pitch plus is up. Places on the
+// screen are -1..1 from the middle, x to the right and y up.
+import { axisAt, pointOn } from "./grove.js";
+import { trunkAt } from "./jump.js";
+
+const DEG = Math.PI / 180;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const mix = (a, b, k) => a + (b - a) * k;
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// Quick, smooth, never overshoots. `s` is {x, v}.
+const spring = (s, to, w, dt) => { const e = Math.exp(-w * dt), d = s.x - to, k = (s.v + w * d) * dt; s.x = to + (d + k) * e; s.v = (s.v - w * k) * e; return s.x; };
+const at0 = (x = 0) => ({ x, v: 0 });
+
+const SWINGS = [0, 9, -9, 18, -18, 27, -27, 37, -37, 48, -48, 61, -61, 76, -76, 92, -92].map((a) => a * DEG);
+
+export function createCamera(ctx) {
+  const { THREE, state, camera, input, shared, events, grove, reducedMotion } = ctx;
+  const g = state.girl, view = ctx.view, moonDir = shared.uMoonDir.value;
+  const V = () => new THREE.Vector3(), euler = new THREE.Euler(0, 0, 0, "YXZ"), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), none = new THREE.Quaternion();
+  const now = { pos: V(), q: new THREE.Quaternion(), fov: 58 };              // where the camera is
+  const want = { pos: V(), yaw: 0, pitch: 0, fov: 58 };                      // where the shot wants it
+  const rest = { pos: V(), q: new THREE.Quaternion(), fov: 0, t: 1, time: 1 }; // what is left of the shot before
+  const c = {}, p = {}, soon = {}, v1 = V(), v2 = V();
+  let shot = "", idle = 9, aspect = 1;
+
+  // ---------- the lens ----------
+  const tanV = (fov) => Math.tan((fov * DEG) / 2);
+  // Wide enough to see the next branch on an upright phone, not so wide that a flat screen bends.
+  const lens = () => (2 / DEG) * Math.atan(clamp(Math.max(0.554, 0.4 / aspect), 0.46, 0.8) * Math.min(1, 1.15 / (0.554 * aspect)));
+  const ahead = (yaw, pitch, out) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+  // Put the camera where a point appears at (sx, sy) on the screen, d metres away.
+  function placeFor(x, y, z, yaw, pitch, fov, sx, sy, d, out) {
+    const tv = tanV(fov), r = sx * tv * aspect * d, u = sy * tv * d, s = Math.sin(yaw), k = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
+    return out.set(x + s * cp * d - k * r - s * sp * u, y - sp * d - cp * u, z + k * cp * d + s * r - k * sp * u);
+  }
+  // Turn the camera so that the moon appears at (sx, sy).
+  function turnFor(sx, sy, fov, out) {
+    const a = sx * tanV(fov) * aspect, b = sy * tanV(fov), n = Math.sqrt(1 + a * a + b * b);
+    out.pitch = Math.asin(clamp((n * moonDir.y) / Math.sqrt(1 + b * b), -1, 1)) - Math.atan(b);
+    out.yaw = Math.atan2(-moonDir.x, -moonDir.z) + Math.atan2(a, Math.cos(out.pitch) - b * Math.sin(out.pitch));
+    return out;
+  }
+  const moonSize = () => ctx.palette.num.moonSize * DEG;
+  // The lens that makes the moon fill `part` of the shorter side.
+  const lensFor = (part) => clamp((2 / DEG) * Math.atan(Math.tan(moonSize() / 2) / (part * Math.min(1, aspect))), 14, 84);
+
+  // ---------- what is in the way ----------
+  const bones = grove.branches.map((b) => [0, 0.5, 1].map((t) => pointOn(b, t))); // branches as two straight pieces
+  bones.forEach((k, i) => k.forEach((q) => { q.y -= grove.branches[i].ra; }));
+  let trees = [], wood = [];
+  function gather(x, y, z) { // only what is near her
+    trees = grove.trees.filter((t) => Math.hypot(t.x - x, t.z - z) < 16);
+    wood = grove.branches.filter((b) => { const m = bones[b.id][1]; return Math.hypot(m.x - x, m.z - z) < 10 && Math.abs(m.y - y) < 7; });
+  }
+  // Shortest distance between two pieces of line; also leaves in `cut` how far along the first it is.
+  let cut = 0;
+  function gapBetween(ax, ay, az, bx, by, bz, m, n) {
+    const ux = bx - ax, uy = by - ay, uz = bz - az, wx = n.x - m.x, wy = n.y - m.y, wz = n.z - m.z, rx = ax - m.x, ry = ay - m.y, rz = az - m.z;
+    const a = ux * ux + uy * uy + uz * uz, e = wx * wx + wy * wy + wz * wz, f = wx * rx + wy * ry + wz * rz, k = ux * rx + uy * ry + uz * rz, b = ux * wx + uy * wy + uz * wz, den = a * e - b * b;
+    let s = den > 1e-6 ? clamp((b * f - k * e) / den, 0, 1) : 0, t = (b * s + f) / e;
+    if (t < 0) { t = 0; s = clamp(-k / a, 0, 1); } else if (t > 1) { t = 1; s = clamp((b - k) / a, 0, 1); }
+    cut = s;
+    return Math.hypot(rx + ux * s - wx * t, ry + uy * s - wy * t, rz + uz * s - wz * t);
+  }
+  // Trunks between the camera and her: 0 clear, 1 right in the way. Trunks close to the lens need more room.
+  function trunks(cx, cy, cz, x, y, z) {
+    let worst = 0;
+    for (const t of trees) for (let i = 0; i <= 10; i++) {
+      const s = i / 10, h = cy + (y - cy) * s - t.y;
+      if (h > t.height + 0.3) continue;
+      axisAt(t, Math.max(0, h), c);
+      const room = Math.hypot(cx + (x - cx) * s - c.x, cz + (z - cz) * s - c.z) - trunkAt(t, h) - (0.55 - 0.4 * s);
+      if (room < 0.3) worst = Math.max(worst, smooth(0.3, -0.12, room));
+    }
+    return worst;
+  }
+  function branches(cx, cy, cz, x, y, z) {
+    let sum = 0;
+    for (const b of wood) {
+      const k = bones[b.id];
+      for (let i = 0; i < 2; i++) {
+        const d = gapBetween(cx, cy, cz, x, y, z, k[i], k[i + 1]);
+        if (d < 0.75 && cut < 0.86) sum += smooth(0.75, 0.3, d);
+      }
+    }
+    return Math.min(1.6, sum);
+  }
+  // The camera itself never goes into a trunk or under the ground.
+  function keepOut(pos) {
+    for (const t of grove.trees) {
+      const h = pos.y - t.y;
+      if (h > t.height + 0.5 || Math.abs(t.x - pos.x) > 6 || Math.abs(t.z - pos.z) > 6) continue;
+      axisAt(t, Math.max(0, h), c);
+      const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz) || 1e-3, min = trunkAt(t, h) * (h < 1.5 ? 1.6 : 1) + 0.45;
+      if (d < min) { pos.x = c.x + (dx / d) * min; pos.z = c.z + (dz / d) * min; }
+    }
+    pos.y = Math.max(pos.y, grove.heightAt(pos.x, pos.z) + 0.45);
+  }
+
+  // ---------- follow ----------
+  const foot = { x: at0(), y: at0(), z: at0() }, dist = at0(5.5), swing = at0(), fast = at0(), lining = at0(), close = at0(1), dip = at0();
+  let goal = 0, wait = 0, shake = 0;
+  function beginFollow() {
+    foot.x = at0(g.x); foot.y = at0(g.y); foot.z = at0(g.z); swing.x = goal = 0; swing.v = 0; close.x = 1; close.v = 0; wait = 0;
+  }
+  const lag = (s, to, w, dt, max) => { spring(s, to, w, dt); s.x = clamp(s.x, to - max, to + max); };
+  const SWAY = 0.55; // share of the swing that also turns the picture; the rest moves her to the side
+  function behind(x, y, z, turn, d, fov, out) {
+    const up = smooth(0.05, 0.75, view.pitch);
+    // Looking up, she slides down in the picture, so the camera needn't dive under her branch.
+    return placeFor(x, y + 1.15, z, view.yaw + turn, view.pitch, fov, 0, mix(-0.2, -0.62, up), d * (1 - 0.26 * up), out);
+  }
+  function follow(dt) {
+    const top = g.mode === "top";
+    lag(foot.x, g.x, 13, dt, 1.7); lag(foot.z, g.z, 13, dt, 1.7); lag(foot.y, g.y, g.mode === "air" ? 8 : 11, dt, g.vy < -9 ? 2.6 : 1.5);
+    spring(fast, clamp(g.chain * 0.7 + (g.speed + Math.max(0, -g.vy) * 0.6) / 30, 0, 1), 3.2, dt);
+    spring(lining, state.wolves.some((w) => w.mode === "aim" || w.mode === "dive") ? 1 : 0, 4, dt);
+    const base = lens(), fov = base + (reducedMotion ? 0 : fast.x * 9 + lining.x * 6);
+    spring(dist, (top ? 7.4 : aspect < 1 ? 5.9 : 5.4) + fast.x * 1.7 + lining.x * 1.1, 4, dt);
+
+    // Trunks and branches in the way: move to whichever side is clear, now and where she will be in a moment.
+    if ((wait -= dt) <= 0) {
+      wait = 0.05;
+      ctx.player.foresee(0.45, soon);
+      gather(g.x, g.y, g.z);
+      let best = Infinity;
+      for (const a of SWINGS) {
+        let cost = Math.abs(a) * 0.75 + Math.abs(a - goal) * 0.5;
+        for (const q of [g, soon]) {
+          behind(q.x, q.y, q.z, a, dist.x, fov, v1);
+          cost += trunks(v1.x, v1.y, v1.z, q.x, q.y + 1.1, q.z) * 4 + branches(v1.x, v1.y, v1.z, q.x, q.y + 1.1, q.z) * 0.7;
+          if (cost > best) break;
+        }
+        if (cost < best) { best = cost; goal = a; }
+      }
+    }
+    spring(swing, goal, 6.5, dt);
+
+    // Still a trunk between us (she is right beside it): come in front of it.
+    const turned = aspect < 1 ? 0.8 : SWAY;
+    behind(foot.x.x, foot.y.x, foot.z.x, swing.x, dist.x, fov, want.pos);
+    let clear = 1;
+    v2.set(g.x, g.y + 1.1, g.z);
+    for (let i = 3; i <= 12; i++) {
+      v1.copy(v2).lerp(want.pos, i / 12);
+      const h = trees.some((t) => { const y = v1.y - t.y; if (y > t.height) return false; axisAt(t, Math.max(0, y), c); return Math.hypot(v1.x - c.x, v1.z - c.z) < trunkAt(t, y) + 0.22; });
+      if (h) { clear = Math.max(0.27, (i - 1) / 12); break; }
+    }
+    spring(close, clear, clear < close.x ? 18 : 3.5, dt);
+    v1.copy(want.pos);
+    want.pos.copy(v2).lerp(v1, close.x);
+    // `behind` turned the camera by the whole swing. Turn part of it back, so forward stays forward.
+    want.yaw = view.yaw + swing.x * turned; want.pitch = view.pitch; want.fov = fov;
+  }
+
+  // ---------- the picture at a treetop ----------
+  // Mio low and to one side, the city below, the whole moon clear of everything.
+  // Which side and how far back is chosen for each treetop.
+  const pick = { side: -1, far: 1, low: 0, x: NaN, z: NaN };
+  function frameMoon(top, closing, out, o = pick) {
+    const wide = smooth(0.75, 1.25, aspect), part = mix(0.34, mix(0.5, 0.8, Math.min(1, state.moons / 4)), closing), fov = lensFor(part);
+    const ry = part * Math.min(1, aspect), rx = ry / aspect; // the moon's radius on the screen
+    turnFor(-o.side * mix(0.1, 0.28, wide) * (1 - 0.35 * (part - 0.34)), Math.min(mix(0.42, 0.38, wide), 0.9 - ry), fov, out);
+    const size = mix(0.15, 0.25, wide), d = clamp((1 / (2 * tanV(fov) * size)) * o.far, 3.4, 9);
+    out.fov = fov;
+    placeFor(top.x, top.y + 0.55, top.z, out.yaw, out.pitch, fov, o.side * mix(0.44, Math.max(0.46, rx - 0.28 + 0.34), wide), mix(-0.46, -0.56, wide) + o.low, d, out.pos);
+    return out;
+  }
+  // How much blossom and wood hides the moon (and Mio) from a place.
+  function hidden(pos, top) {
+    let sum = 0;
+    const rho = Math.tan(moonSize() / 2), clouds = ctx.world.clouds ?? [];
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.785, r = i ? rho * (i % 2 ? 0.95 : 0.6) : rho * 0.2;
+      v1.copy(moonDir); v1.x += Math.cos(a) * r; v1.y += Math.sin(a) * r;
+      let thick = 0;
+      for (const k of clouds) {
+        const s = k.r / k.h, dy = v1.y * s, l = Math.hypot(v1.x, dy, v1.z), px = k.x - pos.x, py = (k.y - pos.y) * s, pz = k.z - pos.z;
+        const along = (px * v1.x + py * dy + pz * v1.z) / l, inside = (k.r + 0.5) ** 2 - (px * px + py * py + pz * pz - along * along);
+        if (inside <= 0) continue;
+        const half = Math.sqrt(inside);
+        thick += Math.max(0, along + half - 1.6) - Math.max(0, along - half - 1.6); // the nearest sprays fold away
+      }
+      sum += Math.min(1, thick) * (i ? 1 : 3);
+    }
+    gather(top.x, top.y, top.z);
+    return sum + trunks(pos.x, pos.y, pos.z, top.x, top.y + 0.8, top.z) * 6;
+  }
+  const trial = { pos: V(), yaw: 0, pitch: 0, fov: 0 };
+  function chooseSide(top) {
+    if (pick.x === top.x && pick.z === top.z) return;
+    let best = Infinity;
+    const o = { side: 0, far: 1, low: 0 }, from = wrap(view.yaw);
+    for (const side of [-1, 1]) for (const far of [1, 0.8, 1.2, 0.62]) for (const low of [0, -0.1, -0.2]) {
+      Object.assign(o, { side, far, low });
+      let cost = Math.abs(1 - far) * 1.2 - low * 3 + (side * from > 0 ? 0 : 0.25);
+      for (const closing of [0, 1]) cost += hidden(frameMoon(top, closing, trial, o).pos, top);
+      if (cost < best) { best = cost; Object.assign(pick, o); }
+    }
+    pick.x = top.x; pick.z = top.z;
+  }
+  let linger = 0;
+  function moon() {
+    frameMoon(g, state.watch > 0 ? smooth(0, 1, state.watch) : 1, want);
+    view.yaw = want.yaw; view.pitch = want.pitch;
+  }
+
+  // ---------- the leap ----------
+  const ride = { yaw: 0, by: 0, bump: 0, d: 6, h: 0, top: {} }, end = { pos: V(), yaw: 0, pitch: 0, fov: 0 };
+  function beginLeap() {
+    ctx.player.foresee(99, ride.top);
+    pick.x = NaN;
+    chooseSide(ride.top);
+    frameMoon(ride.top, 0, end);
+    v1.copy(now.pos).sub(v2.set(g.x, g.y + 1, g.z));
+    ride.yaw = Math.atan2(v1.x, v1.z); ride.d = clamp(Math.hypot(v1.x, v1.z), 3, 9); ride.h = v1.y;
+    ride.by = wrap(end.yaw - ride.yaw);
+    // Already behind her? Then swing out to the side and back, or nothing would turn.
+    ride.bump = reducedMotion ? 0 : (ride.by >= 0 ? -1 : 1) * 62 * DEG * smooth(100 * DEG, 20 * DEG, Math.abs(ride.by));
+    foot.x = at0(g.x); foot.y = at0(g.y); foot.z = at0(g.z);
+  }
+  function leap(dt) {
+    const u = g.air;
+    lag(foot.x, g.x, 14, dt, 2); lag(foot.z, g.z, 14, dt, 2); lag(foot.y, g.y, 9, dt, 3.2);
+    frameMoon(ride.top, 0, end);
+    const round = smooth(0, 0.56, u), yaw = ride.yaw + ride.by * round + ride.bump * Math.sin(Math.PI * Math.min(1, u / 0.56));
+    // Pull back and sink below her, so that she rises into the picture with the sky behind her.
+    const d = mix(ride.d, 8.2, smooth(0, 0.4, u)), h = mix(ride.h, -2.3, smooth(0.05, 0.42, u));
+    want.pos.set(foot.x.x + Math.sin(yaw) * d, foot.y.x + 1 + h, foot.z.x + Math.cos(yaw) * d);
+    v1.set(g.x, g.y + 0.8, g.z).sub(want.pos);
+    const settle = smooth(0.52, 1, u);
+    const lookYaw = Math.atan2(-v1.x, -v1.z), lookPitch = Math.atan2(v1.y, Math.hypot(v1.x, v1.z));
+    want.yaw = lookYaw + wrap(end.yaw - lookYaw) * settle; want.pitch = mix(lookPitch, end.pitch, settle);
+    want.pos.lerp(end.pos, settle);
+    want.fov = mix(lens() + (reducedMotion ? 0 : 13 * Math.sin(Math.PI * Math.min(1, u / 0.62))), end.fov, smooth(0.5, 1, u));
+    view.yaw = want.yaw; view.pitch = want.pitch;
+  }
+
+  // ---------- the theft ----------
+  // Up through the blossom after the wolf, then the moon while its gap closes.
+  // The moon ends up where the end card leaves room for it.
+  const high = V(), low = V();
+  let since = 0;
+  function beginTheft() {
+    since = 0;
+    low.copy(now.pos);
+    let roof = -Infinity;
+    for (const t of grove.trees) if (Math.hypot(t.crown.x - g.x, t.crown.z - g.z) < 15) roof = Math.max(roof, t.crown.y);
+    const fov = lensFor(aspect < 1 ? 0.6 : 0.5);
+    let best = Infinity;
+    for (const up of [1.6, 3, 5, 7.5]) for (const x of [0, 4, -4, 8, -8]) {
+      v2.set(g.x + x, roof + up, g.z + 6);
+      const cost = hidden(v2, g) + up * 0.12 + Math.abs(x) * 0.05;
+      if (cost < best) { best = cost; high.copy(v2); }
+    }
+    turnFor(0, 0, fov, end);
+  }
+  function theft(dt) {
+    since += dt;
+    const thief = state.wolves.find((w) => w.necklace), wide = smooth(0.85, 1.3, aspect), rise = smooth(0.15, 2.7, since);
+    const fov = mix(lens(), lensFor(mix(0.62, 0.5, wide)), smooth(0.6, 3.2, since));
+    want.pos.copy(low).lerp(high, rise);
+    turnFor(mix(0, 0.42, wide), mix(0.45, 0.12, wide), fov, end);
+    if (thief) v1.set(thief.x, thief.y, thief.z).sub(want.pos); else ahead(end.yaw, end.pitch, v1);
+    const yaw = Math.atan2(-v1.x, -v1.z), pitch = Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), k = smooth(0.9, 2.6, since);
+    want.yaw = yaw + wrap(end.yaw - yaw) * k; want.pitch = mix(pitch, end.pitch, k); want.fov = fov;
+    view.yaw = want.yaw; view.pitch = want.pitch;
+  }
+
+  // ---------- running the shots ----------
+  const SHOTS = { follow, leap, moon, theft };
+  const FADE = { follow: 0.75, leap: 0.4, moon: 0.7, theft: 1 };
+  function choose() {
+    if (state.phase === "stolen") return "theft";
+    if (g.leap) return "leap";
+    const busy = idle < 2.2 || input.move.x || input.move.y; // she has other plans: hand the camera over at once
+    if (g.mode === "top" && (state.watch > 0 ? idle > 2.2 : linger > 0 && !busy)) return "moon";
+    return "follow";
+  }
+  const quat = (yaw, pitch, out) => out.setFromEuler(euler.set(pitch, yaw, 0));
+
+  events.on("reset", () => { view.yaw = grove.spawn.yaw; view.pitch = 0.06; shot = ""; shake = 0; linger = 0; idle = 9; });
+  events.on("moon", () => { linger = 0.7; });
+  events.on("land", ({ hit }) => { if (!reducedMotion) dip.v -= 0.5 + 2.4 * hit; });
+  events.on("dodge", ({ close: narrow }) => { shake = Math.max(shake, narrow ? 0.8 : 0.45); });
+  events.on("stolen", () => { shake = 1; });
+
+  return {
+    update(dt, t) {
+      aspect = camera.aspect;
+      if (state.phase === "title" || state.phase === "story") {
+        shot = "";
+        if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
+        if (ctx.stage?.shot?.(camera, dt, t)) return;
+        camera.position.set(Math.sin(t * 0.04) * 30, 13, Math.cos(t * 0.04) * 30);
+        camera.lookAt(0, 13, 0);
+        return;
+      }
+      idle = input.look.x || input.look.y ? 0 : idle + dt;
+      linger -= dt;
+      if (state.phase === "play") {
+        view.yaw = wrap(view.yaw - input.look.x);
+        view.pitch = clamp(view.pitch - input.look.y, -1.15, 0.95);
+        // Nobody is steering the view: let it drift round behind her as she jumps on.
+        if (idle > 1.1 && g.mode === "air" && !g.leap) {
+          const off = wrap(g.yaw - view.yaw);
+          if (Math.abs(off) < 2.3) view.yaw = wrap(view.yaw + off * (1 - Math.exp(-dt * 1.5)));
+          view.pitch += (0.02 - view.pitch) * (1 - Math.exp(-dt * 0.8));
+        }
+      }
+
+      const next = choose(), first = !shot;
+      if (next !== shot) {
+        if (first) { beginFollow(); gather(g.x, g.y, g.z); }
+        if (next === "leap") beginLeap();
+        if (next === "theft") beginTheft();
+        if (next === "moon") chooseSide(g);
+        if (next === "follow" && !first) { beginFollow(); if (g.mode === "top" && idle > 2.2) view.pitch = -0.1; }
+      }
+      SHOTS[next](dt);
+      quat(want.yaw, want.pitch, qa);
+      if (next !== shot) {
+        if (first) { // a run opens wide and high, and glides in to her
+          now.pos.copy(want.pos).add(v1.set(Math.sin(view.yaw) * 9, 5.5, Math.cos(view.yaw) * 9));
+          now.q.copy(quat(want.yaw, want.pitch - 0.16, qb)); now.fov = want.fov + 6;
+        }
+        rest.pos.copy(now.pos).sub(want.pos);
+        rest.q.copy(now.q).multiply(qb.copy(qa).invert());
+        if (rest.q.w < 0) rest.q.set(-rest.q.x, -rest.q.y, -rest.q.z, -rest.q.w);
+        rest.fov = now.fov - want.fov;
+        rest.t = 0; rest.time = first ? (reducedMotion ? 0.01 : 2.4) : FADE[next];
+        shot = next;
+      }
+
+      rest.t = Math.min(1, rest.t + dt / rest.time);
+      const left = 1 - smooth(0, 1, rest.t);
+      now.pos.copy(want.pos).addScaledVector(rest.pos, left);
+      now.q.copy(none).slerp(rest.q, left).multiply(qa);
+      now.fov = want.fov + rest.fov * left;
+      keepOut(now.pos);
+
+      camera.position.copy(now.pos);
+      camera.quaternion.copy(now.q);
+      if (!reducedMotion) {
+        spring(dip, 0, 11, dt);
+        shake = Math.max(0, shake - dt * 2.6);
+        const k = shake * shake * 0.09;
+        camera.position.y += clamp(dip.x, -0.3, 0.3) + Math.sin(t * 47) * k;
+        camera.position.x += Math.sin(t * 39 + 1) * k;
+        if (shot !== "theft") camera.rotateZ(Math.sin(t * 43 + 2) * k * 0.12);
+      }
+      if (Math.abs(camera.fov - now.fov) > 0.01) { camera.fov = now.fov; camera.updateProjectionMatrix(); }
+    },
+  };
+}

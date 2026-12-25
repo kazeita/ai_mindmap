@@ -1,0 +1,12 @@
+{
+  "id": "007",
+  "kind": "story",
+  "by": "game-designer",
+  "title": "When all 26 treetops have been watched",
+  "body": "Every treetop counts again and the count goes on: 27, 28 and so on. No message and no ending. A run still ends only when a wolf takes the necklace.\nWhy: only a very good player gets there, after six or seven minutes, and stopping her then would feel like a punishment. The moon has moved on by then, so it looks different again.\nWords: none.\nIf you return this: tell me how the night should end for someone who has watched them all.",
+  "files": [
+    "engine/rules.js"
+  ],
+  "status": "pending",
+  "trail": []
+}

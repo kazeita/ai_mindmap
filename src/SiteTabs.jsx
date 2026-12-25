@@ -12,6 +12,7 @@ export const TABS = [
   { id: "calendar", path: "/calendar", label: "Calendar", title: pageById.calendar.title, badge: "New" },
   { id: "today", path: "/today", label: "Today", title: pageById.today.title, badge: "New" },
   { id: "ships", path: "/two-thousand-metres", label: "Warships", title: pageById.ships.title, badge: "New" },
+  { id: "sakura-sekai", path: "/sakura-sekai", label: "Sakura Sekai", title: pageById["sakura-sekai"].title, badge: "New" },
 ];
 
 export const tabForPath = (path) =>

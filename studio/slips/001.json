@@ -1,0 +1,19 @@
+{
+  "id": "001",
+  "kind": "story",
+  "by": "art-director",
+  "title": "A modern city below the hill",
+  "body": "The story happens now. The grove is an old park on a hill, and a big modern city fills the valley below it. Grandma's wooden house stands at the edge of the grove. The trees are hung with paper lanterns for the blossom season. From the branches you see city lights far below, between the trunks. From a treetop you see the whole lit city, with mountains behind it. No people, and no words on any sign.\nWhy: the client asked for the look of a modern anime city at night, and this gives us one without building streets.\nWords: no line of the story changes. You may want to add the city to the picture descriptions `home` and `treetop`.",
+  "files": [
+    "engine/sky.js",
+    "engine/story.js"
+  ],
+  "status": "approved",
+  "trail": [
+    {
+      "by": "storyteller",
+      "action": "approved",
+      "note": "Approved. It makes clear that the story happens now, and no line has to change. It raises one question, why nobody in a whole city has noticed the gap in the moon, and STORY.md now answers it: nobody down there looks up. That is for us, not for the screen. Hold these: (1) In `treetop` the moon stays the biggest and brightest thing and the city sits low, because Mio says \"you never told me it was this big\" and \"it\" has to be the moon. (2) Show a few city lights in `home`, so that the first picture already says \"today\" and the city is not a surprise later. (3) `home` and `branches` still show no moon. (4) If water or glass reflects the moon, the reflection has the same gap."
+    }
+  ]
+}

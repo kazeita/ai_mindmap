@@ -1,0 +1,11 @@
+{
+  "root": "src/sakura-sekai",
+  "art": [
+    "engine/art.js", "engine/look.js", "engine/post.js", "engine/sky.js", "engine/world.js", "engine/city.js", "engine/props.js",
+    "engine/petals.js", "engine/girl.js", "engine/girlMoves.js", "engine/girlRig.js", "engine/ten.js", "engine/wolfModel.js", "engine/wolfShape.js", "engine/wolfPaint.js", "engine/wolfMotion.js", "engine/camera.js", "engine/stage.js",
+    "engine/home.js", "engine/homePaint.js", "engine/hands.js", "engine/sound.js", "sakura.css", "novel.css"
+  ],
+  "story": [
+    "engine/story.js", "engine/rules.js", "engine/wolfBrain.js", "engine/stage.js", "Novel.jsx", "Hud.jsx"
+  ]
+}
