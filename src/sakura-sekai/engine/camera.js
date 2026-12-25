@@ -205,9 +205,10 @@ export function createCamera(ctx) {
     }
     pick.x = top.x; pick.z = top.z;
   }
-  let linger = 0;
-  function moon() {
-    frameMoon(g, state.watch > 0 ? smooth(0, 1, state.watch) : 1, want);
+  let linger = 0, zoom = 0;
+  function moon(dt) {
+    zoom = clamp(zoom + (state.watch > 0 ? -2 : 1.3) * dt, 0, 1); // still while the circle closes, then in on the moon she caught
+    frameMoon(g, smooth(0, 1, zoom), want);
     view.yaw = want.yaw; view.pitch = want.pitch;
   }
 
@@ -280,13 +281,13 @@ export function createCamera(ctx) {
     if (state.phase === "stolen") return "theft";
     if (g.leap) return "leap";
     const busy = idle < 2.2 || input.move.x || input.move.y; // she has other plans: hand the camera over at once
-    if (g.mode === "top" && (state.watch > 0 ? idle > 2.2 : linger > 0 && !busy)) return "moon";
+    if (g.mode === "top" && (state.watch > 0 || (linger > 0 && !busy))) return "moon";
     return "follow";
   }
   const quat = (yaw, pitch, out) => out.setFromEuler(euler.set(pitch, yaw, 0));
 
   events.on("reset", () => { view.yaw = grove.spawn.yaw; view.pitch = 0.06; shot = ""; shake = 0; linger = 0; idle = 9; });
-  events.on("moon", () => { linger = 0.7; });
+  events.on("moon", () => { linger = 1.3; });
   events.on("land", ({ hit }) => { if (!reducedMotion) dip.v -= 0.5 + 2.4 * hit; });
   events.on("dodge", ({ close: narrow }) => { shake = Math.max(shake, narrow ? 0.8 : 0.45); });
   events.on("stolen", () => { shake = 1; });
@@ -320,7 +321,7 @@ export function createCamera(ctx) {
         if (first) { beginFollow(); gather(g.x, g.y, g.z); }
         if (next === "leap") beginLeap();
         if (next === "theft") beginTheft();
-        if (next === "moon") chooseSide(g);
+        if (next === "moon") { chooseSide(g); zoom = 0; }
         if (next === "follow" && !first) { beginFollow(); if (g.mode === "top" && idle > 2.2) view.pitch = -0.1; }
       }
       SHOTS[next](dt);

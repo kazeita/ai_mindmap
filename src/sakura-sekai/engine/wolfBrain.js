@@ -16,7 +16,7 @@ const steer = (w, x, y, z, speed, grip, dt) => {
 
 export function makePack(rnd) {
   return {
-    pause: 5,
+    pause: 5, clock: 0,
     wolves: Array.from({ length: T.sky }, (_, i) => {
       const a = (i / T.sky) * Math.PI * 2;
       return {
@@ -32,6 +32,8 @@ export function thinkPack(pack, { girl, moons, resting, hunting, moonDir, time }
   const hunters = hunting ? byMoons(T.hunters, moons) : 0, speed = byMoons(T.speed, moons);
   const busy = pack.wolves.some((w) => w.mode === "aim" || w.mode === "dive");
   pack.pause = resting || !hunting ? Math.max(pack.pause, 1.2) : pack.pause - dt;
+  pack.clock += dt;
+  const patient = moons === 0 && pack.clock < T.firstDive; // time to learn how to jump and catch a moon
   let thief = null, nearest = null, best = Infinity;
   for (const w of pack.wolves) {
     w.time += dt;
@@ -78,7 +80,7 @@ export function thinkPack(pack, { girl, moons, resting, hunting, moonDir, time }
     w.roll += (Math.max(-0.8, Math.min(0.8, dy * 1.5)) - w.roll) * k;
     w.pitch += (Math.atan2(fy, Math.hypot(fx, fz)) - w.pitch) * k;
   }
-  if (nearest && !busy && pack.pause <= 0 && !resting) {
+  if (nearest && !busy && pack.pause <= 0 && !resting && !patient) {
     nearest.mode = "aim"; nearest.time = 0;
     pack.pause = byMoons(T.pause, moons);
     pack.warned = nearest;

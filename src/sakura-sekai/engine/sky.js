@@ -3,7 +3,7 @@ import { beadPoints } from "./look.js";
 import { mulberry } from "./grove.js";
 
 export function createSky(ctx) {
-  const { THREE, scene, palette, look, art, events, quality } = ctx;
+  const { THREE, scene, palette, look, art, events, quality, state } = ctx;
   ctx.paint = createPainter(ctx); // world.js, city.js and props.js use it too
   const { color, num } = palette, { uniforms } = look;
   const own = {
@@ -97,6 +97,26 @@ export function createSky(ctx) {
   moon.renderOrder = -9; moon.frustumCulled = false;
   scene.add(moon);
 
+  // The catch: a circle that closes in on the moon. rules.js moves it (state.ring).
+  const circle = { value: new THREE.Vector4(3, 0, 0, 0) }; // width in moons, opacity, 0..1 of the burst, 0..1 how well it fits
+  const ring = new THREE.Mesh(moon.geometry, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false,
+    uniforms: { uMoonDir: uniforms.uMoonDir, uNums: own.uNums, uCircle: circle, uDisc: { value: color.disc } },
+    vertexShader: moon.material.vertexShader.replace("* 1.6", "* 3.2"),
+    fragmentShader: /* glsl */ `
+      uniform vec4 uCircle; uniform vec3 uDisc; varying vec2 vP;
+      float band(float r, float middle, float wide) { return 1.0 - smoothstep(wide, wide + fwidth(r) * 1.5, abs(r - middle)); }
+      void main() {
+        float r = length(vP), fit = uCircle.w;
+        float closing = band(r, uCircle.x, 0.030 + 0.030 * fit), target = band(r, 1.03, 0.012 + 0.03 * fit) * 0.8;
+        float burst = uCircle.z > 0.0 ? band(r, 1.0 + uCircle.z * 1.9, 0.10 * (1.0 - uCircle.z)) * (1.0 - uCircle.z) : 0.0;
+        vec3 c = mix(vec3(1.0, 0.94, 0.98), uDisc * 2.4, max(fit, step(0.001, burst)));
+        gl_FragColor = vec4(c, max(max(closing, target) * uCircle.y, burst));
+      }`,
+  }));
+  ring.renderOrder = 999; ring.frustumCulled = false; ring.visible = false;
+  scene.add(ring);
+
   // ---------- mountains and city ----------
   const rnd = mulberry(31);
   const ridge = (z, base, height, tone, seed) => {
@@ -182,6 +202,8 @@ export function createSky(ctx) {
     gap,
     update(dt) {
       own.uNums.value.set(num.stars, num.cityPower, num.moonSize, 0);
+      const r = state.ring;
+      if (r) { circle.value.set(r.size, r.show, r.hit, r.match); ring.visible = r.show > 0.01 || r.hit > 0; }
       if (whole > 0) { whole += dt; gap.value = 1 - Math.min(1, Math.max(0, (whole - 2.6) / 1.4)); }
     },
     dispose() { face.dispose(); beadTex.dispose(); ctx.paint.dispose(); },

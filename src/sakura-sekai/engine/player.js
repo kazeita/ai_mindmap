@@ -115,7 +115,7 @@ export function createPlayer(ctx) {
       // A jump goes where the stick points, or else where the camera looks.
       if (push > 0.3) { dirX = mx / push; dirZ = mz / push; } else { dirX = -s; dirZ = -k; }
 
-      const pressed = play && input.jump, left = plan ? (1 - g.air) * plan.time : 0;
+      const pressed = play && input.jump && !(g.mode === "top" && state.watch > 0), left = plan ? (1 - g.air) * plan.time : 0;
       wantJump = pressed ? TUNE.buffer : wantJump - dt;
       if (play && input.leap && g.mode !== "top" && !g.leap) {
         const soon = g.mode === "air" && g.glow + 1 / TUNE.glow > 0.99; // full as soon as she lands: wait for it

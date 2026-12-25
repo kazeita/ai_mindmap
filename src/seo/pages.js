@@ -205,21 +205,21 @@ export const PAGES = [
     name: "One More Moon",
     title: "One More Moon · a treetop chase with flying wolves",
     description:
-      "A free 3D browser game. Jump through the branches of giant cherry trees, reach the treetops to watch the moon, and keep your necklace away from flying wolves. No sign-up.",
+      "A free 3D browser game. Jump through the branches of giant cherry trees, reach the treetops to catch the moon, and keep your necklace away from flying wolves. No sign-up.",
     type: "WebApplication",
     category: "GameApplication",
     summary: [
-      "One More Moon is a 3D game set at night among giant cherry trees (sakura) in full bloom. You play Ten-chan, a girl with small bat wings who jumps from branch to branch and can jump all the way to the top of a tree to watch the moon. Flying wolves chase her, and a run lasts until one of them steals her necklace.",
+      "One More Moon is a 3D game set at night among giant cherry trees (sakura) in full bloom. You play Ten-chan, a girl with small bat wings who jumps from branch to branch and can jump all the way to the top of a tree to catch the moon. Flying wolves chase her, and a run lasts until one of them steals her necklace.",
     ],
     facts: [
-      "The aim is to watch the moon from as many treetops as you can in one run. Each treetop counts once.",
-      "It opens with a short illustrated story that takes less than two minutes to read and can be skipped.",
+      "The aim is to catch the moon from as many treetops as you can in one run: a circle closes in on it, and you press when it fits. Each treetop counts once.",
+      "It opens with a short illustrated story that is eight messages long and can be skipped.",
       "Play with keyboard and mouse on a computer, or with two thumbs on a phone held upright.",
       "The wolves are meant to be scary, but there is no blood and nobody is hurt.",
       "Your best is kept in your browser; there is no account.",
     ],
     faq: [
-      ["How do you play One More Moon?", "Jump between branches, go up to a treetop and watch the moon, then move on to another tree. When a wolf dives at you, jump and it misses."],
+      ["How do you play One More Moon?", "Jump between branches, go up to a treetop, press when the closing circle fits the moon, then move on to another tree. When a wolf dives at you, jump and it misses."],
       ["Is One More Moon scary?", "A little. Wolves burst out of the blossom and chase you, but there is no blood and nobody is hurt."],
       ["Does One More Moon work on a phone?", "Yes. It is made to be played with two thumbs on a phone held upright, as well as with keyboard and mouse."],
       ["Is One More Moon free?", "Yes. It runs in the browser with no sign-up."],

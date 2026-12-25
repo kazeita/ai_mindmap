@@ -43,6 +43,7 @@ function run(bot, seed) {
     }
     if (!goal) break;
     input.jump = input.leap = false;
+    if (state.ring.on && state.ring.match > 0.4 && rnd() > 0.5) input.jump = true; // catches the moon
     ctx.view.yaw = Math.atan2(-(goal.x - g.x), -(goal.z - g.z));
     ctx.view.pitch = g.mode === "top" ? -0.5 : 0.05;
     input.move.y = g.mode === "ground" ? 1 : 0;
