@@ -127,7 +127,7 @@ const SKULL = [
   [0.108, 0.618, -1.115, 0.045, 0.014], [0.092, 0.728, -1.055, 0.035, -0.009], [0, 0.77, -1.13, 0.022, -0.009], // cheekbone, temple, forehead
   [0.043, 0.575, -1.4, 0.026, 0.006], [0.056, 0.615, -1.27, 0.035, -0.008], [0.03, 0.665, -1.27, 0.02, 0.004], // whisker pad, side and bridge of the muzzle
 ];
-export const EYE = { x: 0.081, y: 0.681, z: -1.168 }, MOUTH = { x: 0, y: 0.545, z: -1.36 };
+export const EYE = { x: 0.081, y: 0.681, z: -1.168 }, MOUTH = { x: 0, y: 0.545, z: -1.3 };
 
 // How the coat lies along the trunk: length on the back, flank and belly, how far it stands up, how torn the back and belly are.
 const COAT = [
@@ -363,5 +363,11 @@ export function buildWolf({ cut = 1, fur = 1, small = true }) {
     for (let i = 0, n = strips(3); i < n; i++) strip(limbCut(FORELEG), FORELEG, mix(0.3, 0.62, (i + rnd()) / n), -Math.PI / 2 + range(-0.5, 0.5), 1, range(0.18, 0.3), range(0.04, 0.065), range(0.35, 0.7));
   });
 
+  // The muzzle as built is long and thin, and from afar it read as a beak: shorter, broader, deeper.
+  for (const list of [P, O]) for (let i = 0; i < list.length; i += 3) {
+    const z = list[i + 2]; if (z > -1.16 || list[i + 1] < 0.4) continue;
+    const k = ease(-1.16, -1.3, z);
+    list[i] *= 1 + 0.42 * k; list[i + 1] = 0.56 + (list[i + 1] - 0.56) * (1 + 0.4 * k); list[i + 2] = -1.16 + (z + 1.16) * 0.7;
+  }
   return { position: new Float32Array(P), normal: new Float32Array(N), bone: new Uint8Array(B), weight: new Uint8Array(W), fur: new Float32Array(F), look: new Float32Array(K), root: new Float32Array(O), index: count > 65535 ? new Uint32Array(I) : new Uint16Array(I), triangles: I.length / 3, vertices: count };
 }

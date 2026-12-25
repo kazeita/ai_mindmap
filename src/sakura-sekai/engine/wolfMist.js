@@ -130,11 +130,12 @@ export function createMist(ctx, count, stride) {
         const seen = there ? Math.max(0, Math.min(1, (face + 0.1) / 0.4)) * m.lid : 0;
         // Strong only in fast flight, so that a hovering wolf doesn't scribble.
         const strong = (0.25 + 0.75 * fast) * (0.7 + 0.5 * w.charge) * seen;
+        for (let k = 0; k < K; k++) past[own + k * 3 + 1] += dt * 1.3; // it rises, or it would lie across the wolf's own side
         let x = p.x, y = p.y, z = p.z;
         for (let k = 0; k < K; k++) {
           const o = own + k * 3, n = first + k;
-          set(A, n, x, y, z, strong * (1 - k / K)); x = past[o]; y = past[o + 1]; z = past[o + 2];
-          set(B, n, x, y, z, strong * (1 - (k + 1) / K)); set(C, n, LINE, 0, 0.026 * w.scale, w.charge);
+          set(A, n, x, y, z, strong * Math.max(0, 1 - (1.8 * k) / K)); x = past[o]; y = past[o + 1]; z = past[o + 2];
+          set(B, n, x, y, z, strong * Math.max(0, 1 - (1.8 * (k + 1)) / K)); set(C, n, LINE, 0, 0.026 * w.scale, w.charge);
         }
         set(A, halos + i * 2 + e, p.x, p.y, p.z, 0); set(B, halos + i * 2 + e, 0, 0, 0, seen * (0.75 + 0.6 * w.charge)); set(C, halos + i * 2 + e, HALO, 0, (0.15 + 0.06 * w.charge) * s, w.charge);
       }

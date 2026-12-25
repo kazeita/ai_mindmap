@@ -93,11 +93,11 @@ export function createLook(ctx) {
       float a = 1.0 - exp(-(uFog.x * exp(-h * k) * run + uFog.w * d));
       float up = smoothstep(0.0, 16.0, p.y - uFog.y);
       float m = max(dot(v, uMoonDir), 0.0);
-      // Three depths: near is clear, the middle sinks into cool shade, far away glows.
+      // Three depths: near is clear, the middle sinks into shade but stays pink, far away glows.
       float middle = smoothstep(9.0, 34.0, d), far = smoothstep(38.0, 150.0, d);
       a *= mix(0.4, 1.0, smoothstep(3.0, 30.0, d));
-      c *= mix(vec3(1.0), vec3(0.62, 0.77, 1.06), middle * (1.0 - 0.5 * far));
-      vec3 air = mix(uMist, uAir, up) * (0.42 + 0.25 * up) * mix(vec3(0.46, 0.56, 0.98), vec3(1.0), far) + uMoon * (0.10 * pow(m, 6.0) + 0.35 * pow(m, 40.0));
+      c *= mix(vec3(1.0), vec3(0.86, 0.84, 0.98), middle * (1.0 - 0.5 * far));
+      vec3 air = mix(uMist, uAir, up) * (0.42 + 0.25 * up) * mix(vec3(0.76, 0.66, 0.92), vec3(1.0), far) + uMoon * (0.10 * pow(m, 6.0) + 0.35 * pow(m, 40.0));
       return mix(c, air, a);
     }`;
 

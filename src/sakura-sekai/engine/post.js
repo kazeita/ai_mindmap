@@ -109,7 +109,8 @@ export function createPost(ctx) {
       // Cool and warm pulled apart: hazy violet turns to blue, lamplight and city stay gold, shadows sink.
       // Strong pure colours (her hair, the cord) are left alone.
       float top = max(c.r, max(c.g, c.b)), pure = 1.0 - min(c.r, min(c.g, c.b)) / max(top, 1e-4), cool = smoothstep(-0.12, 0.10, (c.b - c.r) / max(top, 0.05)) * (1.0 - smoothstep(0.62, 0.86, pure));
-      c.r *= 1.0 - 0.22 * cool; c.b *= 1.0 + 0.04 * cool;
+      c.r *= 1.0 - 0.06 * cool; // more than this turns the blossom blue
+      c.b *= 1.0 + 0.04 * cool;
       c *= mix(vec3(0.90, 0.97, 1.08), vec3(1.03, 1.005, 0.96), smoothstep(0.03, 0.55, y));
       vec2 q = vUv - 0.5; q.x *= min(size.x / size.y, 1.4);
       c *= 1.0 - trim.x * smoothstep(0.25, 0.95, length(q) * 1.25);

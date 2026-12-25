@@ -187,7 +187,7 @@ export function createStage(ctx) {
   }
 
   // ---------- the title ----------
-  // She sits at the top of the old tree beside the moon, and far away something runs past it.
+  // She sits at the top of the old tree beside the moon, and far away something runs past it, below the missing piece.
   const title = {
     enter() { put(top.x, top.y, top.z, moonYaw() - 0.5, "top"); play({ pose: "sit", tilt: 0.1, face: { relaxed: 0.7 }, glow: 0.7 }); },
     frame(u, t) {
@@ -197,7 +197,7 @@ export function createStage(ctx) {
       const run = (t % 17) / 7;
       pack.forEach((o, i) => {
         const s = run - i * 0.07; o.hidden = i > 2 || s < 0 || s > 1; if (o.hidden) return;
-        around(top, mix(48, -44, s), 62 + i * 5, 15 + 6 * Math.sin(s * 2.6) + i * 1.6, a2); o.yaw = moonYaw() + 1.35; o.x = a2.x; o.y = a2.y; o.z = a2.z; o.pitch = 0.12 * Math.cos(s * 2.6); o.roll = 0; o.mode = "chase"; o.mood = null; o.look = null; o.speed = 11; o.size = 1.5;
+        around(top, mix(48, -44, s), 62 + i * 5, 8 + 3 * Math.sin(s * 2.6) - i * 0.7, a2); o.yaw = moonYaw() + 1.35; o.x = a2.x; o.y = a2.y; o.z = a2.z; o.pitch = 0.12 * Math.cos(s * 2.6); o.roll = 0; o.mode = "chase"; o.mood = null; o.look = null; o.speed = 11; o.size = 1.5;
       });
       cam.focus = 4.3; cam.blur = 0.1;
     },
