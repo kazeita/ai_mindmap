@@ -20,7 +20,7 @@ export function createWorld(ctx) {
   // A tube through `points` ({x,y,z,r}). walk: wood she can stand on, broad and worn
   // flat on top. thin: a twig, not drawn from far away. Keep rings odd and sides even: see J.
   function tube(points, sides, { walk = false, bump, thin = false } = {}) {
-    const start = P.length / 3, rings = points.length, around = Math.max(1, Math.round(points[0].r * 4.4));
+    const start = P.length / 3, rings = points.length, around = walk ? Math.max(2, Math.round(points[0].r * 8)) : Math.max(1, Math.round(points[0].r * 4.4)), tall = walk ? 1.15 : 1.5;
     let run = 0;
     for (let i = 0; i < rings; i++) {
       const p = points[i], prev = points[Math.max(0, i - 1)], next = points[Math.min(rings - 1, i + 1)];
@@ -38,7 +38,7 @@ export function createWorld(ctx) {
         v.set(0, 0, 0).addScaledVector(n0, side).addScaledVector(b0, lift);
         const r = p.r * (1 + (bump ? bump(p, v, an, run) : 0));
         P.push(p.x + v.x * r, p.y + v.y * r, p.z + v.z * r);
-        U.push((k / sides) * around, run / 1.5); W.push(walk ? 1 : 0);
+        U.push((k / sides) * around, run / tall); W.push(walk ? 1 + (s > 0 ? 1 - Math.abs(c) : 0) : 0); // 1 under the branch, up to 2 along the middle of its top
         if (!i || !k) continue;
         const q = start + i * (sides + 1) + k, o = q - sides - 1;
         I.push(q - 1, o - 1, q, q, o - 1, o);
@@ -116,7 +116,7 @@ export function createWorld(ctx) {
         const f = j / n, d = tree.r * 0.62 + len * f, a = a0 + curl * f * f + 0.10 * Math.sin(f * 9 + k * 2), x = tree.x + Math.cos(a) * d, z = tree.z + Math.sin(a) * d, r = lerp(r0, 0.045, f ** 0.62);
         q.push({ x, y: heightAt(x, z) + r * (0.75 - 1.9 * Math.min(0.62, f)) + tree.r * 0.5 * Math.exp(-f * 7), z, r });
       }
-      tube(q, fine ? 6 : 4);
+      tube(q, fine > 1 ? 6 : 4);
     }
 
     // Branches she can stand on: broad, worn flat, and forked at the tip.
@@ -128,7 +128,7 @@ export function createWorld(ctx) {
         q.push({ x: p.x, y: p.y - r, z: p.z, r }); // the top is where her feet are, whatever the thickness
       }
       for (const [f, l, r] of [[0.45, 0.05, 0.78], [0.95, 0.2, 0.5], [1.4, 0.46, 0.2], [1.8, 0.8, 0.06]]) q.push({ x: e.x + dx * f, y: e.y - k.rb + l, z: e.z + dz * f, r: k.rb * r });
-      tube(q, [6, 8, 10][fine], { walk: true, bump: (p, d, an) => (d.y > 0.4 ? 0 : 0.09 * Math.sin(an * 3 + p.x * 1.7 + p.z * 1.3)) });
+      tube(q, fine > 1 ? 10 : 8, { walk: true, bump: (p, d, an) => (d.y > 0.4 ? 0 : 0.09 * Math.sin(an * 3 + p.x * 1.7 + p.z * 1.3)) });
       puff(tree, e.x + dx * 1.7, e.y + 0.75, e.z + dz * 1.7, range(0.6, 0.95));
       puff(tree, e.x + dx * 1.1, e.y + 0.2, e.z + dz * 1.1, range(0.35, 0.55));
       // Side twigs, left and right in turn. They carry the flowers, clear of the path.
@@ -138,7 +138,7 @@ export function createWorld(ctx) {
         const sx = -dz * s * 0.86 + dx * 0.5, sz = dx * s * 0.86 + dz * 0.5, a = { x: o.x - dz * s * r, y: o.y - r, z: o.z + dx * s * r };
         const b = { x: a.x + sx * len, y: a.y + len * lift, z: a.z + sz * len }, mid = { x: a.x + sx * len * 0.5, y: a.y + len * (lift * 0.5 + 0.2), z: a.z + sz * len * 0.5 };
         const line = bend(a, mid, b, 4, 0.075, 0.018, 0.05);
-        tube(line, 3, { thin: true });
+        tube(fine ? line : [line[0], line[2], line[4]], 3, { thin: true });
         for (const [j, g] of [[4, 1], [3, 0.8], [2, 0.6]]) if (rnd() < g) puff(tree, line[j].x + range(-0.15, 0.15), line[j].y + range(-0.05, 0.25), line[j].z + range(-0.15, 0.15), small() * 0.8);
         if (rnd() < 0.45) hangs.push({ x: line[3].x, y: line[3].y + 0.05, z: line[3].z, len: range(0.7, 1.7), tree: tree.id });
         if (rnd() < 0.3) hangs.push({ x: b.x, y: b.y + 0.1, z: b.z, len: range(0.6, 1.3), tree: tree.id });
@@ -215,32 +215,46 @@ export function createWorld(ctx) {
   const woodMat = look.solid({
     map: bark.map, roughness: 0.82, ...(fine && { normalMap: bark.normal, normalScale: new THREE.Vector2(1.1, 1.1) }),
     extra: Object.assign((s) => {
-      Object.assign(s.uniforms, aim, { uPetal: { value: color.petal }, uMoss: { value: new THREE.Color(art.wood.moss) }, uScatter: { value: scatter } });
-      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute float aWalk; varying vec3 vWalk; varying vec3 vUp; ${onAim}`)
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\n vec3 land = position - nextAt(uAimB.w); vWalk = aWalk * vec3(1.0, aimed(position, 1.2), uAimA.w * exp(-2.2 * dot(land, land))); vUp = normal;");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uPetal, uMoss, uDisc; uniform sampler2D uScatter; varying vec3 vWalk; varying vec3 vUp; float lie;")
+      Object.assign(s.uniforms, aim, { uPetal: { value: color.petal }, uBlush: { value: color.bloomMid }, uMoss: { value: new THREE.Color(art.wood.moss) }, uScatter: { value: scatter } });
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute float aWalk; varying vec3 vWalk; varying float vMid; varying vec3 vUp; ${onAim}`)
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n vec3 land = position - nextAt(uAimB.w); vMid = max(0.0, aWalk - 1.0); vWalk = min(aWalk, 1.0) * vec3(1.0, aimed(position, 1.2), uAimA.w * exp(-2.2 * dot(land, land))); vUp = normal;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uPetal, uBlush, uMoss, uDisc; uniform sampler2D uScatter; varying vec3 vWalk; varying float vMid; varying vec3 vUp; float lie, satin;")
         .replace("#include <map_fragment>", /* glsl */ `
-          { vec4 b1 = texture2D(map, vMapUv); vec3 n1 = texture2D(uNoise, vWorld.xz * 0.31 + vWorld.y * 0.17).rgb, n2 = texture2D(uNoise, vWorld.xz * 1.7 + vWorld.y * 0.9).rgb;
+          { vec4 b1 = texture2D(map, vMapUv); vec3 n2 = texture2D(uNoise, vMapUv * vec2(2.0, 1.7)).rgb;
+            // Large patches, worked out in space: a flat noise picture laid over a round trunk would smear down its sides.
+            vec3 n1 = 0.5 + 0.15 * sin(vWorld * vec3(1.9, 1.3, 2.1) + 2.0 * sin(vWorld.yzx * 1.1)) + 0.09 * sin(vWorld.zxy * 4.3 + 2.0 * sin(vWorld.yzx * 2.7)) + 0.35 * (n2 - 0.5);
             diffuseColor.rgb = b1.rgb * b1.rgb * (0.72 + 0.56 * n1.r);
             // Lichen: pale grey-green rings, on the side the rain comes from.
             float patch0 = texture2D(uNoise, vMapUv * vec2(1.7, 1.3) + 0.2).a; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.56, 0.42) * (0.55 + 0.75 * n2.g), smoothstep(0.70, 0.78, patch0 + 0.24 * (n2.g - 0.5)) * smoothstep(0.40, 0.60, n1.b) * 0.5);
             float top = smoothstep(0.25, 0.85, vUp.y);
             float damp = smoothstep(0.50, 0.66, n1.r + 0.20 * vUp.y + 0.10 * (1.0 - smoothstep(0.0, 5.0, vWorld.y - uFog.y)) + 0.12 * (n2.g - 0.5)) * smoothstep(-0.6, 0.3, vUp.y);
             diffuseColor.rgb = mix(diffuseColor.rgb, uMoss * (0.35 + 1.1 * n2.g) * (0.6 + 0.4 * b1.a), damp * 0.8);
-            // Petals lie thick on every branch she can stand on, and hardly anywhere else: that is how you know.
-            vec4 f1 = texture2D(uScatter, vWorld.xz * 0.62), f2 = texture2D(uScatter, vWorld.zx * 0.47 + 0.31);
-            float deep = top * (0.28 + 0.75 * vWalk.x) + 0.35 * (n1.r - 0.5);
-            float l1 = smoothstep(0.02, 0.12, deep - f1.b) * f1.a, l2 = smoothstep(0.02, 0.12, deep * 0.9 - f2.b) * f2.a;
-            lie = max(l1, l2) * smoothstep(0.42, 0.72, vUp.y + 0.25 * (n2.g - 0.5)); // not on the sides, where the pattern would run down like icing
-            diffuseColor.rgb = mix(diffuseColor.rgb, uPetal * uPetal * mix(0.55 + 0.6 * f2.r, 0.6 + 0.65 * f1.r, l1), lie * 0.96); }`)
+            satin = smoothstep(0.42, 0.70, b1.a) * (0.45 + 0.55 * n1.g) * (1.0 - damp);
+            // Petals lie on every branch she can stand on, and hardly anywhere else: that is how you know.
+            // Thick along the middle, single ones toward the edge, and here and there bare wood.
+            float cover = vWalk.x * smoothstep(0.02, 0.62, vMid) * (0.20 + 0.90 * n1.r) + 0.10 * top * (1.0 - vWalk.x);
+            cover *= smoothstep(0.30, 0.70, vUp.y) * smoothstep(0.30, 0.62, abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y)); // never on a side, where the pattern would run down like icing
+            vec2 q1 = vWorld.xz * 0.66 + vWorld.y * 0.13, q2 = vWorld.zx * 0.83 + 0.31;
+            vec4 f1 = texture2D(uScatter, q1), f2 = texture2D(uScatter, q2);
+            float l1 = smoothstep(0.0, 0.05, cover - f1.b) * f1.a, l2 = smoothstep(0.0, 0.05, cover * 0.72 - f2.b) * f2.a;
+            #ifdef USE_NORMALMAP
+              vec4 f3 = texture2D(uScatter, q1 + vec2(0.0, -0.012)); // the shadow each one throws on the wood
+              diffuseColor.rgb *= 1.0 - 0.55 * smoothstep(0.0, 0.05, cover - f3.b) * f3.a;
+            #endif
+            float blur = smoothstep(0.045, 0.16, length(fwidth(vWorld.xz))); // far away single petals melt into one soft blush
+            lie = mix(max(l1, l2), min(1.0, cover * 1.15), blur);
+            vec4 f = mix(f2, f1, l1); f.rg = mix(f.rg, vec2(0.62, 0.5), blur);
+            vec3 laid = mix(uBlush * mix(vec3(0.82, 0.62, 0.74), vec3(1.0), f.r), uPetal * mix(uBlush, vec3(1.0), 0.45), smoothstep(0.25, 0.95, f.g) * 0.75);
+            diffuseColor.rgb = mix(diffuseColor.rgb, laid * (0.55 + 0.70 * f.r), lie); satin *= 1.0 - lie; }`)
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(0.88, 0.40, satin);")
         .replace("#include <opaque_fragment>", /* glsl */ `
           { // Moonlight along every upper edge.
             float edge = 1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), high = smoothstep(-0.1, 0.8, dot(normalize(vUp), uKeyDir));
-            outgoingLight += uMoon * uMoonPower * (pow(edge, 3.0) * 0.30 * high * (0.35 + 0.65 * broken) + lie * vWalk.x * 0.10);
+            outgoingLight += uMoon * uMoonPower * (pow(edge, 3.0) * 0.30 * high * (0.35 + 0.65 * broken) * (1.0 + 0.8 * satin)) + uBlush * uMoon * uMoonPower * lie * vWalk.x * 0.10;
             // The next branch: the petals on it turn the colour of the moon.
-            outgoingLight += uDisc * (vWalk.y * (lie * 0.95 + 0.05) + vWalk.z * (0.5 + lie * 1.2)) * (0.85 + 0.15 * sin(uTime * 3.0)); }
+            outgoingLight += uDisc * (vWalk.y * (lie * 1.05 + 0.14 * smoothstep(0.0, 0.5, vMid) + 0.05) + vWalk.z * (0.6 + lie * 1.2)) * (0.85 + 0.15 * sin(uTime * 3.0)); }
           #include <opaque_fragment>`);
-    }, { key: "wood2" }),
+    }, { key: "wood3" }),
   });
   // On phones, trees that stand together are one mesh.
   const groups = fine ? woods.map((w) => [w]) : [0, 1, 2, 3, 4, 5].map((k) => woods.filter((w) => Math.floor(((Math.atan2(w.tree.z, w.tree.x) + Math.PI) / TAU) * 5.999) === k)).filter((g) => g.length);
@@ -248,14 +262,17 @@ export function createWorld(ctx) {
     const geo = group.length > 1 ? merge(THREE, group.map((w) => w.geo)) : group[0].geo;
     look.bake(geo);
     geo.computeBoundingSphere();
-    const far = new THREE.BufferGeometry();
-    for (const k in geo.attributes) far.setAttribute(k, geo.attributes[k]);
-    if (fine) far.setIndex(group[0].far);
-    far.boundingSphere = geo.boundingSphere;
-    const mesh = new THREE.Mesh(geo, woodMat);
+    // Both versions share one index list, the full one first. Shadows always use the light one.
+    const all = Array.from(geo.index.array), full = all.length;
+    let base = 0;
+    for (const w of group) { for (const k of w.far) all.push(k + base); base += w.geo.attributes.position.count; }
+    geo.setIndex(all);
+    const mesh = new THREE.Mesh(geo, woodMat), bark = { mesh, near: true, mid: geo.boundingSphere.center };
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.onBeforeRender = () => { if (bark.near) geo.setDrawRange(0, full); else geo.setDrawRange(full, all.length - full); };
+    mesh.onBeforeShadow = () => geo.setDrawRange(full, all.length - full);
     scene.add(mesh);
-    return { mesh, near: geo, far: fine ? far : geo, mid: geo.boundingSphere.center };
+    return bark;
   });
 
   // ---------- blossom ----------
@@ -264,17 +281,18 @@ export function createWorld(ctx) {
   const per = [0.5, 1, 1.75][fine], scale = [1.36, 1, 0.86][fine], lamp = {}, crowns = [];
   const byTree = grove.trees.map(() => []);
   const nearest = (x, y, z) => { let best = 0, d0 = 99; for (let i = 0; i < grove.lamps.length; i++) { const l = grove.lamps[i], d = Math.abs(l.x - x) + Math.abs(l.y - y) + Math.abs(l.z - z); if (d < d0) { d0 = d; best = i; } } return best; };
+  const warm = (p) => p / (6 + p * 3); // near a lantern it levels off, so that no single card burns orange among violet ones
   for (const p of puffs) {
     const count = Math.max(2, Math.round((p.r * p.r * 9.5 + 1.6) * per)), open = look.openAt(p.x, p.y + p.h * 0.5, p.z), tint = rnd(), id = nearest(p.x, p.y, p.z), spin = rnd() * 6;
     for (let i = 0; i < count; i++) {
       // Even over the shell, with a few inside so it isn't hollow, and never quite round.
-      const y = 1 - (2 * (i + 0.5)) / count, an = i * 2.39996 + spin, rr = Math.sqrt(1 - y * y), deep = rnd() < 0.25 ? range(0.2, 0.7) : range(0.74, 1.1);
+      const y = 1 - (2 * (i + 0.5)) / count, an = i * 2.39996 + spin, rr = Math.sqrt(1 - y * y), deep = rnd() < [0.08, 0.1, 0.16][fine] ? range(0.3, 0.7) : range(0.74, 1.12);
       const cx = Math.cos(an) * rr, cz = Math.sin(an) * rr, lump = 1 + 0.34 * noise3(cx * 1.6 + p.x, y * 1.6 + p.y, cz * 1.6 + p.z);
       const x = p.x + cx * p.r * deep * lump, yy = p.y + y * p.h * deep * lump, z = p.z + cz * p.r * deep * lump, size = range(0.36, 0.6) * scale * (p.r < 0.5 ? 0.8 : 1);
       if (inWay(x, yy, z, size * 0.35)) continue;
       v.set(cx * 0.55 + p.ox * 0.7, y * 0.55 + p.oy * 0.7 + 0.12, cz * 0.55 + p.oz * 0.7).normalize();
-      const tile = p.r < 0.46 && rnd() < 0.5 ? 11 + Math.floor(rnd() * 2) : deep > 0.9 && rnd() < 0.4 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4);
-      byTree[p.tree].push([x, yy, z, tile > 10 ? size * 0.62 : size, v.x, v.y, v.z, rnd() * 2 - 1, look.lampAt(x, yy, z, lamp, v.x, v.y, v.z).power / 4, Math.min(1, 0.2 + 0.8 * deep) * (0.6 + 0.4 * (y * 0.5 + 0.5)), open, rnd(), tile, tint, id]);
+      const tile = p.r < 0.46 && rnd() < 0.4 ? 11 + Math.floor(rnd() * 2) : deep > 0.92 && rnd() < 0.55 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4); // 4 and 5 are the loose ones, for the rim
+      byTree[p.tree].push([x, yy, z, tile > 10 ? size * 0.62 : tile > 3 ? size * 1.2 : size, v.x, v.y, v.z, rnd() * 2 - 1, warm(look.lampAt(x, yy, z, lamp).power), Math.min(1, 0.2 + 0.8 * deep) * (0.6 + 0.4 * (y * 0.5 + 0.5)), open, rnd(), tile, tint, id, (x - p.x) / p.r, (yy - p.y) / p.h, (z - p.z) / p.r, p.r]);
     }
   }
   for (const h of hangs) {
@@ -284,21 +302,24 @@ export function createWorld(ctx) {
   }
   const quad = new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3);
   // Turns a list of cards into a mesh; props.js uses it for bushes and far trees. A card is
-  // [x, y, z, size, normal x, y, z, turn -1..1, lantern light / 4, how open, moonlight, random, tile, tint, lantern].
+  // [x, y, z, size, normal x, y, z, turn -1..1, lantern light / 4, how open, moonlight, random, tile, tint, lantern], and
+  // for a card in a clump: its place in the clump, x, y, z (1 is the skin), and the clump's radius.
   function cardMesh(cards, mid) {
     for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } // drawing only the first part then thins the tree evenly
-    const geo = new THREE.InstancedBufferGeometry(), n = cards.length, at = new Float32Array(n * 4), dir = new Int8Array(n * 4), more = new Uint8Array(n * 4), kind = new Uint8Array(n * 4), byte = (x) => Math.max(0, Math.min(255, Math.round(x * 255)));
+    const geo = new THREE.InstancedBufferGeometry(), n = cards.length, at = new Float32Array(n * 4), dir = new Int8Array(n * 4), more = new Uint8Array(n * 4), kind = new Uint8Array(n * 4), hub = new Int8Array(n * 4), byte = (x) => Math.max(0, Math.min(255, Math.round(x * 255)));
     let wide = 0;
     cards.forEach((k, i) => {
       at.set([k[0] - mid.x, k[1] - mid.y, k[2] - mid.z, k[3]], i * 4);
       dir.set([k[4] * 127, k[5] * 127, k[6] * 127, k[7] * 127], i * 4);
       more.set([byte(k[8]), byte(k[9]), byte(k[10]), byte(k[11])], i * 4);
       kind.set([k[12], byte(k[13]), k[14], 0], i * 4);
+      const own = k.length > 15, at1 = (x) => Math.max(-127, Math.min(127, x * 56));
+      hub.set([at1(own ? k[15] : k[4] * 0.8), at1(own ? k[16] : k[5] * 0.8), at1(own ? k[17] : k[6] * 0.8), Math.min(127, (own ? k[18] : k[3] * 1.3) * 50)], i * 4);
       wide = Math.max(wide, Math.hypot(k[0] - mid.x, k[1] - mid.y, k[2] - mid.z));
     });
     geo.setAttribute("position", quad); geo.setIndex([0, 1, 2, 0, 2, 3]);
     geo.setAttribute("aPos", new THREE.InstancedBufferAttribute(at, 4)); geo.setAttribute("aDir", new THREE.InstancedBufferAttribute(dir, 4, true));
-    geo.setAttribute("aMore", new THREE.InstancedBufferAttribute(more, 4, true)); geo.setAttribute("aKind", new THREE.InstancedBufferAttribute(kind, 4, false));
+    geo.setAttribute("aMore", new THREE.InstancedBufferAttribute(more, 4, true)); geo.setAttribute("aKind", new THREE.InstancedBufferAttribute(kind, 4, false)); geo.setAttribute("aHub", new THREE.InstancedBufferAttribute(hub, 4, false));
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), wide + 1.5);
     const mesh = new THREE.Mesh(geo, bloomMat), entry = { geo, mesh, mid, count: n, share: 1, leak: 0, crown: null, reach: 62, least: 0.3 };
     mesh.position.copy(mid);
@@ -320,8 +341,8 @@ export function createWorld(ctx) {
     },
     defines: fine ? { FACES: "" } : {}, alphaToCoverage: true,
     vertexShader: /* glsl */ `
-      attribute vec4 aPos, aDir, aMore, aKind; uniform float uTime, uShare, uPer; uniform vec4 uWind, uLeak; uniform vec3 uGirl; uniform highp sampler2D uLampLife; ${onAim}
-      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec3 vM;
+      attribute vec4 aPos, aDir, aMore, aKind, aHub; uniform float uTime, uShare, uPer; uniform vec4 uWind, uLeak; uniform vec3 uGirl; uniform highp sampler2D uLampLife; ${onAim}
+      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec3 vM, vH;
       void main() {
         vec3 p = aPos.xyz + modelMatrix[3].xyz; float s = aMore.w * 6.28, k = aKind.x, rank = float(gl_InstanceID) * uPer;
         float gust = uWind.w * (0.5 + 0.5 * sin(uTime * 0.7 - dot(p.xz, uWind.xz) * 0.12));
@@ -337,13 +358,13 @@ export function createWorld(ctx) {
           vF = normalize(vec3(-eye.x, 0.0, -eye.z)); vR = normalize(cross(vec3(0.0, 1.0, 0.0), vF)); vT = vec3(0.0, 1.0, 0.0);
           float low = (1.0 - q.y) * 0.5;
           puff = vR * q.x * size * 0.375 + vT * (q.y - 1.0) * size + (uWind.xyz * gust * (0.35 + 0.25 * sin(uTime * 1.9 + s)) + vec3(sin(uTime * 1.1 + s), 0.0, cos(uTime * 0.9 + s)) * 0.07) * low * low * size * 2.0;
-          vN = normalize(vF * 0.8 + vR * q.x * 0.6 + vec3(0.0, 0.25, 0.0)); uv0 = vec2((k - 6.0) * 0.125, 0.0); uv1 = vec2(0.125, 0.33333);
+          vN = normalize(vF * 0.8 + vR * q.x * 0.6 + vec3(0.0, 0.25, 0.0)); vH = vN + vec3(0.0, q.y * 0.6, 0.0); uv0 = vec2((k - 6.0) * 0.125, 0.0); uv1 = vec2(0.125, 0.33333);
         } else {
           vec3 away = normalize(aDir.xyz + 1e-4); vF = normalize(mix(away, -eye / max(far, 0.01), 0.66));
           vR = normalize(cross(top, vF)); vT = cross(vF, vR);
           float an = aDir.w * 3.1416 + sin(uTime * 0.9 + s) * 0.05, c = cos(an), t = sin(an);
           vec3 r0 = vR * c + vT * t; vT = vT * c - vR * t; vR = r0;
-          puff = (vR * q.x + vT * q.y) * size; vN = away + puff * 0.5;
+          puff = (vR * q.x + vT * q.y) * size; vN = away + puff * 0.35; vH = aHub.xyz / 56.0 + puff / max(aHub.w / 50.0, 0.3);
           if (k < 5.5) { uv0 = vec2(mod(k, 3.0), floor(k / 3.0) + 1.0) / 3.0; uv1 = vec2(0.33333); }
           else if (k < 10.5) { uv0 = vec2(0.5, 0.0); uv1 = vec2(0.33333); }
           else { uv0 = vec2(0.83333, (k - 11.0) / 6.0); uv1 = vec2(0.16667); }
@@ -358,7 +379,7 @@ export function createWorld(ctx) {
     fragmentShader: /* glsl */ `
       ${look.glsl.pars}
       uniform vec3 uLitC, uMidC, uShadeC, uThrough, uDisc, uLeaf; uniform sampler2D map, uFace; uniform float uAtlas;
-      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec3 vM;
+      varying vec2 vUv; varying vec3 vN, vWorld, vR, vT, vF; varying vec4 vL; varying vec3 vM, vH;
       void main() {
         vec4 t = texture2D(map, vUv);
         vec2 dx = dFdx(vUv) * uAtlas, dy = dFdy(vUv) * uAtlas;
@@ -366,19 +387,25 @@ export function createWorld(ctx) {
         float al = t.a * (1.0 + lod * 0.24);
         al = clamp((al - 0.42) / max(fwidth(al), 1e-4) + 0.5, 0.0, 1.0);
         if (al < 0.05) discard;
-        vec3 V = normalize(vWorld - cameraPosition), N0 = normalize(vN), N = N0;
+        vec3 V = normalize(vWorld - cameraPosition);
+        // Lit as one round clump, not card by card: that is what gives a cloud of blossom its volume.
+        float r = length(vH); vec3 D = vH / max(r, 0.05), soft = sin(vWorld * 2.3 + 1.7 * sin(vWorld.yzx * 1.9)), N0 = normalize(D * 0.75 + normalize(vN) * 0.72 + soft * 0.20), N = N0;
         #ifdef FACES
           vec2 m = texture2D(uFace, vUv).xy * 2.0 - 1.0;
-          N = normalize(N0 + (vR * m.x + vT * m.y + vF * 0.4) * mix(1.1, 0.35, clamp(lod * 0.33, 0.0, 1.0)));
+          N = normalize(N0 + (vR * m.x + vT * m.y + vF * 0.25) * mix(0.62, 0.22, clamp(lod * 0.33, 0.0, 1.0)));
         #endif
-        float sun = dot(N, uKeyDir) * 0.5 + 0.5, ao = vL.y, open = vL.z, front = smoothstep(-0.55, 0.30, -dot(N0, V)); // front: 0 where we see it from behind
+        float sun = dot(N, uKeyDir) * 0.5 + 0.5, open = vL.z, front = smoothstep(-0.55, 0.30, -dot(N0, V)); // front: 0 where we see it from behind
+        float tone = sun * 0.42 + (N.y * 0.5 + 0.5) * 0.58, hollow = clamp((1.0 - smoothstep(0.35, 0.95, r)) * 0.8 + smoothstep(0.42, 0.05, tone), 0.0, 1.0), ao = vL.y * (1.0 - 0.45 * hollow);
         float leaf = smoothstep(0.2, 0.45, t.b);
-        vec3 c = mix(uShadeC, uMidC, smoothstep(0.18, 0.55, sun)); c = mix(c, uLitC, smoothstep(0.55, 0.88, sun) * (0.35 + 0.65 * open));
-        c = mix(c, mix(uMidC * uMidC, uLitC, 0.25 + 0.5 * step(0.5, vL.w)), abs(vL.w - 0.5) * 0.42); // no two clumps quite alike
-        c = mix(c, uMidC * vec3(1.0, 0.50, 0.66), min(t.g, 0.8) * 0.72) * (0.42 + 0.72 * t.r);
+        // Violet in the hollows, rose at the sides, nearly white on top.
+        vec3 deep = uShadeC * uShadeC * vec3(0.58, 0.86, 1.30);
+        vec3 c = mix(deep, uShadeC * mix(vec3(1.0), uMidC, 0.35), smoothstep(0.12, 0.34, tone)); c = mix(c, uMidC, smoothstep(0.30, 0.54, tone)); c = mix(c, uLitC, smoothstep(0.52, 0.82, tone) * (0.45 + 0.55 * open));
+        c = mix(c, deep, hollow * 0.45);
+        c = mix(c, mix(uShadeC, uLitC, vL.w), abs(vL.w - 0.5) * 0.22); // no two clumps quite alike
+        c *= mix(vec3(1.0), vec3(0.98, 0.50, 0.70), min(t.g, 0.8)) * (0.32 + 0.86 * t.r); // the heart of a flower is a deeper pink
         c = mix(c, vec3(1.0, 0.76, 0.36) * 0.9, smoothstep(0.84, 0.95, t.g));
         // Twigs, young leaves of bronze, old ones of green.
-        vec3 young = mix(vec3(0.44, 0.17, 0.12), vec3(0.62, 0.42, 0.20), t.r), old = mix(uLeaf * vec3(0.42, 0.62, 0.72), uLeaf * vec3(1.9, 1.85, 1.15), t.r * 1.15);
+        vec3 young = mix(vec3(0.42, 0.13, 0.17), vec3(0.72, 0.36, 0.34), t.r), old = mix(uLeaf * vec3(0.42, 0.62, 0.72), uLeaf * vec3(1.9, 1.85, 1.15), t.r * 1.15);
         c = vM.z > 0.5 ? old : mix(c, mix(vec3(0.24, 0.13, 0.14), young, smoothstep(0.58, 0.70, t.b)), leaf);
         leaf = max(leaf, vM.z);
         vec3 light = mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * (0.20 + 0.52 * ao) + uMoon * uMoonPower * smoothstep(0.34, 0.95, sun) * (0.10 + 0.62 * open) * (0.35 + 0.65 * ao) * mix(0.35, 1.0, front);
@@ -386,6 +413,8 @@ export function createWorld(ctx) {
         // Moonlight through the petals: thin clumps glow, thick ones don't.
         float m1 = max(dot(V, uMoonDir), 0.0), m2 = max(dot(V, uKeyDir), 0.0);
         o += uThrough * uMoon * uMoonPower * (pow(m1, 7.0) * 0.6 + pow(m2, 3.0) * 0.5) * (0.12 + 0.75 * t.r * t.r) * (0.25 + 0.75 * open) * (0.35 + 0.4 * ao) * (1.0 - 0.8 * leaf) * 0.62;
+        float rim = 1.0 - abs(dot(D, V)); // the skin of a clump is thin where it turns away from us
+        o += uThrough * mix(uMoon, uLitC, 0.4) * uMoonPower * rim * rim * smoothstep(0.7, 1.1, r) * pow(m1, 5.0) * (0.2 + 0.8 * open) * t.r * (1.0 - 0.8 * leaf) * 0.55;
         o += mix(c, uLitC * t.r, 0.22 * (1.0 - leaf)) * uLamp * uLampPower * (vL.x * (0.55 + 0.6 * t.r) + vM.y * 1.3) * 0.62;
         o = mix(o, uDisc * (0.25 + 1.25 * t.r * t.r), vM.x * 0.82 * (1.0 - leaf));
         gl_FragColor = vec4(atmosphere(o, vWorld), al);
@@ -533,7 +562,7 @@ export function createWorld(ctx) {
         if (Math.abs(want - leaks[c.tree]) > 0.004) { leaks[c.tree] += (want - leaks[c.tree]) * Math.min(1, dt * 0.9); leakMap.needsUpdate = true; }
         c.leak = leaks[c.tree] * (0.85 + 0.15 * Math.sin(t * 0.8 + c.tree * 2.1));
       }
-      if (fine) for (const b of barks) b.mesh.geometry = Math.hypot(eye.x - b.mid.x, eye.y - b.mid.y, eye.z - b.mid.z) < [0, 23, 31][fine] ? b.near : b.far;
+      for (const b of barks) b.near = Math.hypot(eye.x - b.mid.x, eye.y - b.mid.y, eye.z - b.mid.z) < [21, 23, 31][fine];
       showNext(dt);
       props.update(dt, t);
     },
@@ -559,45 +588,59 @@ export function merge(THREE, list) {
   return out;
 }
 
-// Cherry bark: satin wood with level scars, split into ribs where it is old.
+// Cherry bark: satin skin in level bands, short pale scars across it, and where it
+// is old, plates with deep cracks between them and layers that have begun to peel.
 // Stored as square roots, so that the dark parts keep their detail; alpha is height.
 function barkMaps(paint, uniforms, size, art, THREE) {
   const map = paint.shader(size, /* glsl */ `
     uniform sampler2D uNoise; uniform vec3 uCrack, uBark, uRidge;
     float n(vec2 p) { return texture2D(uNoise, p).r; }
-    float line(vec2 p, float w) { return smoothstep(0.0, w, abs(texture2D(uNoise, p).r - 0.5) * 2.0); }
     float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    // Plates: how far to the next crack, and a number for each plate. n: how many fit, so the tile repeats.
+    vec2 plates(vec2 p, vec2 n) {
+      vec2 i = floor(p), f = fract(p); float a = 9.0, b = 9.0, id = 0.0;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 o = vec2(float(x), float(y)), c = mod(i + o, n), q = o + 0.12 + 0.76 * vec2(h1(c + 1.7), h1(c + 7.3)) - f; float d = length(q);
+        if (d < a) { b = a; a = d; id = h1(c + 3.1); } else b = min(b, d);
+      }
+      return vec2(b - a, id);
+    }
     void main() {
-      vec2 u = vUv, bend = vec2((n(u * vec2(1.0, 2.0)) - 0.5) * 0.10, 0.0);
-      // Ribs run up the trunk, cracks between them.
-      float rib = line(u * vec2(3.0, 1.0) + bend, 0.34), fissure = line(u * vec2(5.0, 1.0) + bend * 2.0 + 0.37, 0.18);
-      float skin = texture2D(uNoise, vec2(u.x, u.y * 9.0) + bend).r * 0.6 + texture2D(uNoise, vec2(u.x * 3.0, u.y * 24.0)).g * 0.4;
-      // Level scars, short and pale, as cherry trees have.
+      vec2 u = vUv, warp = vec2(n(u * vec2(2.0, 3.0)) - 0.5, n(u.yx * vec2(3.0, 2.0) + 0.4) - 0.5);
+      float fine = texture2D(uNoise, u * vec2(7.0, 11.0)).g, grain = texture2D(uNoise, u * vec2(5.0, 23.0) + warp * 0.1).g;
+      vec2 big = plates(u * vec2(4.0, 5.0) + warp * 1.5 + (fine - 0.5) * 0.16, vec2(4.0, 5.0)), sm = plates(u * vec2(7.0, 13.0) + warp * 2.0 + (fine - 0.5) * 0.3, vec2(7.0, 13.0));
+      float old = smoothstep(0.40, 0.60, n(u + 0.13)); // where the bark is old
+      float crack = max((1.0 - smoothstep(0.02, 0.17, big.x)) * (0.35 + 0.65 * old), (1.0 - smoothstep(0.02, 0.16, sm.x)) * 0.62 * old);
+      // Level bands, and thin layers peeling along them.
+      float band = n(vec2(u.x, u.y * 9.0) + warp * 0.12) * 0.65 + texture2D(uNoise, vec2(u.x * 2.0, u.y * 27.0) + warp * 0.2).r * 0.35;
+      float peel = smoothstep(0.485, 0.515, n(vec2(u.x * 2.0, u.y * 7.0) + warp * 0.25 + 0.6)), peel2 = smoothstep(0.49, 0.51, texture2D(uNoise, vec2(u.x * 3.0, u.y * 16.0) + warp * 0.2).b);
+      // Scars: lens shapes across the trunk, gathered in rows.
       float scar = 0.0;
       for (int i = 0; i < 3; i++) {
-        vec2 g = vec2(7.0 + float(i) * 4.0, 34.0 + float(i) * 15.0), p = u * g, id = floor(p), f = fract(p) - 0.5;
-        float r = h1(id + float(i) * 17.0), wide = 0.16 + 0.28 * h1(id + 5.0);
-        f.x += (h1(id + 9.0) - 0.5) * 0.4; scar = max(scar, step(0.62, r) * smoothstep(wide, wide * 0.6, abs(f.x)) * smoothstep(0.30, 0.10, abs(f.y + 0.12 * sin(f.x * 9.0))));
+        vec2 g = vec2(5.0 + float(i) * 4.0, 25.0 + float(i) * 21.0), p = u * g + vec2(0.0, warp.x * 1.2); p.x += h1(vec2(mod(floor(p.y), g.y), 2.0 + float(i)));
+        vec2 id = mod(floor(p), g), f = fract(p) - 0.5; float wide = 0.20 + 0.27 * h1(id + 5.0), x = f.x / wide;
+        scar = max(scar, step(0.40, h1(vec2(id.y, float(i)))) * step(0.42, h1(id + float(i) * 17.0)) * smoothstep(0.0, 0.10, (0.30 - 0.07 * float(i)) * (1.0 - x * x) * step(abs(x), 1.0) - abs(f.y + (fine - 0.5) * 0.2)));
       }
-      float grain = texture2D(uNoise, u * vec2(6.0, 5.0)).g * 0.6 + texture2D(uNoise, u * vec2(17.0, 9.0) + 0.3).g * 0.4, flake = 1.0 - texture2D(uNoise, u * vec2(4.0, 3.0) + bend).b; // flakes that have begun to peel
-      float h = 0.12 + 0.42 * rib * (0.55 + 0.45 * fissure) + 0.09 * skin + 0.18 * grain + 0.14 * flake + 0.18 * scar;
-      vec3 c = mix(uCrack, uBark, smoothstep(0.24, 0.62, h)); c = mix(c, uRidge, smoothstep(0.62, 0.95, h) * 0.75 + scar * 0.25);
-      c *= 0.90 + 0.18 * skin; c = mix(c, c * vec3(1.12, 0.92, 0.94), n(u * 2.0 + 0.3));
+      scar *= 1.0 - crack;
+      float h = 0.50 + 0.16 * (big.y - 0.5) + 0.12 * old * (sm.y - 0.5) + 0.16 * (band - 0.5) + 0.09 * (peel - 0.5) + 0.05 * (peel2 - 0.5) + 0.10 * (grain - 0.5) + 0.08 * (fine - 0.5) + 0.17 * scar - 0.48 * crack;
+      vec3 c = mix(uCrack * 0.55, uCrack, smoothstep(0.02, 0.26, h)); c = mix(c, uBark, smoothstep(0.24, 0.62, h)); c = mix(c, uRidge, smoothstep(0.58, 0.92, h) * 0.55);
+      c *= mix(vec3(1.10, 0.84, 0.84), vec3(0.94, 0.96, 1.06), smoothstep(0.35, 0.65, n(u * 2.0 + 0.3) * 0.6 + big.y * 0.4)); // some plates redder, some greyer
+      c *= 1.12 + 0.56 * band; c = mix(c, uRidge * vec3(1.0, 0.80, 0.72) * (0.75 + 0.35 * fine), scar * 0.62);
       gl_FragColor = vec4(sqrt(c), clamp(h, 0.0, 1.0));
     }`, { repeat: true, sharp: 8, uniforms: { uNoise: uniforms.uNoise, uCrack: { value: new THREE.Color(art.wood.crack) }, uBark: { value: new THREE.Color(art.wood.bark) }, uRidge: { value: new THREE.Color(art.wood.ridge) } } });
   const normal = paint.shader(size, /* glsl */ `
     uniform sampler2D tex; uniform float px;
     float h(vec2 o) { return texture2D(tex, vUv + o * px).a; }
-    void main() { vec2 d = vec2(h(vec2(-1.0, 0.0)) - h(vec2(1.0, 0.0)), h(vec2(0.0, -1.0)) - h(vec2(0.0, 1.0))) * 5.0; gl_FragColor = vec4(normalize(vec3(d, 1.0)) * 0.5 + 0.5, 1.0); }`,
+    void main() { vec2 d = vec2(h(vec2(-1.0, 0.0)) - h(vec2(1.0, 0.0)), h(vec2(0.0, -1.0)) - h(vec2(0.0, 1.0))) * ${(5 * (size / 1024) ** 0.6).toFixed(2)}; gl_FragColor = vec4(normalize(vec3(d, 1.0)) * 0.5 + 0.5, 1.0); }`,
   { repeat: true, sharp: 8, uniforms: { tex: { value: map }, px: { value: 1 / size } } });
   return { map, normal };
 }
 
 // One petal as a small cupped grid. Its tip has a notch.
-function petalGrid(across, along) {
+function petalGrid(across, along, broad = 0.43) {
   const pos = [], idx = [], info = [];
   for (let j = 0; j <= along; j++) for (let i = 0; i <= across; i++) {
-    const u = (i / across) * 2 - 1, t = j / along, w = 0.07 + 0.43 * Math.sin(Math.PI * t ** 0.85 * 0.86);
+    const u = (i / across) * 2 - 1, t = j / along, w = 0.07 + broad * Math.sin(Math.PI * t ** 0.85 * 0.86);
     pos.push(u * w, t * (1 - t * (0.2 * Math.exp(-((u / 0.24) ** 2)) + 0.09 * u * u)), 0.3 * t * t + 0.16 * u * u * t); info.push(t, u);
     if (i && j) { const q = j * (across + 1) + i; idx.push(q - 1, q - across - 2, q, q, q - across - 2, q - across - 1); }
   }
@@ -610,7 +653,7 @@ function petalGrid(across, along) {
 // Three by two tiles of sprays on top; below, four hanging sprays, leaves and two single clusters.
 function sprays(ctx, size) {
   const { THREE, paint } = ctx, rnd = mulberry(8), range = (a, b) => a + rnd() * (b - a);
-  const geo = new THREE.BufferGeometry(), pos = [], info = [], idx = [], one = size > 512 ? petalGrid(6, 5) : petalGrid(4, 3);
+  const geo = new THREE.BufferGeometry(), pos = [], info = [], idx = [], one = size > 512 ? petalGrid(6, 5, 0.38) : petalGrid(4, 3, 0.38);
   for (let p = 0; p < 5; p++) {
     const a = (p / 5) * TAU, c = Math.cos(a), s = Math.sin(a), base = pos.length / 3;
     for (let i = 0; i < one.pos.length; i += 3) { const [x, y, z] = one.pos.slice(i, i + 3); pos.push(x * c - y * s, x * s + y * c, z); }
@@ -634,39 +677,45 @@ function sprays(ctx, size) {
   };
   const leaf = (x, y, h, l, a, tilt, light) => { o.position.set(x, y, h); o.rotation.set(0, 0, a - Math.PI / 2); o.rotateX(tilt); o.scale.set(l, l, l); o.updateMatrix(); leaves.push([o.matrix.clone(), light]); };
   const twig = (x0, y0, x1, y1, w, h) => { o.position.set(x0, y0, h); o.rotation.set(0, 0, Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2); o.scale.set(w, Math.hypot(x1 - x0, y1 - y0), 1); o.updateMatrix(); twigs.push([o.matrix.clone(), 1]); };
-  const F = 0.0135;
+  const petals = [], petal = (x, y, r) => { o.position.set(x, y, 0.02); o.rotation.set(0, 0, rnd() * 6.28); o.rotateX(range(-0.9, 0.9)); o.scale.setScalar(r); o.updateMatrix(); petals.push([o.matrix.clone(), range(0.85, 1)]); };
+  const F = 0.0185; // the size of one flower: big enough to count its petals from the next branch
   for (let k = 0; k < 6; k++) {
     const cx = ((k % 3) + 0.5) / 3, cy = (Math.floor(k / 3) + 1.5) / 3, R = 0.158, loose = k > 3, ph = rnd() * 6, main = rnd() * 6.28;
-    const edge = (a) => 0.72 + 0.13 * Math.sin(a * 2 + ph) + 0.1 * Math.sin(a * 5 + ph * 2) + 0.06 * Math.sin(a * 9 + ph);
-    for (let i = 0; i < (loose ? 15 : 30); i++) {
-      let a, q;
-      if (loose) { const t = range(-0.95, 0.95); a = main + (t < 0 ? Math.PI : 0) + range(-0.35, 0.35) * (1.3 - Math.abs(t)); q = Math.abs(t); }
-      else { a = i * 2.39996 + ph; q = Math.sqrt((i + 0.5) / 30) * edge(a) * 1.08; }
-      const x = cx + Math.cos(a) * q * R, y = cy + Math.sin(a) * q * R, h = 0.12 * Math.sqrt(Math.max(0, 1 - q * q));
-      if (i % 2 === 0) twig(cx + Math.cos(main) * R * range(-0.2, 0.2), cy + Math.sin(main) * R * range(-0.2, 0.2), x, y, 0.0028, h - 0.09);
-      const n = loose ? 6 : 8;
-      for (let j = 0; j < n; j++) { // one cluster: flowers looking out from a common point
-        const b = j * 2.39996 + i, s = j ? 0.024 * Math.sqrt(j / n) + 0.008 : 0, top = 1 - s * 18;
-        flower(x + Math.cos(b) * s, y + Math.sin(b) * s, h + top * 0.02 + rnd() * 0.004, F, Math.cos(b) * s * 34 + Math.cos(a) * q * 0.55, Math.sin(b) * s * 34 + Math.sin(a) * q * 0.55, 0.95, 0.60 + 0.34 * Math.min(1, h * 5 + top * 0.35));
-      }
-      if (q > 0.55 && rnd() < 0.26) leaf(x + Math.cos(a) * 0.018, y + Math.sin(a) * 0.018, h + 0.004, range(0.028, 0.040), a + range(-0.6, 0.6), 0.4, 0.8);
+    // A lumpy heap of flowers: dark ones underneath, bright ones on top, and an edge that
+    // comes apart into single flowers and petals. The two loose tiles are only edge.
+    const lump = (a) => 0.70 + 0.10 * Math.sin(a * 2 + ph) + 0.09 * Math.sin(a * 5 + ph * 2) + 0.06 * Math.sin(a * 9 + ph);
+    const put = (a, q, low, r) => {
+      const h = 0.12 * Math.sqrt(Math.max(0, 1 - q * q)) - low, w = 0.55 * q;
+      flower(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, h + rnd() * 0.012, r, Math.cos(a) * w + range(-0.42, 0.42), Math.sin(a) * w + range(-0.42, 0.42), 0.95, low ? range(0.34, 0.52) : range(0.74, 1));
+    };
+    for (let i = 0; i < 9; i++) { const a = main + (i % 2 ? Math.PI : 0) + range(-0.8, 0.8), q = range(0.6, 0.95); twig(cx, cy, cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, 0.0026, -0.08); }
+    if (loose) for (let i = 0; i < 46; i++) { const t = range(-0.94, 0.94), q = Math.abs(t); put(main + (t < 0 ? Math.PI : 0) + range(-0.62, 0.62) * (1.25 - q), Math.min(0.9, q), i % 3 ? 0 : 0.05, F * range(0.8, 1.1)); }
+    else {
+      for (let i = 0; i < 70; i++) { const a = i * 2.39996 + ph; put(a, Math.sqrt((i + 0.5) / 70) * lump(a), 0.05, F * 1.05); }
+      for (let i = 0; i < 84; i++) { const a = i * 2.39996 + ph + 1; put(a, Math.sqrt((i + 0.5) / 84) * lump(a) * 1.05, 0, F * range(0.85, 1.12)); }
+      for (let i = 0; i < 20; i++) { const a = rnd() * 6.28; put(a, Math.min(0.9, lump(a) * range(1.02, 1.28)), 0, F * range(0.6, 0.9)); }
     }
-    for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, q = edge(a) * range(1.05, 1.3); if (q < 1.0) flower(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, 0, F * range(0.7, 1), Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0.8, 0.9); }
+    for (let i = 0; i < 12; i++) { const a = rnd() * 6.28, q = range(0.78, 0.97); petal(cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R, F * range(0.55, 0.8)); }
+    for (let i = 0; i < 2; i++) { const a = rnd() * 6.28; leaf(cx + Math.cos(a) * 0.66 * R, cy + Math.sin(a) * 0.66 * R, -0.01, range(0.030, 0.038), a + range(-0.6, 0.6), 0.4, 0.8); }
   }
   for (let k = 0; k < 4; k++) { // hanging sprays, thinner toward the end
     const cx = (k + 0.5) / 8, top = 0.330, len = 0.31, ph = rnd() * 6, at = (t) => cx + Math.sin(t * 3 + ph) * 0.012 * t;
     for (let i = 0; i < 12; i++) twig(at(i / 12), top - len * (i / 12), at((i + 1) / 12), top - len * ((i + 1) / 12), 0.0024 * (1.2 - i / 16), -0.05);
     for (let i = 0; i < 17; i++) {
       const t = 0.03 + 0.93 * (i / 17) + range(-0.02, 0.02), wide = 0.040 * (1 - 0.72 * t), n = Math.round(5 - 3 * t);
-      for (let j = 0; j < n; j++) { const a = rnd() * 6.28, s = wide * Math.sqrt(rnd()); flower(at(t) + Math.cos(a) * s, top - len * t + Math.sin(a) * s * 0.7, rnd() * 0.03, F * 1.18 * (1 - 0.35 * t), Math.cos(a) * 0.8, -0.35 + Math.sin(a) * 0.4, 0.8, range(0.72, 1)); }
+      for (let j = 0; j < n; j++) { const a = rnd() * 6.28, s = wide * Math.sqrt(rnd()); flower(at(t) + Math.cos(a) * s, top - len * t + Math.sin(a) * s * 0.7, rnd() * 0.03, F * 0.95 * (1 - 0.35 * t), Math.cos(a) * 0.8, -0.35 + Math.sin(a) * 0.4, 0.8, range(0.5, 1)); }
     }
   }
   for (let i = 0; i < 150; i++) { const a = i * 2.39996, q = Math.sqrt((i + 0.5) / 150), h = 0.12 * (1 - q * q); leaf(0.66667 + Math.cos(a) * q * 0.118, 0.16667 + Math.sin(a) * q * 0.112, h, range(0.030, 0.050), a + range(-0.9, 0.9), range(-0.2, 0.9), 0.35 + 0.65 * (1 - q) * rnd() + 0.2 * q); }
   for (let k = 0; k < 2; k++) {
-    const cx = 0.91667, cy = (k + 0.5) / 6, n = 7 + k * 3;
-    for (let j = 0; j < n; j++) { const b = j * 2.39996 + k, s = j ? 0.045 * Math.sqrt(j / n) + 0.008 : 0; twig(cx, cy - 0.02, cx + Math.cos(b) * s, cy + Math.sin(b) * s, 0.002, -0.05); flower(cx + Math.cos(b) * s, cy + Math.sin(b) * s, 0.02 - s * 0.3, 0.0205, Math.cos(b) * s * 20, Math.sin(b) * s * 20, 0.9, range(0.8, 1)); }
-    for (let j = 0; j < 3; j++) leaf(cx, cy, -0.02, range(0.05, 0.066), rnd() * 6.28, 0.3, 0.6);
+    const cx = 0.91667, cy = (k + 0.5) / 6, n = 9 - k * 5;
+    for (let j = 0; j < n; j++) { const b = j * 2.39996 + k, s = j || k ? (k ? 0.044 : 0.045 * Math.sqrt(j / n) + 0.008) : 0; twig(cx, cy - 0.02, cx + Math.cos(b) * s, cy + Math.sin(b) * s, 0.002, -0.05); flower(cx + Math.cos(b) * s, cy + Math.sin(b) * s, 0.02 - s * 0.3, 0.0235, Math.cos(b) * s * 20, Math.sin(b) * s * 20, 0.9, range(0.8, 1)); }
+    for (let j = 0; j < 5; j++) { const a = rnd() * 6.28; petal(cx + Math.cos(a) * 0.066, cy + Math.sin(a) * 0.066, 0.012); }
+    leaf(cx, cy, -0.02, 0.05, rnd() * 6.28, 0.3, 0.6);
   }
+
+  const loosePetal = new THREE.BufferGeometry();
+  loosePetal.setAttribute("position", new THREE.Float32BufferAttribute(one.pos, 3)); loosePetal.setAttribute("aInfo", new THREE.Float32BufferAttribute(one.info, 2)); loosePetal.setIndex(one.idx); loosePetal.computeVertexNormals();
 
   const face = { value: 0 }, set = new THREE.Scene();
   const mat = (kind) => new THREE.ShaderMaterial({
@@ -688,7 +737,7 @@ function sprays(ctx, size) {
         #endif
       }`,
   });
-  [[geo, flowers, 0], [leafGeo, leaves, 1], [twigGeo, twigs, 2]].forEach(([g, list, kind]) => {
+  [[geo, flowers, 0], [loosePetal, petals, 0], [leafGeo, leaves, 1], [twigGeo, twigs, 2]].forEach(([g, list, kind]) => {
     const mesh = new THREE.InstancedMesh(g, mat(kind), list.length);
     list.forEach(([m], i) => mesh.setMatrixAt(i, m));
     g.setAttribute("aLight", new THREE.InstancedBufferAttribute(Float32Array.from(list, (l) => l[1]), 1));
