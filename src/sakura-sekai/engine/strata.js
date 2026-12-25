@@ -3,9 +3,10 @@
 // Every frame the moon looks at her once and cuts her into 80 slices, a centimetre and a half each.
 // For every point of that picture one bit per slice says whether there is hair, skin or cloth:
 // eight colour channels with ten bits each. Her materials then count how many layers lie
-// between a point and the moon, and look around for what is close. So one lock of hair takes
-// away a little light and ten of them a lot, the nape of her neck and the folds of her skirt
-// lie in soft shade, and at the rim of her hair the moon shines through.
+// between a point and the moon. So one lock of hair takes away a little light and ten of them
+// a lot, and at the rim of her hair the moon shines through. A small blurred copy of the same
+// layers says what is close to a point: from it comes the soft shade at the nape of her neck,
+// under her chin and in the folds of her skirt.
 //
 // The bits are added up by blending. When two surfaces share a slice they carry over into the
 // next one, which is off by that much and never more. Her textures, colours and shape stay as drawn;
@@ -18,15 +19,44 @@ export function createStrata(ctx) {
   const { THREE, renderer, look, quality, palette } = ctx, toward = look.uniforms.uKeyDir.value;
   const on = quality !== "low" && renderer.extensions.has("EXT_color_buffer_float"), size = quality === "high" ? 640 : 448;
   const target = on && new THREE.WebGLRenderTarget(size, size, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  const CELL = 8, cells = size / CELL, STEP = 4, tiles = LAYERS / STEP / 4; // the blurred copy: 8 pixels to a cell, a mark every 4 slices, four marks to a tile
+  const blurred = on && new THREE.WebGLRenderTarget(cells * tiles, cells, { type: THREE.HalfFloatType, depthBuffer: false });
   const right = new THREE.Vector3(0, 1, 0).cross(toward).normalize(), up = toward.clone().cross(right), at = new THREE.Matrix4(), mid = new THREE.Vector3();
-  const uniforms = { uSlicesA: { value: on ? target.textures[0] : null }, uSlicesB: { value: on ? target.textures[1] : null }, uSlicesAt: { value: at } };
+  const uniforms = { uSlicesA: { value: on ? target.textures[0] : null }, uSlicesB: { value: on ? target.textures[1] : null }, uBlurred: { value: on ? blurred.texture : null }, uSlicesAt: { value: at } };
+
+  // How many of the first k slices are filled, from the bits of one pixel.
+  const COUNT = /* glsl */ `
+    ivec4 ones(ivec4 v) { v -= (v >> 1) & 0x555; v = (v & 0x333) + ((v >> 2) & 0x333); return (v & 15) + ((v >> 4) & 15) + (v >> 8); }
+    float count(ivec4 a, ivec4 b, int k) {
+      ivec4 m = clamp(ivec4(k) - ivec4(0, 10, 20, 30), 0, 10), n = clamp(ivec4(k) - ivec4(40, 50, 60, 70), 0, 10);
+      ivec4 s = ones(a & ((ivec4(1) << (m + m / 10)) - 1)) + ones(b & ((ivec4(1) << (n + n / 10)) - 1));
+      return float(s.x + s.y + s.z + s.w);
+    }`;
+  const blur = new THREE.Scene();
+  if (on) blur.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { uSlicesA: uniforms.uSlicesA, uSlicesB: uniforms.uSlicesB },
+    vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: /* glsl */ `
+      uniform highp sampler2D uSlicesA, uSlicesB; out highp vec4 mark;
+      ${COUNT}
+      void main() {
+        ivec2 cell = ivec2(gl_FragCoord.xy); int tile = cell.x / ${cells}; cell.x -= tile * ${cells}; vec4 sum = vec4(0.0);
+        for (int n = 0; n < 16; n++) {
+          ivec2 i = cell * ${CELL} + ivec2(n & 3, n >> 2) * 2 + (n >> 2 & 1); ivec4 a = ivec4(texelFetch(uSlicesA, i, 0)), b = ivec4(texelFetch(uSlicesB, i, 0));
+          if (a == ivec4(0) && b == ivec4(0)) continue;
+          for (int c = 0; c < 4; c++) sum[c] += count(a, b, (tile * 4 + c + 1) * ${STEP});
+        }
+        mark = sum / 16.0;
+      }`,
+  })), { frustumCulled: false }));
 
   // ---------- cutting her up ----------
   const set = new THREE.Scene(), cam = new THREE.Camera(), mats = new Map();
   set.matrixWorldAutoUpdate = false;
   // Hair fills one slice. Skin and cloth fill several, so that they stop the light, and always toward the inside:
-  // where they reached out of her, the air beside her arm would throw a shadow on it.
-  const FILL = { hair: "", skin: "if (!gl_FrontFacing) discard; slice(k + 1); slice(k + 2); slice(k + 3);", cloth: "if (gl_FrontFacing) { slice(k + 1); slice(k + 2); } else slice(k - 1);" };
+  // where they reached out of her, the air beside her arm would throw a shadow on it. An arm is thinner toward
+  // its edge, where it turns away from the moon, and so is what fills it.
+  const steep = (SLICE / ((2 * HALF) / size)) ** 2, FILL = { hair: "", skin: `if (!gl_FrontFacing) discard; vec2 lean = vec2(dFdx(vDeep), dFdy(vDeep)); int more = int(3.7 * inversesqrt(1.0 + dot(lean, lean) * ${steep.toFixed(2)})); for (int i = 1; i <= more; i++) slice(k + i);`, cloth: "if (gl_FrontFacing) { slice(k + 1); slice(k + 2); } else slice(k - 1);" };
   function cutter(map, cut, kind) {
     const key = `${map?.uuid},${kind}`;
     if (!mats.has(key)) mats.set(key, new THREE.ShaderMaterial({
@@ -74,21 +104,19 @@ export function createStrata(ctx) {
     const a = snap(mid.dot(right), px), b = snap(mid.dot(up), px), c = Math.round(mid.x * nx + mid.z * nz);
     at.set(right.x / px, right.y / px, right.z / px, size / 2 - a / px, up.x / px, up.y / px, up.z / px, size / 2 - b / px, nx, 0, nz, LAYERS / 2 - c, 0, 0, 0, 1);
     const before = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha(); renderer.getClearColor(was);
-    renderer.autoClear = true; renderer.setClearColor(nothing, 0); renderer.setRenderTarget(target); renderer.render(set, cam);
+    renderer.autoClear = true; renderer.setClearColor(nothing, 0); renderer.setRenderTarget(target); renderer.render(set, cam); renderer.setRenderTarget(blurred); renderer.render(blur, cam);
     renderer.setRenderTarget(before); renderer.setClearColor(was, alpha); renderer.autoClear = auto;
   }
 
   // ---------- light on her ----------
   const reading = /* glsl */ `
-    uniform highp sampler2D uSlicesA, uSlicesB; uniform mat4 uSlicesAt;
+    uniform highp sampler2D uSlicesA, uSlicesB; uniform sampler2D uBlurred; uniform mat4 uSlicesAt;
     bool outside(vec3 q) { return min(min(q.x, q.y), q.z) < 2.0 || max(q.x, q.y) > ${(size - 3).toFixed(1)} || q.z > ${LAYERS - 1}.0; }
-    ivec4 ones(ivec4 v) { v -= (v >> 1) & 0x555; v = (v & 0x333) + ((v >> 2) & 0x333); return (v & 15) + ((v >> 4) & 15) + (v >> 8); }
+    ${COUNT}
     // How many layers of her lie between the moon and depth z, at one pixel of the picture.
     float over(ivec2 i, float z) {
       int k = int(z), c = k / 10; ivec4 a = ivec4(texelFetch(uSlicesA, i, 0)), b = k < 40 ? ivec4(0) : ivec4(texelFetch(uSlicesB, i, 0));
-      ivec4 m = clamp(ivec4(k) - ivec4(0, 10, 20, 30), 0, 10), n = clamp(ivec4(k) - ivec4(40, 50, 60, 70), 0, 10);
-      ivec4 s = ones(a & ((ivec4(1) << (m + m / 10)) - 1)) + ones(b & ((ivec4(1) << (n + n / 10)) - 1));
-      return float(s.x + s.y + s.z + s.w) + fract(z) * float(((c < 4 ? a[c] : b[c - 4]) >> (k - c * 10)) & 1);
+      return count(a, b, k) + fract(z) * float(((c < 4 ? a[c] : b[c - 4]) >> (k - c * 10)) & 1);
     }
     // The share of the moonlight that gets through them, softly.
     float through(vec3 p, float thick) {
@@ -98,24 +126,21 @@ export function createStrata(ctx) {
       for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++) sum += u[x] * v[y] * exp(-thick * over(i + ivec2(x - 1, y - 1), q.z));
       return sum;
     }
-    // The same with a wide, very soft edge: how deep inside her a point lies, seen from the moon.
-    float deep(vec3 p, float thick) {
-      vec3 q = (uSlicesAt * vec4(p, 1.0)).xyz; if (outside(q)) return 1.0;
-      float sum = 0.0; ivec2 i = ivec2(q.xy);
-      for (int k = 0; k < 12; k++) { float r = sqrt((float(k) + 0.5) / 12.0) * 13.0, a = float(k) * 2.39996; sum += min(over(clamp(i + ivec2(cos(a) * r, sin(a) * r), ivec2(0), ivec2(${size - 1})), q.z), 14.0); }
-      return exp(-thick * sum / 12.0);
+    // From the blurred copy: how many layers lie before a place, all around it.
+    float before(vec3 q) {
+      float z = clamp(q.z / ${STEP}.0, 0.0, ${LAYERS / STEP - 1}.99); int k = int(z), c = k & 3; vec2 cell = clamp(q.xy / ${CELL}.0, 0.5, ${cells}.0 - 0.5), one = vec2(${(1 / (cells * tiles)).toFixed(8)}, ${(1 / cells).toFixed(8)});
+      vec4 mark = texture2D(uBlurred, (cell + vec2(float(k / 4) * ${cells}.0, 0.0)) * one);
+      float low = c > 0 ? mark[c - 1] : k > 0 ? texture2D(uBlurred, (cell + vec2(float(k / 4 - 1) * ${cells}.0, 0.0)) * one).a : 0.0;
+      return mix(low, mark[c], fract(z));
     }
-    // 1 when a part of her is at this very place.
-    float filled(vec3 p) {
-      vec3 q = (uSlicesAt * vec4(p, 1.0)).xyz; if (outside(q)) return 0.0;
-      int k = int(q.z), c = k / 10; float v = c < 4 ? texelFetch(uSlicesA, ivec2(q.xy), 0)[c] : texelFetch(uSlicesB, ivec2(q.xy), 0)[c - 4];
-      return float((int(v) >> (k - c * 10)) & 1);
-    }
-    float blocked(vec3 p, vec3 d) { return max(max(filled(p + d * 0.036), filled(p + d * 0.062) * 0.9), filled(p + d * 0.105) * 0.6); }
+    // How deep inside her a point lies, seen from the moon.
+    float deep(vec3 p, float thick) { vec3 q = (uSlicesAt * vec4(p, 1.0)).xyz; return outside(q) ? 1.0 : exp(-thick * before(q)); }
+    // How much of her is around a point, 0 to 1.
+    float crowd(vec3 p) { vec3 q = (uSlicesAt * vec4(p, 1.0)).xyz; return outside(q) ? 0.0 : (before(q + vec3(0.0, 0.0, 2.5)) - before(q - vec3(0.0, 0.0, 2.5))) / 5.0; }
     // How open a point is to the sky around it.
     float openTo(vec3 p, vec3 n) {
-      vec3 s = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), t = cross(n, s); p += n * 0.012;
-      return 1.0 - (blocked(p, n) * 1.6 + blocked(p, n * 0.62 + s * 0.78) + blocked(p, n * 0.62 - s * 0.78) + blocked(p, n * 0.62 + t * 0.78) + blocked(p, n * 0.62 - t * 0.78)) / 5.6;
+      vec3 s = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))) * 0.043, t = cross(n, s); p += n * 0.064;
+      return 1.0 - min(1.0, (crowd(p + n * 0.02) * 1.6 + crowd(p + s) + crowd(p - s) + crowd(p + t) + crowd(p - t)) * 0.46);
     }`;
   // Moonlight, lantern light and shade for one of her own materials.
   function light(mat) {
@@ -133,7 +158,8 @@ export function createStrata(ctx) {
         herMoon = fallen;
         #ifndef LOW_LIGHT
           ${on ? `core = deep(herAt + uKeyDir * 0.022, 0.24); open = openTo(herAt, herN);
-          herMoon *= through(herAt + uKeyDir * ${hair ? 0.022 : 0.015} + herN * 0.008, 0.42);` : ""}
+          ${hair ? "herMoon *= through(herAt + uKeyDir * 0.022 + herN * 0.008, 0.42);" : `// What faces away from the moon is in her own shade anyway; only where the moon can reach her do the layers matter.
+          float turn = dot(herN, uKeyDir); herMoon *= mix(0.15, through(herAt + uKeyDir * 0.015 + herN * (0.008 + 0.018 * (1.0 - max(turn, 0.0))), 0.42), smoothstep(-0.25, 0.15, turn));`}` : ""}
         #endif
         // Where her own layers keep the sky away, shade is warm on skin and violet on hair and cloth. Behind her, away from the moon, the middle of her is darker than the rim.
         vec3 herSky = mix(${skin ? "vec3(0.62, 0.34, 0.42)" : "vec3(0.30, 0.20, 0.46)"}, vec3(1.0), open * open) * mix(0.78, 1.08, above) * mix(${skin ? "vec3(0.84, 0.74, 0.86)" : "vec3(0.56, 0.45, 0.74)"}, vec3(1.0), core);\n`);
@@ -157,12 +183,12 @@ export function createStrata(ctx) {
           ${!hair && !skin ? "vec3 half1 = normalize(uKeyDir - herV); col += uMoon * uMoonPower * pow(max(dot(herN, half1), 0.0), 14.0) * herMoon * 0.055; // satin" : ""}
           // The nearest lanterns, with the shadow of whatever part of her is in the way.
           vec4 lamps = lampsAt(herAt); vec3 lampAt = lamps.xyz / max(lamps.w, 1e-3); float warm = lamps.w * 4.0 / (6.0 + 3.0 * lamps.w) * smoothstep(-0.30, 0.80, dot(herN, lampAt));
-          ${on ? "warm *= 1.0 - 0.75 * max(max(filled(herAt + lampAt * 0.045 + herN * 0.012), filled(herAt + lampAt * 0.08 + herN * 0.012)), max(filled(herAt + lampAt * 0.13), filled(herAt + lampAt * 0.21)));" : ""}
+          ${on ? "warm *= 1.0 - 0.75 * min(1.0, 1.5 * (crowd(herAt + lampAt * 0.07 + herN * 0.03) + crowd(herAt + lampAt * 0.15 + herN * 0.02)));" : ""}
           col += diffuseColor.rgb * uLamp * uLampPower * warm * ${face ? 0.16 : 0.24};
         #endif`);
     };
     mat.customProgramCacheKey = () => `${key.call(mat)},moonlit${hair ? "h" : face ? "f" : ""}`;
   }
 
-  return { on, uniforms, add, draw, light, target, dispose() { if (on) target.dispose(); mats.forEach((m) => m.dispose()); } };
+  return { on, uniforms, add, draw, light, target, dispose() { if (on) { target.dispose(); blurred.dispose(); } mats.forEach((m) => m.dispose()); } };
 }
