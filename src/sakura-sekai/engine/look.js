@@ -93,7 +93,11 @@ export function createLook(ctx) {
       float a = 1.0 - exp(-(uFog.x * exp(-h * k) * run + uFog.w * d));
       float up = smoothstep(0.0, 16.0, p.y - uFog.y);
       float m = max(dot(v, uMoonDir), 0.0);
-      vec3 air = mix(uMist, uAir, up) * (0.42 + 0.25 * up) + uMoon * (0.10 * pow(m, 6.0) + 0.35 * pow(m, 40.0));
+      // Three depths: near is clear, the middle sinks into cool shade, far away glows.
+      float middle = smoothstep(9.0, 34.0, d), far = smoothstep(38.0, 150.0, d);
+      a *= mix(0.4, 1.0, smoothstep(3.0, 30.0, d));
+      c *= mix(vec3(1.0), vec3(0.62, 0.77, 1.06), middle * (1.0 - 0.5 * far));
+      vec3 air = mix(uMist, uAir, up) * (0.42 + 0.25 * up) * mix(vec3(0.46, 0.56, 0.98), vec3(1.0), far) + uMoon * (0.10 * pow(m, 6.0) + 0.35 * pow(m, 40.0));
       return mix(c, air, a);
     }`;
 
@@ -217,7 +221,13 @@ export function createLook(ctx) {
           #else
             float lantern = lanterns(vWorld, inverseTransformDirection(normal, viewMatrix));
           #endif
-          reflectedLight.indirectDiffuse += diffuseColor.rgb * uLamp * lantern * uLampPower;`)
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * uLamp * lantern * uLampPower;
+          // Where the girl stands: a soft shade under her feet, wider and paler as she rises, and a little light from her stone.
+          vec3 feet = vWorld - uGirl; float drop = max(-feet.y, 0.0), wide = 0.24 + 0.09 * drop;
+          float under = 0.68 * exp(-drop * 0.7) * smoothstep(0.16, 0.0, feet.y) * exp(-dot(feet.xz, feet.xz) / (wide * wide));
+          reflectedLight.directDiffuse *= 1.0 - under; reflectedLight.indirectDiffuse *= 1.0 - under; reflectedLight.directSpecular *= 1.0 - under;
+          vec3 toStone = feet - vec3(0.0, 1.1, 0.0);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.88, 0.66) * 0.10 / (0.5 + dot(toStone, toStone) * 1.4) * (1.0 - under);`)
         .replace("#include <fog_fragment>", "gl_FragColor.rgb = atmosphere(gl_FragColor.rgb, vWorld);");
       extra?.(s);
     };
