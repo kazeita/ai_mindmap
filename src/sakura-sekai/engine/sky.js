@@ -14,7 +14,7 @@ export function createSky(ctx) {
 
   // ---------- dome ----------
   // Drawn after the trees, on the far plane: only the sky you can see costs anything.
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(2000, 48, 32), new THREE.ShaderMaterial({
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2000, ...(quality === "low" ? [24, 16] : [40, 24])), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { ...uniforms, ...own, uHeap: { value: heaps(ctx.paint, uniforms, quality === "low" ? 2048 : 4096) } }, defines: quality === "low" ? { LOW_LIGHT: "" } : {},
     vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }",
     fragmentShader: /* glsl */ `
@@ -52,6 +52,16 @@ export function createSky(ctx) {
         float veil = smoothstep(0.46, 0.70, n) * smoothstep(0.03, 0.20, h) * (1.0 - 0.6 * smoothstep(0.5, 0.9, h)), silver = clamp(0.5 + (n - n2) * 7.0, 0.0, 1.0);
         vec3 thin = mix(uMid, uLow, 0.45) * (0.34 + 0.22 * silver) + uMoon * (0.06 + 0.85 * pow(m, 8.0)) * (0.35 + 0.9 * silver);
         c = mix(c, thin, veil * 0.66);
+
+        // Long flat clouds in two layers above the glow. The city and the last light burn on their undersides, the moon silvers those near it.
+        c += uCity * uNums.y * (1.0 - 0.7 * uNums.w) * exp(-max(h, 0.0) * 9.0) * 0.16 * (exp(-pow((turn + 0.26) / 0.26, 2.0)) + 0.7 * exp(-pow((turn - 0.45) / 0.22, 2.0))); // the haze over each downtown
+        if (h > 0.0 && h < 0.52) for (int i = 0; i < 2; i++) {
+          float k = float(i), u = turn / 6.28318 * (2.0 + k) + uTime * (0.00022 + 0.00016 * k) + k * 0.37, rise = h * (2.3 - 0.7 * k) + k * 0.21, warp = (n4(vec2(u * 2.0, rise * 1.3)).r - 0.5) * 0.10;
+          float here = n4(vec2(u, rise + warp)).r * 0.68 + n4(vec2(u * 4.0, rise * 3.0 + warp * 2.0)).r * 0.32, under = n4(vec2(u, rise + warp - 0.045)).r * 0.68 + n4(vec2(u * 4.0, rise * 3.0 + warp * 2.0 - 0.09)).r * 0.32;
+          float cover = smoothstep(0.50, 0.60, here) * smoothstep(0.02 + 0.07 * k, 0.12 + 0.08 * k, h) * smoothstep(0.50, 0.26, h), lit = smoothstep(0.00, 0.10, here - under), rim = smoothstep(0.62, 0.52, here);
+          vec3 body = mix(mix(uTop, uMid, 0.62) * 0.46, mix(uMid, uLow, 0.35) * 0.42, exp(-h * 7.0)), glow = mix(mix(uLow, uMid, 0.25) * 0.74, uMoon * 0.95, 0.75 * pow(m, 5.0));
+          c = mix(c, mix(body, glow, clamp(lit * 0.75 + rim * (0.25 + 0.6 * pow(m, 4.0)), 0.0, 1.0)), cover * (0.80 - 0.2 * k));
+        }
 
         // Great clouds stand along the horizon, rose where the light reaches them and violet in their folds.
         if (h > -0.02 && h < 0.33) {

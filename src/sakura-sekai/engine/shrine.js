@@ -187,16 +187,20 @@ export function createShrine(ctx, ground) {
     });
   }
 
-  // ---------- one mesh ----------
-  const all = merge(THREE, parts);
-  look.bake(all);
+  // ---------- one material, a mesh for each part of the grove ----------
+  // Most frames see two or three of the parts, and so does the shadow of the moon.
+  const groups = new Map(), triangles = parts.reduce((n, g) => n + g.index.count / 3, 0);
+  for (const g of parts) {
+    g.computeBoundingBox(); const { min, max } = g.boundingBox, x = (min.x + max.x) / 2, z = (min.z + max.z) / 2, id = Math.hypot(x, z) < 13 ? "middle" : `${x < 0 ? "left" : "right"} ${z < 0 ? "far" : "near"}`;
+    if (!groups.has(id)) groups.set(id, []); groups.get(id).push(g);
+  }
   const stuff = look.solid({
     color: 0xffffff, roughness: 0.88,
     extra: Object.assign((s) => {
-      Object.assign(s.uniforms, { uMoss: { value: new THREE.Color(art.wood.moss) }, uFallen: { value: ctx.palette.color.petal }, uScatter: { value: ctx.world.scatter } });
+      Object.assign(s.uniforms, { uMoss: { value: new THREE.Color(art.wood.moss) }, uFallen: { value: ctx.palette.color.petal }, uScatter: { value: ctx.world.scatter }, uPools: { value: grove.pools.map((p) => new THREE.Vector4(p.x, p.y, p.z, p.r)) } });
       s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aTone; attribute float aSway; uniform vec4 uWind; uniform float uTime; varying vec4 vTone; varying vec3 vUp; varying float vStrand;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\n vTone = aTone; vUp = normal; vStrand = aSway; { float s = position.x * 3.1 + position.z * 2.3; if (aTone.a < -0.5) transformed += (uWind.xyz * (0.25 + 1.2 * uWind.w) * (0.6 + 0.6 * sin(uTime * 1.6 + s)) + vec3(sin(uTime * 2.3 + s), 0.0, cos(uTime * 1.9 + s)) * 0.10) * aSway; }");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uMoss, uFallen; uniform sampler2D uScatter; varying vec4 vTone; varying vec3 vUp; varying float vStrand; float bumps = 0.0;")
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uMoss, uFallen; uniform sampler2D uScatter; varying vec4 vTone; varying vec3 vUp; varying float vStrand; float bumps = 0.0, soaked = 0.0; uniform vec4 uPools[" + grove.pools.length + "];")
         .replace("#include <map_fragment>", /* glsl */ `
           { vec3 k = abs(vUp) + 0.01; k /= k.x + k.y + k.z; vec3 p = vWorld;
             vec4 n1 = texture2D(uNoise, p.zy * 0.35) * k.x + texture2D(uNoise, p.xz * 0.35) * k.y + texture2D(uNoise, p.xy * 0.35) * k.z;
@@ -221,7 +225,11 @@ export function createShrine(ctx, ground) {
               float damp = smoothstep(0.42, 0.62, n1.r + 0.34 * vUp.y + 0.16 * (n2.g - 0.5) - 0.12) * (1.0 - step(0.04, kind) * 0.55);
               diffuseColor.rgb = mix(diffuseColor.rgb, uMoss * (0.35 + 1.0 * n2.g), damp * 0.85); bumps = mix(bumps, n2.g * 1.6, damp);
               vec4 f = texture2D(uScatter, p.xz * 0.55); float lie = smoothstep(0.02, 0.10, 0.36 * smoothstep(0.35, 0.8, n1.r + 0.15) - f.b) * f.a * smoothstep(0.55, 0.85, vUp.y);
-              diffuseColor.rgb = mix(diffuseColor.rgb, uFallen * uFallen * (0.55 + 0.6 * f.r), lie); } }`)
+              diffuseColor.rgb = mix(diffuseColor.rgb, uFallen * uFallen * (0.55 + 0.6 * f.r), lie); }
+            // Stones that stand in the water are dark and shine up to where it splashes.
+            if (kind < 0.04) for (int i = 0; i < ${grove.pools.length}; i++) { vec4 w = uPools[i]; soaked = max(soaked, smoothstep(w.w * 1.45, w.w * 1.2, distance(p.xz, w.xz)) * smoothstep(0.16, 0.05, p.y - w.y + (n1.r - 0.5) * 0.12)); }
+            diffuseColor.rgb *= 1.0 - 0.58 * soaked; }`)
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.24, soaked);")
         .replace("#include <normal_fragment_maps>", fine ? /* glsl */ `#include <normal_fragment_maps>
           { float near = 1.0 - smoothstep(6.0, 18.0, length(vViewPosition)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
             vec2 dh = vec2(dFdx(bumps), dFdy(bumps)) * 0.012 * near; normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }` : "#include <normal_fragment_maps>")
@@ -231,11 +239,14 @@ export function createShrine(ctx, ground) {
             if (vTone.a < -0.5) outgoingLight += vTone.rgb * uMoon * uMoonPower * (0.14 + 0.75 * pow(max(dot(V, uMoonDir), 0.0), 4.0)) * (0.4 + 0.6 * broken); // paper and plumes let light through
             if (vTone.a > 0.4) outgoingLight += vTone.rgb * uLamp * 0.8; }
           #include <opaque_fragment>`);
-    }, { key: "stuff" }),
+    }, { key: "stuff2" }),
   });
-  const mesh = new THREE.Mesh(all, stuff);
-  mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
-  scene.add(mesh);
+  for (const list of groups.values()) {
+    const all = look.bake(merge(THREE, list)), mesh = new THREE.Mesh(all, stuff);
+    all.computeBoundingSphere(); all.boundingSphere.radius += 0.5; // paper blows out of its place
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
   parts.length = 0;
-  return { triangles: all.index.count / 3 };
+  return { triangles };
 }
