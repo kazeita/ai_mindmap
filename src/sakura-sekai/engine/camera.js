@@ -46,7 +46,7 @@ export function createCamera(ctx) {
     out.yaw = Math.atan2(-moonDir.x, -moonDir.z) + Math.atan2(a, Math.cos(out.pitch) - b * Math.sin(out.pitch));
     return out;
   }
-  const moonSize = () => ctx.palette.num.moonSize * DEG;
+  const moonSize = () => ctx.sky.moonSize() * DEG;
   // The lens that makes the moon fill `part` of the shorter side.
   const lensFor = (part) => clamp((2 / DEG) * Math.atan(Math.tan(moonSize() / 2) / (part * Math.min(1, aspect))), 14, 84);
 
@@ -164,10 +164,10 @@ export function createCamera(ctx) {
   // Which side and how far back is chosen for each treetop.
   const pick = { side: -1, far: 1, low: 0, x: NaN, z: NaN };
   function frameMoon(top, closing, out, o = pick) {
-    const wide = smooth(0.75, 1.25, aspect), part = mix(0.34, mix(0.5, 0.8, Math.min(1, state.moons / 4)), closing), fov = lensFor(part);
+    const wide = smooth(0.75, 1.25, aspect), part = mix(0.54, 0.40, closing), fov = lensFor(part);
     const ry = part * Math.min(1, aspect), rx = ry / aspect; // the moon's radius on the screen
-    turnFor(-o.side * mix(0.1, 0.28, wide) * (1 - 0.35 * (part - 0.34)), Math.min(mix(0.42, 0.38, wide), 0.9 - ry), fov, out);
-    const size = mix(0.15, 0.25, wide), d = clamp((1 / (2 * tanV(fov) * size)) * o.far, 3.4, 9);
+    turnFor(-o.side * mix(0.04, 0.16, wide), mix(mix(0.3, 0.16, wide), 0.40, closing), fov, out); // further back it has its twin in the lake under it
+    const size = mix(0.15, 0.25, wide), d = clamp((1 / (2 * tanV(fov) * size)) * o.far, 3.4, 9) * (1 + 0.35 * closing);
     out.fov = fov;
     placeFor(top.x, top.y + 0.55, top.z, out.yaw, out.pitch, fov, o.side * mix(0.44, Math.max(0.46, rx - 0.28 + 0.34), wide), mix(-0.46, -0.56, wide) + o.low, d, out.pos);
     return out;
@@ -207,8 +207,8 @@ export function createCamera(ctx) {
   }
   let linger = 0, zoom = 0;
   function moon(dt) {
-    zoom = clamp(zoom + (state.watch > 0 ? -2 : 1.3) * dt, 0, 1); // still while the circle closes, then in on the moon she caught
-    frameMoon(g, smooth(0, 1, zoom), want);
+    zoom = state.watch > 0 ? 0 : Math.min(1, zoom + dt / 4.4); // still while the circle closes and the new night spreads, then slowly back
+    frameMoon(g, smooth(0.36, 1, zoom), want);
     view.yaw = want.yaw; view.pitch = want.pitch;
   }
 
@@ -287,7 +287,7 @@ export function createCamera(ctx) {
   const quat = (yaw, pitch, out) => out.setFromEuler(euler.set(pitch, yaw, 0));
 
   events.on("reset", () => { view.yaw = grove.spawn.yaw; view.pitch = 0.06; shot = ""; shake = 0; linger = 0; idle = 9; });
-  events.on("moon", () => { linger = 1.3; });
+  events.on("moon", () => { linger = 4.6; });
   events.on("land", ({ hit }) => { if (!reducedMotion) dip.v -= 0.5 + 2.4 * hit; });
   events.on("dodge", ({ close: narrow }) => { shake = Math.max(shake, narrow ? 0.8 : 0.45); });
   events.on("stolen", () => { shake = 1; });
@@ -327,15 +327,15 @@ export function createCamera(ctx) {
       SHOTS[next](dt);
       quat(want.yaw, want.pitch, qa);
       if (next !== shot) {
-        if (first) { // a run opens wide and high, and glides in to her
-          now.pos.copy(want.pos).add(v1.set(Math.sin(view.yaw) * 9, 5.5, Math.cos(view.yaw) * 9));
-          now.q.copy(quat(want.yaw, want.pitch - 0.16, qb)); now.fov = want.fov + 6;
+        if (first) { // a run opens low over the water, and flies in to her
+          now.pos.copy(want.pos).add(v1.set(Math.sin(view.yaw) * 13, 0, Math.cos(view.yaw) * 13)); now.pos.y = 0.3;
+          now.q.copy(quat(want.yaw, want.pitch + 0.1, qb)); now.fov = want.fov + 8;
         }
         rest.pos.copy(now.pos).sub(want.pos);
         rest.q.copy(now.q).multiply(qb.copy(qa).invert());
         if (rest.q.w < 0) rest.q.set(-rest.q.x, -rest.q.y, -rest.q.z, -rest.q.w);
         rest.fov = now.fov - want.fov;
-        rest.t = 0; rest.time = first ? (reducedMotion ? 0.01 : 2.4) : FADE[next];
+        rest.t = 0; rest.time = first ? (reducedMotion ? 0.01 : 3.2) : FADE[next];
         shot = next;
       }
 

@@ -1,24 +1,25 @@
-// Everything far away: mountains all the way round, the valley with its bay, and
+// Everything far away: mountains all the way round, the far side of the lake, and
 // the city. A few meshes and a lot of shader. sky.js passes its colours in `own`.
 import { mulberry } from "./grove.js";
 
-const FLOOR = -78;
+const FLOOR = 0.8; // the land over there lies just above the water (height 0)
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-// The two shores of the bay. On the left it opens to the sea, on the right it is a river.
+// The city's side of the lake. Everywhere else woods begin about 800 metres away.
 const farShore = (x) => -560 + 34 * Math.sin(x * 0.0071 + 0.6) + 12 * Math.sin(x * 0.023) - 300 * smooth(-380, -950, x);
-const nearShore = (x) => -330 + 28 * Math.sin(x * 0.0093 + 2.1) + 9 * Math.sin(x * 0.031) - 195 * smooth(120, 470, x);
 const SHORES = /* glsl */ `
-  float farShore(float x) { return -560.0 + 34.0 * sin(x * 0.0071 + 0.6) + 12.0 * sin(x * 0.023) - 300.0 * smoothstep(-380.0, -950.0, x); }
-  float nearShore(float x) { return -330.0 + 28.0 * sin(x * 0.0093 + 2.1) + 9.0 * sin(x * 0.031) - 195.0 * smoothstep(120.0, 470.0, x); }`;
+  float shore(vec2 p) { // metres inside the land; below 0 is the lake
+    float a = atan(p.x, -p.y), city = -560.0 + 34.0 * sin(p.x * 0.0071 + 0.6) + 12.0 * sin(p.x * 0.023) - 300.0 * smoothstep(-380.0, -950.0, p.x) - p.y;
+    return max(city, length(p) - 800.0 - 110.0 * sin(a * 3.0 + 1.0) - 50.0 * sin(a * 7.0));
+  }`;
 
 // The sky without clouds and stars. Far things fade into it, so nothing ends in an edge.
 export const SKY = /* glsl */ `
   uniform vec3 uTop, uMid, uLow, uCity; uniform vec4 uNums; // stars, city, moon size, share of the city's light that has risen
   vec3 skyBase(vec3 d) {
-    float h = d.y, m = max(dot(d, uMoonDir), 0.0);
+    float h = d.y, to = dot(d, uMoonDir), m = max(to, 0.0), off = acos(clamp(to, -1.0, 1.0)) / (0.00872665 * uNums.z); // off: 1 at the moon's edge
     // Four steps: glow, rose, violet, night. Rose comes from the two colours beside it.
     vec3 c = mix(uLow, mix(uLow, uMid, 0.58) * vec3(1.10, 0.70, 0.98), smoothstep(-0.02, 0.11, h)); c = mix(c, uMid, smoothstep(0.08, 0.27, h)); c = mix(c, uTop, smoothstep(0.18, 0.66, h)) * 0.62;
-    c += uMoon * (0.10 * pow(m, 5.0) + 0.30 * pow(m, 60.0));
+    c += uMoon * (0.09 * pow(m, 4.0) + 0.30 * exp(-2.4 * max(off - 1.0, 0.0)));
     return c + uCity * uNums.y * (1.0 - 0.7 * uNums.w) * (0.36 * exp(-abs(h + 0.02) * 16.0) + 0.10 * exp(-abs(h) * 6.0)) * (0.25 + 0.75 * smoothstep(-0.35, 0.9, -d.z));
   }
   // What the air makes of something d metres away in direction v.
@@ -85,8 +86,8 @@ export function createValley(ctx, own) {
   });
   ring.renderOrder = 41;
 
-  // ---------- valley floor ----------
-  const floor = add(new THREE.RingGeometry(60, 2600, 72, 3).rotateX(-Math.PI / 2).translate(0, FLOOR, 0), {
+  // ---------- the land on the other side ----------
+  const floor = add(new THREE.RingGeometry(440, 2600, 96, 4).rotateX(-Math.PI / 2).translate(0, FLOOR, 0), {
     fragmentShader: /* glsl */ `
       varying vec3 vW; uniform vec3 uBloomC; ${SHORES}
       // Street lamps: dots close by, a thin line far away, never a shimmer.
@@ -100,8 +101,8 @@ export function createValley(ctx, own) {
       }
       void main() {
         vec3 v = vW - cameraPosition; float d = length(v); v /= d;
-        vec2 p = vW.xz; float away = length(p);
-        float shoreA = p.y - farShore(p.x), shoreB = nearShore(p.x) - p.y, wet = min(shoreA, shoreB), edge = fwidth(wet), water = smoothstep(-edge, edge, wet);
+        vec2 p = vW.xz; float away = length(p), dry = shore(p);
+        if (dry < 0.0) discard; // lake.js draws the water
         vec3 c;
         // Land: dark roofs and gardens, blossom in the parks, streets full of light.
         vec2 q = mat2(0.985, -0.174, 0.174, 0.985) * p, px = fwidth(q);
@@ -118,7 +119,7 @@ export function createValley(ctx, own) {
         float glow = lamps(q, vec2(74.0, 58.0), 13.0, px) * 1.6 + lamps(q + 21.0, vec2(37.0, 29.0), 19.0, px) * 0.45;
         glow *= town * (1.0 - 0.85 * wooded) * (1.0 - 0.75 * uNums.w);
         land += mix(vec3(1.0, 0.56, 0.24), vec3(1.0, 0.86, 0.68), step(0.6, hash2(floor(q / 74.0)))) * glow * 1.7 * uNums.y;
-        land += uCity * uNums.y * 0.10 * town;
+        land += uCity * uNums.y * 0.10 * town + vec3(1.0, 0.66, 0.36) * uNums.y * exp(-dry / 6.0) * 0.5 * step(0.3, fract(p.x * 0.055)); // lamps along the quay
         // Headlights on the avenues.
         #ifndef LOW_LIGHT
           vec2 lane = vec2(q.x / 74.0, q.y); float way = sign(fract(lane.x) - 0.5), row = floor(lane.x);
@@ -126,37 +127,20 @@ export function createValley(ctx, own) {
           land += vec3(1.0, 0.92, 0.80) * on * smoothstep(0.10, 0.0, abs(car - 0.5)) * town * 1.1 * smoothstep(30.0, 6.0, px.y);
         #endif
         c = land;
-        if (water > 0.0) {
-          // Water: the sky upside down, the moon's road, and long shaking streaks of city light.
-          vec2 swell = (texture2D(uNoise, p * 0.0031).rg - 0.5) * 0.55; // or the waves would lie in even rows
-          vec2 w = swell + p * vec2(0.012, 0.045) + vec2(uTime * 0.006, uTime * 0.02), w2 = swell.yx * 1.7 + p * vec2(0.05, 0.16) - vec2(uTime * 0.012, uTime * 0.05);
-          float wave = texture2D(uNoise, w).r - 0.5, fine = texture2D(uNoise, w2).g - 0.5;
-          vec3 up = normalize(vec3(v.x + wave * 0.10, abs(v.y) + 0.05 + 0.25 * abs(wave), v.z));
-          vec3 sea = skyBase(up) * (0.40 + 0.5 * wave) * vec3(0.46, 0.68, 1.12);
-          float bearing = atan(v.x, -v.z), spread = 0.035 + 0.55 * abs(v.y);
-          float road = exp(-pow(bearing / spread, 2.0)) * smoothstep(0.0, 0.16, fine + wave * 0.6);
-          sea += uMoon * uMoonPower * road * 0.95;
-          float column = texture2D(uNoise, vec2(bearing * 1.15 + wave * 0.014 + fine * 0.010, 0.21)).g, tint = texture2D(uNoise, vec2(bearing * 1.3 + 0.2, 0.77)).r; // wide enough to see each streak
-          vec3 hue = mix(vec3(1.0, 0.62, 0.32), mix(vec3(1.0, 0.36, 0.62), vec3(0.35, 0.82, 1.0), step(0.52, tint)), step(0.47, tint));
-          float towers = 0.35 + exp(-pow((bearing + 0.24) / 0.16, 2.0)) + 0.8 * exp(-pow((bearing - 0.45) / 0.15, 2.0));
-          sea += hue * uNums.y * towers * smoothstep(0.46, 0.80, column) * 1.5 * exp(-shoreA / 120.0) * (0.25 + 1.7 * smoothstep(-0.12, 0.22, wave + fine));
-          sea += vec3(1.0, 0.66, 0.36) * uNums.y * (exp(-abs(shoreA) / 5.0) + 0.7 * exp(-abs(shoreB) / 4.0)) * 0.5 * step(0.3, fract(p.x * 0.055));
-          c = mix(c, sea, water);
-        }
-        gl_FragColor = vec4(distant(c, v, d, mix(0.00060, 0.00038, max(water, 0.0))), 1.0);
+        gl_FragColor = vec4(distant(c, v, d, 0.00060), 1.0);
       }`, defines: low ? { LOW_LIGHT: "" } : {},
   });
-  floor.renderOrder = 40;
+  floor.renderOrder = 40; floor.layers.set(1); // nobody sees it from below: not in the lake's mirror
 
   // ---------- city ----------
   const COUNT = { low: 460, mid: 900, high: 1500 }[quality], list = [];
   const put = (x, y, z, wide, tall, deep, turn, kind, id) => list.push([x, y, z, wide, tall, deep, turn, kind, id]);
   while (list.length < COUNT) {
     const a = -Math.PI / 2 + (rnd() - 0.5) * 2.7, d = 400 + 800 * Math.sqrt(rnd()), x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (z > farShore(x) - 16 && z < nearShore(x) + 14) continue; // not in the bay
+    if (z > farShore(x) - 16) continue; // not in the lake
     // Tall in two downtowns by the water, low everywhere else.
     const down = Math.max(Math.exp(-((x + 190) ** 2 / 26000 + (z + 700) ** 2 / 20000)), 0.8 * Math.exp(-((x - 350) ** 2 / 17000 + (z + 740) ** 2 / 20000)));
-    const tall = 8 + 15 * rnd() + down * 145 * (0.3 + 0.7 * rnd()), wide = 10 + 15 * rnd() + down * 8, deep = 10 + 15 * rnd() + down * 6, turn = -0.174 + Math.floor(rnd() * 2) * 0.26, id = rnd();
+    const tall = 7 + 12 * rnd() + down * 112 * (0.3 + 0.7 * rnd()), wide = 10 + 15 * rnd() + down * 8, deep = 10 + 15 * rnd() + down * 6, turn = -0.174 + Math.floor(rnd() * 2) * 0.26, id = rnd();
     put(x, FLOOR, z, wide, tall, deep, turn, Math.floor(rnd() * 3), id);
     if (tall > 58) { // towers step back near the top, and carry a mast
       const more = tall * range(0.08, 0.2); put(x, FLOOR + tall, z, wide * 0.66, more, deep * 0.66, turn, 1, id);
@@ -202,7 +186,7 @@ export function createValley(ctx, own) {
         c = mix(c, c * 0.7, rows * wallSide * step(0.86, f.y) * (1.0 - blur)); // balconies
         c += room * lit * 1.5 * uNums.y;
         c += uCity * uNums.y * wallSide * (1.0 - plain) * 0.10 * exp(-vP.y / 26.0); // light from the streets climbs the walls
-        c += uCity * uNums.y * exp(-vP.y / 7.0) * step(vW.y, ${FLOOR + 40}.0) * 0.45; // the street below
+        c += uCity * uNums.y * exp(-vP.y / 7.0) * step(vW.y, 40.0) * 0.45; // the street below
         // Neon: a strip down one edge, or a tall bright board.
         float sign1 = step(0.80, fract(id * 5.0)) * smoothstep(0.06, 0.03, abs(side / span + 0.38)) * step(vS.y * 0.2, vP.y) * step(vP.y, vS.y * 0.93);
         vec3 hue = mix(mix(vec3(1.0, 0.24, 0.62), vec3(0.28, 0.80, 1.0), step(0.45, fract(id * 17.0))), vec3(0.72, 0.42, 1.0), step(0.78, fract(id * 17.0)));
@@ -214,7 +198,7 @@ export function createValley(ctx, own) {
         // Slow red lamps on the masts and the tallest roofs.
         float blink = smoothstep(0.35, 0.6, sin(uTime * 1.4 + id * 40.0) * 0.5 + 0.5);
         c += vec3(1.0, 0.16, 0.12) * plain * step(8.0, vS.y) * smoothstep(vS.y - 2.2, vS.y - 0.8, vP.y) * blink * 2.4;
-        gl_FragColor = vec4(distant(c, v, d + 260.0 * smoothstep(30.0, 0.0, vW.y - ${FLOOR}.0), 0.00050), 1.0);
+        gl_FragColor = vec4(distant(c, v, d + 220.0 * smoothstep(30.0, 0.0, vW.y), 0.00050), 1.0);
       }`,
   }), list.length);
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
@@ -222,13 +206,13 @@ export function createValley(ctx, own) {
   city.frustumCulled = false; city.renderOrder = 39;
   scene.add(city);
 
-  // ---------- landmarks: two flat pictures that face the grove ----------
+  // ---------- landmarks: two flat pictures that face the grove, on both sides of the moon ----------
   const sign = (x, z, w, h, fragment) => {
     const mesh = add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), { alphaToCoverage: true, side: THREE.DoubleSide, vertexShader: "varying vec3 vW; varying vec2 vP; void main(){ vP = uv; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }", fragmentShader: fragment });
     mesh.position.set(x, FLOOR, z); mesh.rotation.y = Math.atan2(-x, -z); mesh.renderOrder = 38;
   };
   // A lattice tower, lit gold from inside.
-  sign(196, -596, 92, 226, /* glsl */ `
+  sign(262, -600, 74, 182, /* glsl */ `
     varying vec3 vW; varying vec2 vP;
     void main() {
       float y = vP.y, x = abs(vP.x - 0.5) * 2.0, w = 0.92 * pow(1.0 - y, 2.6) + 0.030 * (1.0 - y) + 0.006, px = fwidth(vP.x) * 2.0, py = fwidth(y);
@@ -246,7 +230,7 @@ export function createValley(ctx, own) {
       gl_FragColor = vec4(distant(c * uNums.y, v, d, 0.00045), alpha);
     }`);
   // The big wheel on the quay. It turns once in four minutes.
-  sign(24, -548, 104, 104, /* glsl */ `
+  sign(-326, -616, 84, 84, /* glsl */ `
     varying vec3 vW; varying vec2 vP;
     void main() {
       vec2 p = (vP - vec2(0.5, 0.54)) * 2.0; float r = length(p), px = fwidth(r), a = atan(p.y, p.x) + uTime * 0.026, k = a / 6.28318 * 24.0, near = abs(fract(k) - 0.5);
@@ -268,7 +252,7 @@ export function createValley(ctx, own) {
   const LIGHTS = { low: 140, mid: 320, high: 560 }[quality], up = new THREE.InstancedBufferGeometry(), at = new Float32Array(LIGHTS * 4), more = new Float32Array(LIGHTS * 4);
   for (let i = 0; i < LIGHTS; i++) {
     let x = 0, z = 0;
-    do { const a = -Math.PI / 2 + (rnd() - 0.5) * 2.2, d = 380 + 560 * rnd(); x = Math.cos(a) * d; z = Math.sin(a) * d; } while (z > farShore(x) - 4 && z < nearShore(x) + 4);
+    do { const a = -Math.PI / 2 + (rnd() - 0.5) * 2.2, d = 380 + 560 * rnd(); x = Math.cos(a) * d; z = Math.sin(a) * d; } while (z > farShore(x) - 4);
     at.set([x, FLOOR + 5 + 24 * rnd(), z, rnd()], i * 4); more.set([(i + rnd()) / LIGHTS, 70 + 330 * rnd() ** 1.4, rnd(), 1.5 + 1.8 * rnd()], i * 4);
   }
   up.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); up.setIndex([0, 1, 2, 0, 2, 3]);

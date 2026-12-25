@@ -16,6 +16,7 @@ import { createGirl } from "./girl.js";
 import { createStage } from "./stage.js";
 import { createCamera } from "./camera.js";
 import { createPetals } from "./petals.js";
+import { createLake } from "./lake.js";
 import { createSound } from "./sound.js";
 import { createPost } from "./post.js";
 
@@ -64,6 +65,8 @@ export function createGame(canvas, { debug = false, quality } = {}) {
       uGirl: { value: new THREE.Vector3() },
       uMoonDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() },
       uWind: { value: new THREE.Vector4(0.8, 0, 0.6, 0.3) }, // direction, strength
+      uWave: { value: new THREE.Vector4(0, 0, 0, -1) },       // the wave of light from a caught moon: its middle, how far it has come (-1: none)
+      mirrored: false,                                       // true while the lake's mirror is being drawn
     },
     state: {
       phase: "title", time: 0,
@@ -92,11 +95,12 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   add("girl", createGirl);
   add("follow", createCamera); // ctx.camera is the three.js camera itself
   add("petals", createPetals);
+  add("lake", createLake);
   add("sound", createSound);
   add("post", createPost);
 
   let raf = 0, last = 0;
-  const render = () => ctx.post.render();
+  const render = () => { ctx.lake.reflect(); ctx.post.render(); };
   let ratio = Math.min(devicePixelRatio || 1, MAX_RATIO[ctx.quality]);
   function resize() {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;

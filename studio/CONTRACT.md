@@ -13,7 +13,7 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | producer | `index.js`, `palette.js`, `look.js`, `post.js`, `ten.js` (loads her), `studio/*.md` and tools |
 | art-director | `art.js`, `ART.md` |
 | storyteller | `story.js`, `STORY.md` |
-| world-builder | `sky.js`, `world.js`, `grove.js`, new: `city.js`, `props.js` |
+| world-builder | `sky.js`, `valley.js`, `lake.js`, `world.js`, `grove.js`, `props.js`, `ground.js`, `shrine.js`, `house.js` |
 | character-artist | `girl.js` and what it needs (`girlMoves.js`, …) |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
 | game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
@@ -51,7 +51,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 - `THREE, renderer, scene, camera, canvas, events, quality ('low'|'mid'|'high'), coarse (touch device), reducedMotion, debug`
 - `art` (art.js), `story` (story.js), `rng()` seeded: use it for layout, never `Math.random`.
-- `palette.color.*` live `THREE.Color` objects and `palette.num.*` live numbers, named as in `ART.beats`. **Take colours by reference** (`{ value: palette.color.mist }`) and the world changes by itself as moons are watched. Constants for one thing (wood, wolf, necklace) are in `ctx.art`.
+- `palette.color.*` live `THREE.Color` objects and `palette.num.*` live numbers, named as in `ART.beats`. **Take colours by reference** (`{ value: palette.color.mist }`) and the world changes by itself, all at once, when a moon is caught. Constants for one thing (wood, wolf, necklace) are in `ctx.art`.
 - `shared.uTime, uGirl (vec3), uMoonDir (vec3), uWind (vec4: direction xyz, strength w)`: uniform objects for any shader. petal-and-sound writes `uWind`.
 - `grove`: see below. `view {yaw, pitch}`: where the player is looking. `input {move{x,y}, look{x,y}, jump, leap, tap}`: `jump`, `leap` and `tap` (a click or tap on the picture) are true for one frame.
 - every module by name: `ctx.world`, `ctx.petals`, `ctx.girl`, `ctx.wolves`, `ctx.stage`, `ctx.post`.
@@ -68,13 +68,16 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 ## grove
 
-`trees [{id,x,y,z,height,r,lean,crown{x,y,z},branches[ids]}]`, `branches [{id,tree,length,a,b,ra,rb}]` (a at the trunk, b at the tip), `lamps [{x,y,z,top,branch,power}]`, `heightAt(x,z)`, `collide(p, r)`, `radius`, `spawn`. `pools`, `house` and `blocks` are where the ground has water, Grandma's house and big props. `axisAt(tree, y)` gives the middle of the bending trunk. Branches arch and wind, so always use `pointOn(branch, t)` for a place on one, never a straight line from a to b. No crown hides the moon from any treetop. `grove.test.js` proves that every branch can be reached. What you draw must match: feet are never more than 8 cm from the wood.
+`trees [{id,x,y,z,height,r,lean,crown{x,y,z},branches[ids]}]`, `branches [{id,tree,length,a,b,ra,rb}]` (a at the trunk, b at the tip), `lamps [{x,y,z,top,branch,power}]`, `heightAt(x,z)`, `collide(p, r)`, `radius`, `spawn`. The surface of the lake is height 0 and she walks on it: `heightAt` is never below 0, `bedAt(x, z)` goes on down to the bed. `islands` and `islets` are the land, `house` and `blocks` Grandma's house and big props. `AXIS` is the line on which she starts, with the great gate and the moon straight ahead. `axisAt(tree, y)` gives the middle of the bending trunk. Branches arch and wind, so always use `pointOn(branch, t)` for a place on one, never a straight line from a to b. No crown hides the moon from any treetop. `grove.test.js` proves that every branch can be reached. What you draw must match: feet are never more than 8 cm from the wood.
 
 ## Between modules
 
 - `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is.
 - `petals.burst(x, y, z, strength, dx, dy, dz)`: throws petals. Anyone may call it.
 - `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
+- `lake.ring(x, z, power)`: a ring on the water. The lake draws the world a second time from below its surface (`lake.reflect()`, before `post.render()`). **Layers:** what is on layer 0 is mirrored, what is on layer 1 only the real camera sees; put small and many things on layer 1. `shared.mirrored` is true during that pass.
+- `post.freeze(x, y, z)`: keeps the picture on screen, and a wave of light from there wipes it away; `palette.js` calls it on "moon" and then changes the night at once. `shared.uWave` is the wave's middle and how far it has come (below 0: none).
+- `world.frame(by)`: the two boughs in the corners of the title, null hides them.
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
 - `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
 - `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.

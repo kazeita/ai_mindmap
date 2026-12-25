@@ -5,9 +5,10 @@
 // Colours are materials and lights, not final screen colours: post.js adds
 // bloom, a filmic curve and the grade on top. Sizes are metres, angles degrees.
 
-// The world as moons are watched: beats[0] is before the first moon, beats[5]
-// is five moons and every one after. Read these through ctx.palette, which
-// blends from one to the next. Every entry has the same keys.
+// The nights. beats[0] is the start of a run; every caught moon turns the world into
+// the next one, and after the last they come round again from beats[1]. They should be
+// as different from each other as nights can be. Read these through ctx.palette.
+// Every entry has the same keys.
 //   skyTop, skyMid, skyLow   the sky from overhead to the horizon
 //   city        glow of the city lights on the horizon
 //   air, mist   fog far away and high up; fog near the ground, lit by lanterns
@@ -24,63 +25,64 @@
 //   lift        share of the city's light that has risen (slip 002). Give every light
 //               its own number from 0 to 1 and let it leave when lift passes it:
 //               lanterns below 0.2, street lamps to 0.4, neon and first windows to 0.65
+//   aurora, galaxy   northern lights and the bright river of stars, 0 to 1
 //
 // The blossom is paler than it looks on screen: lamplight on a full pink turns
 // crimson, and red belongs to the necklace's cord alone.
 const beats = [
-  {
-    name: "last light",
+  { // The last light of the day. Warm sky, golden moon.
+    name: "dusk",
     skyTop: 0x1d1a58, skyMid: 0x7048a4, skyLow: 0xff9c74, city: 0xffb27a, air: 0xa880c4, mist: 0xeea6d2,
     moon: 0xffdcc0, disc: 0xffe8ca, skyLight: 0xc0b0f2, bounce: 0xdcacc8, lamp: 0xffbc78,
     bloomLit: 0xffe6ea, bloomMid: 0xf8acc0, bloomShade: 0xdeaacc, glowThrough: 0xff9cb8, petal: 0xffecf0, petalBack: 0xf8b4c6,
     eye: 0xe6f2ff, shadowTint: 0x38286c,
     moonPower: 1.6, skyPower: 1.0, lampPower: 3.8, cityPower: 0.85, exposure: 1.0, contrast: 1.04, saturation: 1.08,
-    bloom: 0.68, shafts: 0.5, fog: 0.04, haze: 0.0022, stars: 0.25, petals: 0.8, moonSize: 16, moonUp: 15, glow: 0.7, lift: 0,
+    bloom: 0.68, shafts: 0.5, fog: 0.012, haze: 0.0017, stars: 0.25, petals: 0.8, moonSize: 34, moonUp: 15.5, lift: 0, aurora: 0, galaxy: 0,
   },
-  {
-    name: "violet hour",
-    skyTop: 0x18164e, skyMid: 0x583e9e, skyLow: 0xe08ca4, city: 0xffa878, air: 0x967cc6, mist: 0xdca0de,
-    moon: 0xf8dede, disc: 0xffecd2, skyLight: 0xb8aef4, bounce: 0xcca4d0, lamp: 0xffbc7a,
-    bloomLit: 0xffe4ec, bloomMid: 0xf4a6c4, bloomShade: 0xd4a4d2, glowThrough: 0xff98be, petal: 0xffecf2, petalBack: 0xf4acc6,
-    eye: 0xe6f2ff, shadowTint: 0x302668,
-    moonPower: 1.65, skyPower: 0.98, lampPower: 3.6, cityPower: 0.95, exposure: 1.0, contrast: 1.05, saturation: 1.08,
-    bloom: 0.7, shafts: 0.55, fog: 0.041, haze: 0.0022, stars: 0.45, petals: 0.84, moonSize: 18, moonUp: 16, glow: 0.75, lift: 0.06,
+  { // Everything turns to deep clear blue under an ice-white moon.
+    name: "sapphire",
+    skyTop: 0x040a3a, skyMid: 0x0f38b4, skyLow: 0x52a2ff, city: 0xffb078, air: 0x4470d2, mist: 0x84b0f4,
+    moon: 0xcadeff, disc: 0xc2deff, skyLight: 0x94b2ff, bounce: 0x8c9cec, lamp: 0xffb468,
+    bloomLit: 0xf4f0ff, bloomMid: 0xdcaeea, bloomShade: 0x8496ee, glowThrough: 0xff9ae0, petal: 0xf4f2ff, petalBack: 0xccb4f2,
+    eye: 0xe6f2ff, shadowTint: 0x0c1c6c,
+    moonPower: 1.95, skyPower: 0.98, lampPower: 3.7, cityPower: 1.05, exposure: 1.02, contrast: 1.07, saturation: 1.12,
+    bloom: 0.74, shafts: 0.75, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.88, moonSize: 35, moonUp: 16, lift: 0.25, aurora: 0, galaxy: 0,
   },
-  {
-    name: "purple night",
-    skyTop: 0x100f46, skyMid: 0x42349c, skyLow: 0xb070c4, city: 0xff9c90, air: 0x7c70c8, mist: 0xc496e6,
-    moon: 0xecdef4, disc: 0xfff0dc, skyLight: 0xb0acf6, bounce: 0xbc9cd8, lamp: 0xffbc7c,
-    bloomLit: 0xffe2ee, bloomMid: 0xf09ec6, bloomShade: 0xcaa0d8, glowThrough: 0xff90c4, petal: 0xffecf5, petalBack: 0xeea6c8,
-    eye: 0xe6f2ff, shadowTint: 0x282264,
-    moonPower: 1.7, skyPower: 0.96, lampPower: 3.4, cityPower: 1.05, exposure: 1.0, contrast: 1.06, saturation: 1.1,
-    bloom: 0.72, shafts: 0.62, fog: 0.042, haze: 0.0023, stars: 0.65, petals: 0.88, moonSize: 20, moonUp: 17, glow: 0.8, lift: 0.2,
+  { // Northern lights over the city, and again in the lake.
+    name: "aurora",
+    skyTop: 0x020c1e, skyMid: 0x05304a, skyLow: 0x2a9c8c, city: 0xffb894, air: 0x2a8c90, mist: 0x74d4c2,
+    moon: 0xccffec, disc: 0xccffe6, skyLight: 0x7cdcd6, bounce: 0x86b4c8, lamp: 0xffbe78,
+    bloomLit: 0xfff2f6, bloomMid: 0xf4a8c8, bloomShade: 0x78b0cc, glowThrough: 0xff98c8, petal: 0xfff4f8, petalBack: 0xeeaeca,
+    eye: 0xe6f2ff, shadowTint: 0x04303c,
+    moonPower: 1.75, skyPower: 0.95, lampPower: 3.4, cityPower: 0.95, exposure: 1.02, contrast: 1.07, saturation: 1.12,
+    bloom: 0.76, shafts: 0.6, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.9, moonSize: 35, moonUp: 16, lift: 0.5, aurora: 1, galaxy: 0,
   },
-  {
-    name: "deep blue",
-    skyTop: 0x08104a, skyMid: 0x1e42a4, skyLow: 0x6e8ce0, city: 0xffa498, air: 0x5a78cc, mist: 0x9aa6ec,
-    moon: 0xdee6ff, disc: 0xfff5e6, skyLight: 0xa4b2fa, bounce: 0xa89cde, lamp: 0xffbc7e,
-    bloomLit: 0xffdeec, bloomMid: 0xee9ac6, bloomShade: 0xbc9cdc, glowThrough: 0xff90cc, petal: 0xffeaf6, petalBack: 0xe8a2ca,
-    eye: 0xe6f2ff, shadowTint: 0x182060,
-    moonPower: 1.75, skyPower: 0.95, lampPower: 3.1, cityPower: 1.1, exposure: 1.0, contrast: 1.07, saturation: 1.1,
-    bloom: 0.74, shafts: 0.7, fog: 0.042, haze: 0.0024, stars: 0.85, petals: 0.92, moonSize: 22, moonUp: 18, glow: 0.87, lift: 0.4,
+  { // A harvest moon: the whole lake is gold.
+    name: "gold",
+    skyTop: 0x160c44, skyMid: 0x74346e, skyLow: 0xffa844, city: 0xffcc80, air: 0xb47886, mist: 0xf4b884,
+    moon: 0xffd8a0, disc: 0xffc868, skyLight: 0xd8b0d0, bounce: 0xe8b498, lamp: 0xffac50,
+    bloomLit: 0xfff2dc, bloomMid: 0xffc6b6, bloomShade: 0xc894b4, glowThrough: 0xffb88c, petal: 0xfff2d4, petalBack: 0xf8bc88,
+    eye: 0xe6f2ff, shadowTint: 0x3c1c4c,
+    moonPower: 1.95, skyPower: 0.98, lampPower: 3.4, cityPower: 1.0, exposure: 1.02, contrast: 1.08, saturation: 1.1,
+    bloom: 0.8, shafts: 0.95, fog: 0.012, haze: 0.0019, stars: 0.5, petals: 0.94, moonSize: 37, moonUp: 16.5, lift: 0.7, aurora: 0, galaxy: 0,
   },
-  {
-    name: "drowned",
-    skyTop: 0x031c34, skyMid: 0x06588e, skyLow: 0x389cc8, city: 0xffb094, air: 0x3a7eae, mist: 0x6eb2d4,
-    moon: 0xdcf2f2, disc: 0xf8fcf4, skyLight: 0x94c4ec, bounce: 0x98a4d8, lamp: 0xffbc80,
-    bloomLit: 0xffdce8, bloomMid: 0xee9cc0, bloomShade: 0xb0a0da, glowThrough: 0xff96cc, petal: 0xfff0f6, petalBack: 0xe4a4c8,
-    eye: 0xe6f2ff, shadowTint: 0x0a2850,
-    moonPower: 1.8, skyPower: 0.95, lampPower: 2.9, cityPower: 1.05, exposure: 1.0, contrast: 1.07, saturation: 1.1,
-    bloom: 0.74, shafts: 0.8, fog: 0.044, haze: 0.0026, stars: 1, petals: 0.96, moonSize: 24, moonUp: 19, glow: 0.94, lift: 0.65,
+  { // The river of stars comes down to the horizon.
+    name: "galaxy",
+    skyTop: 0x06021a, skyMid: 0x240a54, skyLow: 0xb03cae, city: 0xffa6cc, air: 0x8248c4, mist: 0xd486ea,
+    moon: 0xeed4ff, disc: 0xf6d6ff, skyLight: 0xb89cff, bounce: 0xc47edc, lamp: 0xffbe80,
+    bloomLit: 0xffeafc, bloomMid: 0xf48cdc, bloomShade: 0x9c7cea, glowThrough: 0xff7cdc, petal: 0xfff0fc, petalBack: 0xee9ee0,
+    eye: 0xe6f2ff, shadowTint: 0x2a0c60,
+    moonPower: 1.8, skyPower: 0.96, lampPower: 3.0, cityPower: 0.95, exposure: 1.02, contrast: 1.08, saturation: 1.12,
+    bloom: 0.8, shafts: 0.7, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.97, moonSize: 38, moonUp: 17, lift: 0.9, aurora: 0, galaxy: 1,
   },
-  {
-    name: "silver",
-    skyTop: 0x0e1c52, skyMid: 0x3658a4, skyLow: 0xbcd4f8, city: 0xffc8b0, air: 0x90acdc, mist: 0xb8ccf0,
-    moon: 0xf0f4ff, disc: 0xffffff, skyLight: 0xc0d2ff, bounce: 0xc0b4e4, lamp: 0xffbe84,
-    bloomLit: 0xfff0f6, bloomMid: 0xf6bed8, bloomShade: 0xbab0ea, glowThrough: 0xffa8d6, petal: 0xfff6fa, petalBack: 0xf0b8d4,
-    eye: 0xe6f2ff, shadowTint: 0x1c2c5e,
-    moonPower: 1.85, skyPower: 0.95, lampPower: 2.7, cityPower: 0.95, exposure: 1.0, contrast: 1.07, saturation: 1.08,
-    bloom: 0.74, shafts: 0.9, fog: 0.04, haze: 0.0024, stars: 1, petals: 1, moonSize: 26, moonUp: 21, glow: 1, lift: 1,
+  { // First light: white blossom, pale sky, and a moon that won't leave.
+    name: "dawn",
+    skyTop: 0x3560c4, skyMid: 0x86acf2, skyLow: 0xffcfd0, city: 0xffdcc4, air: 0xb4c4f0, mist: 0xf4d6ea,
+    moon: 0xfff0ea, disc: 0xfff0da, skyLight: 0xdce4ff, bounce: 0xf4d2e4, lamp: 0xffca98,
+    bloomLit: 0xfffafc, bloomMid: 0xffccde, bloomShade: 0xc6b4f0, glowThrough: 0xffb4d4, petal: 0xfffafc, petalBack: 0xfcccde,
+    eye: 0xe6f2ff, shadowTint: 0x4a4c94,
+    moonPower: 2.1, skyPower: 1.05, lampPower: 2.2, cityPower: 0.35, exposure: 1.04, contrast: 1.04, saturation: 1.08,
+    bloom: 0.72, shafts: 0.8, fog: 0.012, haze: 0.0016, stars: 0.1, petals: 1, moonSize: 39, moonUp: 17, lift: 1, aurora: 0, galaxy: 0,
   },
 ];
 

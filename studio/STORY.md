@@ -1,10 +1,10 @@
-# One More Moon
+# Sakura Sekai
 
 Every word on screen is in `src/sakura-sekai/engine/story.js`.
 
 ## The story
 
-This happens today, in an old cherry grove on a hill above a big city. Nobody down there looks up.
+This happens today, in an old cherry grove that stands in a lake outside a big city. The water is so still that it is a mirror. Nobody in the city looks up.
 
 Ten-chan climbs everything. Her grandmother is too old to climb now, so she asks Ten-chan to catch the moon for her, and gives her a necklace that lets her jump to the top of any tree.
 

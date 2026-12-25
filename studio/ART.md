@@ -2,7 +2,9 @@
 
 The values are in `art.js`. Bracketed numbers are story slips.
 
-**In one sentence:** giant cherry trees above a modern city at night, lit amber by paper lanterns from below and silver by a broken moon from above, so rich that any frame could be a poster.
+**In one sentence:** giant cherry trees in a lake as still as a mirror, a modern city on the far shore, and a colossal broken moon over both, so rich that any frame could be a poster.
+
+**The first second.** The client asked for a "woah". That is one big thing, not ten small ones: the moon is 34 degrees across, about seventy times the real one, and the lake shows all of it a second time. Moon, great gate and girl stand on one line. Don't hang anything in front of them.
 
 ## Two floors
 
@@ -16,9 +18,9 @@ The values are in `art.js`. Bracketed numbers are story slips.
 |2|Mio, sharp and best lit|the same|
 |3|her branch: bark, moss, petals|blossom round her feet|
 |4|more branches, lanterns, hanging blossom|treetops, lantern light leaking through|
-|5|roots, steps, grass, pools that mirror lanterns|valley mist|
+|5|roots, steps, grass on low islands, the lake that mirrors all of it|the lake, floating lanterns|
 |6|trunks fading into glowing mist|the city|
-|7|city lights far below|mountains, clouds, stars, moon|
+|7|the great gate, the city and its reflection|mountains, clouds, stars, moon|
 
 **The least any view may hold, phone included:** five of these layers, five small lights, a hundred petals in the air, warm and cool light together, and real texture on the nearest thing. Cut the frame into nine: only open sky may be calm.
 
@@ -30,16 +32,19 @@ Shadows are violet. Blossom is apricot near a lantern, lilac in shade, pale pink
 
 Three colours mean one thing each. **Red:** the necklace's cord. **Near-black:** wolves; every trunk is lighter. **The moon's colour:** the moon, its stone and the next branch.
 
-|Moons|Sky|Main light|Rising from the city (002)|
-|---|---|---|---|
-|0|last light, violet over orange|lanterns|nothing yet|
-|1|violet hour|lanterns|a few paper lanterns|
-|2|purple night|both|many lanterns|
-|3|deep blue, starry|moon|street lights|
-|4|drowned, underwater teal|moon|neon, the first windows|
-|5+|silver|moon|every window, in one river|
+**Every caught moon changes the night.** Not slowly: the old night stands still, a wave of light runs out from her and from the moon, and behind it is another world. The nights must be as different as nights can be, so that the first moment of each is a surprise.
 
-Buildings stay put; you see each light leave. Blossom is pink in every mood.
+|Moons|Night|What is new|Rising from the city and the lake (002)|
+|---|---|---|---|
+|0|dusk, violet over orange|a golden moon|nothing yet|
+|1|sapphire|clear blue, an ice-white moon, stars|paper lanterns|
+|2|aurora|northern lights, twice: in the sky and in the lake|street lights|
+|3|gold|a harvest moon, the lake is gold|neon, the first windows|
+|4|galaxy|a whole galaxy beside the moon|most windows|
+|5|dawn|pale sky, white blossom|every window, in one river|
+|6+|sapphire again, and so on||what has risen stays up|
+
+Buildings stay put; you see each light leave. Blossom takes the colour of the night but always has pink in it.
 
 ## Trees
 
@@ -49,9 +54,11 @@ Ridged bark, moss, great roots. Flowers no wider than Mio's hand, in thousands, 
 
 ## City and sky
 
-A modern city fills the valley and climbs the slopes behind it (001), so its lights show even on a phone: towers, traffic, wordless signs in cyan, pink and amber.
+A modern city stands on the far shore and climbs the slopes behind it (001), so its lights show even on a phone: towers, traffic, wordless signs in cyan, pink and amber. Tower and wheel stand beside the moon, never in front of it.
 
-The moon has seas and craters. While Mio watches, the lens closes in until the moon fills half the frame's shorter side, four fifths by the fifth time. She sits low, to one side. Nothing covers the gap.
+The moon has seas and craters, but few: it should glow like paper, not like cheese. The missing piece is cut deep, with a bright wall. At a treetop the moon fills half of the frame's height and she sits low, to one side. After the catch the camera draws back until moon and twin are both whole. Nothing covers the gap.
+
+**The lake** is calm. Ripples are small, far lights stretch into long streaks, petals lie on it in rafts, and every step, landing and low wolf leaves a ring. Paper lanterns float in a stream toward the moon.
 
 ## Mio
 

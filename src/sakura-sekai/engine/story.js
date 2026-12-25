@@ -6,7 +6,7 @@
 // others do ("don't").
 
 export const STORY = {
-  title: "One More Moon",
+  title: "Sakura Sekai",
   subtitle: "A girl, a necklace and wolves that fly",
   goal: "Catch the moon from as many treetops as you can. Don't let the wolves take your necklace.",
   start: "Start",

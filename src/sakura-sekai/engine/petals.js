@@ -3,7 +3,7 @@
 export function createPetals(ctx) {
   const { THREE, scene, palette, shared, quality, look } = ctx;
   const { color, num } = palette, { uniforms } = look;
-  const COUNT = { low: 3000, mid: 7000, high: 11000 }[quality], BOX = 26, SPARKS = 600, NEAR = { low: 6, mid: 10, high: 14 }[quality];
+  const COUNT = { low: 3000, mid: 7000, high: 11000 }[quality], BOX = 26, SPARKS = 1300, NEAR = { low: 6, mid: 10, high: 14 }[quality];
   const shape = (n) => {
     const g = new THREE.InstancedBufferGeometry();
     // Two triangles; the outline with its notch is cut out by the shader.
@@ -57,7 +57,7 @@ export function createPetals(ctx) {
       }`,
     fragmentShader: paint,
   }));
-  fall.frustumCulled = false;
+  fall.frustumCulled = false; fall.layers.set(1); // not in the lake's mirror
   scene.add(fall);
 
   // A few that pass close to the camera, large and out of focus. They cover little and never lie on the girl.
@@ -79,7 +79,7 @@ export function createPetals(ctx) {
       ${outline} uniform vec3 uFace, uBack, uSky, uMoon, uThrough; varying vec2 vP; varying float vShow, vSoft;
       void main() { float a = smoothstep(-vSoft, vSoft, inside(vP)); if (a < 0.01) discard; gl_FragColor = vec4(mix(uBack, uFace, smoothstep(-1.0, 1.0, vP.y)) * mix(uSky, uMoon, 0.5) * 0.62 + uThrough * 0.10, a * vShow * 0.62); }`,
   }));
-  close.frustumCulled = false; close.renderOrder = 5; close.visible = !ctx.reducedMotion;
+  close.frustumCulled = false; close.layers.set(1); close.renderOrder = 5; close.visible = !ctx.reducedMotion;
   scene.add(close);
 
   // Bursts: a ring of petals that are thrown, slow down and then drift.
@@ -100,9 +100,9 @@ export function createPetals(ctx) {
       }`,
     fragmentShader: paint,
   }));
-  thrown.frustumCulled = false;
+  thrown.frustumCulled = false; thrown.layers.set(1);
   scene.add(thrown);
-  let next = 0, detail = 1; // detail drops below 1 on a slow device
+  let next = 0, detail = 1, swept = 0; // detail drops below 1 on a slow device
   ctx.events.on("detail", (v) => { detail = v; });
   const wind = shared.uWind.value;
   ctx.events.on("land", ({ mode, x, y, z }) => petals.burst(x, y + 0.1, z, mode === "top" ? 1 : 0.35));
@@ -110,11 +110,12 @@ export function createPetals(ctx) {
   const petals = {
     dry,
     // strength 1 is about a hundred petals; dx, dy, dz push them one way.
-    burst(x, y, z, strength = 0.5, dx = 0, dy = 0, dz = 0) {
+    // wide: how far apart they start.
+    burst(x, y, z, strength = 0.5, dx = 0, dy = 0, dz = 0, wide = 0.3) {
       const n = Math.min(160, Math.ceil(strength * 100)), now = ctx.state.time;
       for (let i = 0; i < n; i++, next = (next + 1) % SPARKS) {
         const a = ctx.rng() * 6.283, u = ctx.rng() * 1.4 - 0.5, r = Math.sqrt(Math.max(0, 1 - u * u)), s = (2 + 5 * ctx.rng()) * (0.6 + strength * 0.6);
-        from.set([x + Math.cos(a) * 0.3, y + u * 0.2, z + Math.sin(a) * 0.3, now], next * 4);
+        from.set([x + Math.cos(a) * wide, y + u * wide * 0.7, z + Math.sin(a) * wide, now], next * 4);
         vel.set([Math.cos(a) * r * s + dx, u * s + dy, Math.sin(a) * r * s + dz, 0], next * 4);
       }
       geo.attributes.aFrom.needsUpdate = geo.attributes.aVel.needsUpdate = true;
@@ -123,6 +124,10 @@ export function createPetals(ctx) {
       wind.set(0.8, 0.02, 0.6, 0.3 + 0.14 * Math.sin(t * 0.31) + 0.1 * Math.sin(t * 0.83 + 2));
       drift.value.addScaledVector(wind, dt * wind.w * 3.2);
       share.value = num.petals * detail;
+      // The wave of a caught moon throws petals out of every tree it passes.
+      const w = shared.uWave.value;
+      for (const { crown: c } of ctx.grove.trees) { const d = Math.hypot(c.x - w.x, c.y - w.y, c.z - w.z); if (d > swept && d <= w.w) petals.burst(c.x, c.y + 0.5, c.z, 0.5 * detail, 0, 7, 0, 4.5); }
+      swept = Math.max(0, w.w);
       fall.geometry.instanceCount = Math.ceil(COUNT * detail);
     },
   };

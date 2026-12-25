@@ -1,7 +1,7 @@
 // The director: the picture behind the title and behind every box of the opening.
 // It moves Ten-chan and the wolves like actors, and places the camera (camera.js
 // asks for it with `shot`). Everything goes back to normal on "reset".
-import { HOUSE } from "./grove.js";
+import { AXIS, HOUSE } from "./grove.js";
 import { createHome, EYE, SEAT } from "./home.js";
 import { STORY } from "./story.js";
 
@@ -167,7 +167,7 @@ export function createStage(ctx) {
         frame(u, t) {
           lens(52, 44); const w = wide(), beat = (u + 0.2) % 3.9, ring = state.ring;
           hers(0, 0.75, 0, headAt); aim(moon, mix(0, 0.12, w), mix(0.4, 0.3, w)); stand(headAt, mix(-0.4, -0.52, w), mix(-0.16, -0.28, w), 5.4);
-          ring.size = 2.7 - 1.7 * clamp(beat / 2.7, 0, 1); ring.match = Math.max(0, 1 - Math.abs(ring.size - 1) / 0.12); ring.show = ease(0, 0.4, beat) * (beat < 2.75 ? 1 : 0); ring.hit = beat > 2.7 && beat < 3.6 ? (beat - 2.7) / 0.9 : 0;
+          ring.size = 1.8 - 0.8 * clamp(beat / 2.7, 0, 1); ring.match = Math.max(0, 1 - Math.abs(ring.size - 1) / 0.07); ring.show = ease(0, 0.4, beat) * (beat < 2.75 ? 1 : 0); ring.hit = beat > 2.7 && beat < 3.6 ? (beat - 2.7) / 0.9 : 0;
           pack.forEach((o, i) => {
             const a = t * 0.16 + (i / PACK) * Math.PI * 2, x = Math.cos(a) * 20, z = Math.sin(a) * 9;
             around(top, 0, 24 + z, 3.5 + Math.sin(a * 2 + i) * 2.4, a2); const y = moonYaw(); o.x = a2.x + Math.cos(y) * x; o.y = a2.y; o.z = a2.z - Math.sin(y) * x;
@@ -187,19 +187,24 @@ export function createStage(ctx) {
   }
 
   // ---------- the title ----------
-  // She sits at the top of the old tree beside the moon, and far away something runs past it, below the missing piece.
+  // She stands on the lake, and moon, gate and girl are on one line above their own reflection.
+  // The picture opens low over the water behind her, and flies in between the trees.
+  // Something runs across the moon.
+  let drop = 0;
   const title = {
-    enter() { put(top.x, top.y, top.z, moonYaw() - 0.5, "top"); play({ pose: "sit", tilt: 0.1, face: { relaxed: 0.7 }, glow: 0.7 }); },
+    enter() { put(AXIS, 0, -33, moonYaw(), "ground"); play({ pose: "gaze", tilt: 0.1, face: { relaxed: 0.7 }, glow: 0.7 }); drop = 0; },
     frame(u, t) {
-      lens(40, 32); const w = wide(), slow = calm * Math.sin(t * 0.07);
+      lens(56, 38); const w = wide(), slow = calm * Math.sin(t * 0.07), right = mix(0, 0.3, w), come = calm * (1 - clamp(u / 5.5, 0, 1)) ** 3;
       ten.look.copy(moon).multiplyScalar(60).add(g); hers(0, 0.8, 0, headAt);
-      aim(moon, mix(0.08, 0.52, w) + slow * 0.02, mix(0.46, 0.22, w)); stand(headAt, mix(-0.3, 0.16, w), mix(0.13, -0.22, w), 4.3 + 0.15 * slow);
+      aim(moon, right, mix(0.42, 0.33, w)); stand(headAt, right, mix(-0.12, -0.285, w), 5.6 + 0.3 * slow + 12 * come);
+      if (t > drop) { drop = t + 2.6; ctx.lake.ring(g.x, g.z, 0.8); }
+      ctx.world.frame(a2.set(mix(2.6, 0, w), mix(1.5, 0, w), 0));
       const run = (t % 17) / 7;
       pack.forEach((o, i) => {
         const s = run - i * 0.07; o.hidden = i > 2 || s < 0 || s > 1; if (o.hidden) return;
-        around(top, mix(48, -44, s), 62 + i * 5, 8 + 3 * Math.sin(s * 2.6) - i * 0.7, a2); o.yaw = moonYaw() + 1.35; o.x = a2.x; o.y = a2.y; o.z = a2.z; o.pitch = 0.12 * Math.cos(s * 2.6); o.roll = 0; o.mode = "chase"; o.mood = null; o.look = null; o.speed = 11; o.size = 1.5;
+        around(g, mix(52, -48, s), 38 + i * 3, 15.5 + 4 * Math.sin(s * 3.1) - i * 1.1, a2); o.yaw = moonYaw() + 1.35; o.x = a2.x; o.y = a2.y; o.z = a2.z; o.pitch = 0.12 * Math.cos(s * 2.6); o.roll = 0; o.mode = "chase"; o.mood = null; o.look = null; o.speed = 11; o.size = 1.5;
       });
-      cam.focus = 4.3; cam.blur = 0.1;
+      cam.focus = 40; cam.blur = 0;
     },
   };
 
@@ -208,7 +213,7 @@ export function createStage(ctx) {
   const PLACES = { home: room, treetop, wolves: treetop };
   function clean() {
     ctx.girl?.act(null); for (let i = 0; i < PACK; i++) ctx.wolves?.act(i, null);
-    home.show(false); ctx.petals?.dry.value.set(0, 0, 0, 1); ctx.post?.focus(0, 0); ctx.girl?.necklace.face.identity();
+    home.show(false); ctx.world?.frame(null); ctx.petals?.dry.value.set(0, 0, 0, 1); ctx.post?.focus(0, 0); ctx.girl?.necklace.face.identity();
     ctx.look.lights.key.color = ctx.palette.color.moon; camera.near = 0.2; state.ring.show = state.ring.hit = 0; shot = place = null;
   }
   function open(wanted, where) {

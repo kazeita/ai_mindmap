@@ -1,10 +1,10 @@
-// The ground: soil you can look at from close by, the path, grass that leans with
-// the wind, flowers, bushes, water in the pools and fireflies. What people built
-// on it, and the stones, are in shrine.js.
-import { heightAt, mulberry, PATH, HOUSE_ROUNDS } from "./grove.js";
-import { SKY } from "./valley.js";
+// The islands: soil you can look at from close by, grass that leans with the
+// wind, flowers, bushes, and fireflies over the water. What people built, and the
+// stones, are in shrine.js; the lake round it all is lake.js.
+import { mulberry, PATH, HOUSE_ROUNDS } from "./grove.js";
 
-const SIZE = 132; // metres of ground that the maps cover
+export const MAP_SIZE = 132; // metres that the maps cover
+const SIZE = MAP_SIZE;
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // The path as a line of points, a hand's width apart.
@@ -17,8 +17,10 @@ export function walkPath() {
   return out;
 }
 
-// Side paths, thinner than the main one, from it to the water: [from, bend, to].
-const TRAILS = [[[0.9, 12], [4.4, 10.6], [5.7, 6.0]], [[-1.9, 2.9], [-4.4, 1.5], [-7.0, 2.4]], [[-5.2, -4.4], [-3.4, -11], [0.6, -15.4]], [[-9.6, -12.5], [-20, -14.5], [-30.4, -9.6]], [[0.6, -15.4], [12, -17.5], [27, -20.2]], [[1, 18], [-11, 27], [-23.4, 26.6]], [[1, 18], [14, 25], [24.4, 29]]];
+// Where the shore runs: how far under water a point is, given the height of the land from uLand.
+// The land ends and the lake begins on this very line, so both shaders use it.
+export const SHORE = /* glsl */ `
+  float deepAt(vec2 q, float land) { return (texture2D(uNoise, q * 0.17).r - 0.5) * 0.17 + (texture2D(uNoise, q * 0.9).r - 0.5) * 0.06 - land; }`;
 
 // Air close to the ground. The shared fog lies over everything evenly and wipes the
 // ground out after a few steps, so here it is thinner, and thick only in the hollows.
@@ -42,33 +44,26 @@ const EVEN_AIR = "gl_FragColor.rgb = atmosphere(gl_FragColor.rgb, vWorld);"; // 
 const GUST = "smoothstep(0.42, 0.66, texture2D(uNoise, q * 0.021 - uWind.xz * uTime * 0.030).r * 0.8 + texture2D(uNoise, q * 0.09 - uWind.xz * uTime * 0.05).r * 0.2)";
 
 export function createGround(ctx) {
-  const { THREE, scene, palette, look, art, quality, world, grove, paint, state, events } = ctx, { color } = palette, { uniforms } = look;
+  const { THREE, scene, palette, look, art, quality, world, grove, paint, state, events } = ctx, { color } = palette, { uniforms } = look, { heightAt, bedAt } = grove;
   const level = { low: 0, mid: 1, high: 2 }[quality], rnd = mulberry(55), range = (a, b) => a + rnd() * (b - a);
 
   // ---------- maps ----------
-  // uLand: height, grass, path, damp. uShade: how much moonlight and lantern light gets down here.
+  // uLand: height (below 0 is the bed of the lake), grass, path, damp. uShade: how much moonlight and lantern light gets down here.
   const soft = (() => { const n = 64, g = Array.from({ length: n * n }, rnd), at = (x, y) => g[(((y % n) + n) % n) * n + (((x % n) + n) % n)]; return (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(0, 1, x - i), v = smooth(0, 1, y - j); return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v; }; })();
   const N = level ? 512 : 256, land = new Float32Array(N * N * 4), metre = N / SIZE, meters = (i) => (i + 0.5) / metre - SIZE / 2;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = meters(i), z = meters(j), wild = soft(x * 0.13, z * 0.13) * 0.65 + soft(x * 0.41 + 9, z * 0.41) * 0.35, glade = smooth(3, 8, z) * smooth(17, 11, Math.abs(x)) * smooth(26, 19, z);
-    land[(j * N + i) * 4] = heightAt(x, z);
-    land[(j * N + i) * 4 + 1] = Math.max(smooth(0.36, 0.66, wild), glade * smooth(0.12, 0.5, wild));
+    const x = meters(i), z = meters(j), wild = soft(x * 0.13, z * 0.13) * 0.65 + soft(x * 0.41 + 9, z * 0.41) * 0.35, h = bedAt(x, z);
+    land[(j * N + i) * 4] = h;
+    land[(j * N + i) * 4 + 1] = smooth(0.24, 0.52, wild) * smooth(0.02, 0.14, h);
+    land[(j * N + i) * 4 + 3] = smooth(0.16, 0.0, h);
   }
   // Changes the map round one place. `fn(k, d)`: k is where the texel starts, d how far away it is.
   const stamp = (x, z, r, fn) => {
     const i0 = Math.floor((x - r + SIZE / 2) * metre), i1 = Math.ceil((x + r + SIZE / 2) * metre), j0 = Math.floor((z - r + SIZE / 2) * metre), j1 = Math.ceil((z + r + SIZE / 2) * metre);
     for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) { const d = Math.hypot(meters(i) - x, meters(j) - z); if (d < r) fn((j * N + i) * 4, d); }
   };
-  for (const t of grove.trees) stamp(t.x, t.z, t.r + 2.6, (k, d) => { land[k + 1] *= smooth(t.r + 0.15, t.r + 2.4, d); });
-  for (const p of grove.pools) stamp(p.x, p.z, p.r * 1.9, (k, d) => {
-    const u = d / p.r, bank = smooth(1.9, 1.35, u);
-    land[k + 1] = Math.max(land[k + 1], bank * 0.95) * smooth(0.98, 1.1, u); land[k + 3] = Math.max(land[k + 3], smooth(1.55, 1.02, u));
-  });
+  for (const t of grove.trees) stamp(t.x, t.z, t.r + 2.6, (k, d) => { land[k + 1] *= smooth(t.r + 0.1, t.r + 1.5, d); });
   for (const [x, z] of walkPath()) stamp(x, z, 1.5, (k, d) => { land[k + 2] = Math.max(land[k + 2], smooth(1.35, 0.45, d)); });
-  for (const [a, b, c] of TRAILS) for (let i = 0; i <= 80; i++) {
-    const t = i / 80, u = 1 - t, at = (k) => u * u * a[k] + 2 * u * t * b[k] + t * t * c[k];
-    stamp(at(0) + 0.35 * Math.sin(i * 0.31), at(1) + 0.35 * Math.cos(i * 0.23), 0.85, (k, d) => { land[k + 2] = Math.max(land[k + 2], 0.62 * smooth(0.8, 0.2, d)); });
-  }
   for (const b of HOUSE_ROUNDS) stamp(b.x, b.z, 3.4, (k, d) => { land[k + 1] *= smooth(2.1, 3.2, d); });
   for (let k = 0; k < land.length; k += 4) land[k + 1] *= 1 - smooth(0.25, 0.7, land[k + 2]);
   const half = (data, n) => {
@@ -80,21 +75,24 @@ export function createGround(ctx) {
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
     const x = ((i + 0.5) / M - 0.5) * SIZE, z = ((j + 0.5) / M - 0.5) * SIZE, y = heightAt(x, z) + 0.15, k = (j * M + i) * 4;
     if (Math.hypot(x, z) < 66) { shade[k] = look.openAt(x, y, z); if (!level) shade[k + 1] = look.lampAt(x, y, z, lit, 0, 1, 0).power; } else shade[k] = 1;
-    // Blue: how far this place lies below what is round it. Alpha: petals that fell from the tree above.
-    let round = 0; for (let a = 0; a < 6; a++) round += heightAt(x + 7 * Math.cos(a * 1.047), z + 7 * Math.sin(a * 1.047)) / 6;
-    shade[k + 2] = smooth(-0.15, 0.45, round - y + 0.15);
+    // Alpha: petals that fell from the tree above.
     for (const t of grove.trees) shade[k + 3] = Math.max(shade[k + 3], smooth(t.r + 8, t.r + 1.5, Math.hypot(t.x - x, t.z - z)));
   }
   const maps = { uLand: { value: half(land, N) }, uShade: { value: half(shade, M) } };
   const onLand = `texture2D(uLand, q / ${SIZE}.0 + 0.5)`;
 
   // ---------- soil ----------
-  // Small squares in the middle, large ones at the rim: the slope out there is smooth.
-  const cut = [66, 104, 136][level], ground = new THREE.PlaneGeometry(2, 2, cut, cut).rotateX(-Math.PI / 2), gp = ground.attributes.position, spread = (u) => 95 * u * (0.55 + 0.45 * u * u);
-  for (let i = 0; i < gp.count; i++) {
-    const x = spread(gp.getX(i)), z = spread(gp.getZ(i)), d = Math.hypot(x, z);
-    gp.setX(i, x); gp.setZ(i, z); gp.setY(i, heightAt(x, z) - Math.max(0, d - 64) ** 1.35 * 0.28);
+  // A round mesh for every island. They reach under the water; the shader cuts them off at the shore.
+  const AROUND = [26, 40, 56][level], RINGS = [6, 9, 13][level], ground = new THREE.BufferGeometry(), gp = [], gi = [];
+  for (const i of grove.islands) {
+    const at = gp.length / 3; gp.push(i.x, bedAt(i.x, i.z), i.z);
+    for (let k = 1; k <= RINGS; k++) for (let j = 0; j < AROUND; j++) {
+      const a = (j / AROUND) * Math.PI * 2, d = (k / RINGS) * i.end * 1.12, x = i.x + Math.cos(a) * d, z = i.z + Math.sin(a) * d, c = at + 1 + (k - 1) * AROUND + j, n = at + 1 + (k - 1) * AROUND + ((j + 1) % AROUND);
+      gp.push(x, bedAt(x, z), z);
+      if (k === 1) gi.push(at, n, c); else gi.push(c - AROUND, n, c, c - AROUND, n - AROUND, n);
+    }
   }
+  ground.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3)); ground.setIndex(gi);
   ground.computeVertexNormals();
   look.bake(ground);
   const turf = turfTile(ctx, level ? 1024 : 512), pebbles = pebbleTile(paint, level ? 1024 : 512);
@@ -106,9 +104,9 @@ export function createGround(ctx) {
         uFallen: { value: color.petalBack }, uScatter: { value: world.scatter }, uTurf: { value: turf }, uPebbles: { value: pebbles },
       });
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uEarth, uGrass, uMoss, uStone, uFallen; uniform sampler2D uScatter, uLand, uShade, uTurf, uPebbles; float tall = 0.0, damp = 0.0, sward = 0.0;")
-        .replace("void main() {", LOW_AIR + "\nvoid main() {").replace(EVEN_AIR, "gl_FragColor.rgb = lowAir(gl_FragColor.rgb, vWorld, broken * vBake.y, uLamp * lantern);")
+        .replace("void main() {", LOW_AIR + SHORE + "\nvoid main() {").replace(EVEN_AIR, "gl_FragColor.rgb = lowAir(gl_FragColor.rgb, vWorld, broken * vBake.y, uLamp * lantern);")
         .replace("#include <map_fragment>", /* glsl */ `
-          { vec2 q = vWorld.xz; vec4 L = ${onLand}, a1 = texture2D(uNoise, q * 0.037), b1 = texture2D(uNoise, q * 0.21), c1 = texture2D(uNoise, q * 0.83);
+          { vec2 q = vWorld.xz; vec4 L = ${onLand}; if (deepAt(q, L.r) > 0.0) discard; vec4 a1 = texture2D(uNoise, q * 0.037), b1 = texture2D(uNoise, q * 0.21), c1 = texture2D(uNoise, q * 0.83);
             float far = smoothstep(${level ? "9.0, 26.0" : "3.0, 13.0"}, length(vViewPosition)); vec4 H = texture2D(uShade, q / ${SIZE}.0 + 0.5), T = texture2D(uTurf, q * 0.62), S = texture2D(uPebbles, q * 0.36);
             float way = smoothstep(0.30, 0.66, L.b + (b1.r - 0.5) * 0.55 + (c1.g - 0.5) * 0.2);
             // Trodden earth, crumbs and pebbles; more of them where feet have pushed them aside.
@@ -150,7 +148,7 @@ export function createGround(ctx) {
         .replace("#include <normal_fragment_maps>", level ? /* glsl */ `#include <normal_fragment_maps>
           { float near = 1.0 - smoothstep(7.0, 22.0, length(vViewPosition)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
             vec2 dh = vec2(dFdx(tall), dFdy(tall)) * 0.013 * near; normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }` : "#include <normal_fragment_maps>");
-    }, { key: "soil3" }),
+    }, { key: "soil4" }),
   });
   const floor = new THREE.Mesh(ground, soil);
   floor.receiveShadow = true;
@@ -191,7 +189,7 @@ export function createGround(ctx) {
             vec2 low = floor(uMiddle / G) - N * 0.5, cell = low + mod(aCell - low, N); vec4 r = h4(cell), r2 = h4(cell + 71.0);
             vec2 q = (cell + r.xy) * G; vec4 L = ${onLand}, patch0 = texture2D(uNoise, q * 0.045);
             vec2 off = abs(q - uMiddle) / (N * G); float rim = 1.0 - smoothstep(0.34, 0.49, max(off.x, off.y));
-            float grow = smoothstep(-0.05, 0.30, L.g * 1.15 - r.z) * rim, clump = smoothstep(0.62, 0.05, texture2D(uNoise, q * 0.105).b);
+            float grow = smoothstep(-0.05, 0.30, L.g * 1.15 - r.z) * rim * step(0.05, L.r), clump = smoothstep(0.62, 0.05, texture2D(uNoise, q * 0.105).b);
             float high = mix(0.15, 0.30, r.w) * (0.55 + 0.95 * clump) * (0.70 + 0.6 * patch0.r + 0.35 * L.a) * grow * uTall;
             float t = position.y, turn = aRoot.z + r2.x * 6.28; bool bloom = position.z > 0.5;
             float gust = ${GUST};
@@ -239,13 +237,14 @@ export function createGround(ctx) {
   const grass = new THREE.Mesh(tuft, green);
   grass.receiveShadow = true; grass.frustumCulled = false;
   scene.add(grass);
+  grass.layers.set(1); // too fine to miss in the mirror
 
   // ---------- bushes ----------
-  // Low leaves round the trunks, the pools and the edge of the glade.
+  // Low leaves round the trunks and between the rocks.
   const cards = [], lamp = {}, near = (x, z) => { let best = 0, d0 = 1e9; grove.lamps.forEach((l, i) => { const d = Math.hypot(l.x - x, l.z - z); if (d < d0) { d0 = d; best = i; } }); return best; };
-  const clear = (x, z, r) => { const i = Math.floor((x + SIZE / 2) * metre), j = Math.floor((z + SIZE / 2) * metre); return i > 0 && j > 0 && i < N && j < N && land[(j * N + i) * 4 + 2] < 0.05 && grove.pools.every((p) => Math.hypot(p.x - x, p.z - z) > p.r * 1.12 + r * 0.6) && HOUSE_ROUNDS.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + r * 0.7) && !(Math.abs(x) < 4.4 && z > 2 && z < 19); };
+  const clear = (x, z, r) => { const i = Math.floor((x + SIZE / 2) * metre), j = Math.floor((z + SIZE / 2) * metre); return i > 0 && j > 0 && i < N && j < N && land[(j * N + i) * 4 + 2] < 0.05 && HOUSE_ROUNDS.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + r * 0.7); };
   const bush = (x, z, r) => {
-    if (!clear(x, z, r)) return;
+    if (!clear(x, z, r) || bedAt(x, z) < 0.1) return;
     const y = heightAt(x, z), n = Math.round((r * r * 13 + 5) * [0.6, 0.85, 1.2][level]), open = look.openAt(x, y + r, z), id = near(x, z), tint = rnd();
     for (let i = 0; i < n; i++) {
       const up = Math.sqrt((i + 0.5) / n), an = i * 2.39996, w = Math.sqrt(1 - (1 - up) ** 2) * r, h = (1 - up) * r * 1.25 + 0.06, nx = Math.cos(an) * w / r, nz = Math.sin(an) * w / r, px = x + Math.cos(an) * w, pz = z + Math.sin(an) * w;
@@ -253,78 +252,13 @@ export function createGround(ctx) {
     }
   };
   for (const t of grove.trees) for (let i = 0, n = t.id ? 3 + Math.floor(rnd() * 3) : 5; i < n; i++) { const a = rnd() * 6.28, d = t.r + range(0.7, 2.2) + (t.id ? 0 : 1.6); bush(t.x + Math.cos(a) * d, t.z + Math.sin(a) * d, range(0.32, 0.72)); }
-  for (const p of grove.pools) for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, d = p.r * range(1.3, 1.75); bush(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, range(0.28, 0.6)); }
-  for (let i = 0; i < [40, 70, 110][level]; i++) { const a = rnd() * 6.28, d = 22 + 40 * Math.sqrt(rnd()); bush(Math.cos(a) * d, Math.sin(a) * d, range(0.35, 1.0)); }
+  for (const p of grove.islets) for (let i = 0; i < 5; i++) { const a = rnd() * 6.28, d = p.r * range(0.1, 0.7); bush(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, range(0.28, 0.6)); }
   world.cardMesh(cards, { x: 0, y: 1, z: 0 }).reach = 1e5;
-
-  // ---------- water ----------
-  // The sky upside down, blossom at its edges, lanterns that shake, petals that drift.
-  const rings = level ? 5 : 3, around = level ? 40 : 26, wp = [], wi = [];
-  for (const p of grove.pools) {
-    const at = wp.length / 3; wp.push(p.x, p.y, p.z);
-    for (let k = 1; k <= rings; k++) for (let i = 0; i < around; i++) { const a = (i / around) * Math.PI * 2, d = (k / rings) * p.r * 1.2; wp.push(p.x + Math.cos(a) * d, p.y, p.z + Math.sin(a) * d); const c = at + 1 + (k - 1) * around + i, n = at + 1 + (k - 1) * around + ((i + 1) % around); if (k === 1) wi.push(at, n, c); else wi.push(c - around, n, c, c - around, n - around, n); }
-  }
-  // Every tree as a post and a ball of blossom, for its picture in the water.
-  const trees = grove.trees.map((t) => new THREE.Vector4(t.x, t.z, t.r, t.y + t.height)), crowns = grove.trees.map((t) => { const c = world.clouds.find((o) => o.crown && o.tree === t.id); return c ? new THREE.Vector4(c.x, c.y, c.z, c.r * 0.95) : new THREE.Vector4(t.x, t.y + t.height * 0.85, t.z, 5); });
-  const pond = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(wp, 3)).setIndex(wi);
-  const water = new THREE.Mesh(pond, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, defines: level ? {} : { LOW_LIGHT: "" },
-    uniforms: { ...uniforms, ...maps, ...ctx.sky.own, uDisc: { value: color.disc }, uBloomC: { value: color.bloomMid }, uFallen: { value: color.petal }, uScatter: { value: world.scatter }, uTrees: { value: trees }, uCrowns: { value: crowns } },
-    vertexShader: "varying vec3 vWorld; void main(){ vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }",
-    fragmentShader: /* glsl */ `
-      ${look.glsl.pars} ${SKY}
-      uniform sampler2D uLand, uShade, uScatter; uniform vec3 uDisc, uBloomC, uFallen; uniform vec4 uTrees[${trees.length}], uCrowns[${trees.length}]; varying vec3 vWorld;
-      ${LOW_AIR}
-      void main() {
-        vec2 q = vWorld.xz; vec4 L = ${onLand}; float open = texture2D(uShade, q / ${SIZE}.0 + 0.5).r;
-        float deep = vWorld.y - L.r + (texture2D(uNoise, q * 0.17).r - 0.5) * 0.10 + (texture2D(uNoise, q * 0.9).r - 0.5) * 0.03, shore = smoothstep(0.0, 0.02, deep);
-        if (shore < 0.01) discard;
-        vec3 v = normalize(vWorld - cameraPosition);
-        // Ripples: two breaths of wind, and rings round her feet.
-        vec2 w1 = texture2D(uNoise, q * 0.22 + uWind.xz * uTime * 0.012).rg - 0.5, w2 = texture2D(uNoise, q * 0.71 - uWind.zx * uTime * 0.021).rg - 0.5;
-        vec2 slope = (w1 * 0.6 + w2 * 0.4) * (0.030 + 0.05 * uWind.w);
-        vec2 toGirl = q - uGirl.xz; float ring = length(toGirl), wet = smoothstep(0.5, 0.1, abs(uGirl.y - vWorld.y)) * smoothstep(2.0, 0.2, ring);
-        slope += toGirl / max(ring, 0.05) * sin(ring * 22.0 - uTime * 7.0) * 0.07 * wet;
-        vec3 n = normalize(vec3(slope.x, 1.0, slope.y)), r = reflect(v, n); r.y = abs(r.y) + 0.02; r = normalize(r);
-        vec3 c = skyBase(r) * 1.3;
-        // The grove upside down. Each tree is where it really is, so its picture moves as she walks.
-        float rough = (texture2D(uNoise, vec2(atan(r.x, -r.z) * 3.1, r.y * 2.3)).r - 0.5), hides = 0.0, trunk = 0.0, puff = 0.0, near2 = 1e3;
-        for (int i = 0; i < ${trees.length}; i++) {
-          vec4 t = uTrees[i], b = uCrowns[i]; vec2 to = t.xy - q; float flat2 = length(r.xz), along = dot(to, r.xz) / flat2; if (along < 0.0) continue;
-          float aside = abs(to.x * r.z - to.y * r.x) / flat2, up = vWorld.y + along * r.y / flat2, wide = t.z * (1.25 - 0.6 * clamp((up - vWorld.y) / (t.w - vWorld.y), 0.0, 1.0));
-          float post = smoothstep(wide + 0.012 * along, wide - 0.012 * along, aside) * step(up, t.w); if (post > trunk) { trunk = post; near2 = along; }
-          vec3 bc = b.xyz - vWorld; float mid = dot(bc, r), off = length(bc - r * mid) + rough * b.w * 1.1, ball = smoothstep(b.w, b.w * 0.88, off) * step(0.0, mid);
-          if (ball > hides) { hides = ball; puff = clamp(0.5 + 0.5 * (vWorld.y + mid * r.y - b.y) / b.w - rough, 0.0, 1.0); }
-        }
-        c = mix(c, uTop * 0.22 + uMid * 0.05 + uMoon * 0.02, trunk * 0.9);
-        c = mix(c, uBloomC * (uSky * uSkyPower * 0.10 + uMoon * uMoonPower * 0.26 * smoothstep(0.40, 0.80, puff) + uLamp * 0.03), hides * 0.92); hides = max(hides, trunk); c *= vec3(0.74, 0.90, 1.16); // water takes some of the red
-        float moon = dot(r, uMoonDir), wide = cos(uNums.z * 0.5 * 0.01745); // as big as the one in the sky
-        c = mix(c, uDisc * 1.25, smoothstep(wide - 0.004, wide + 0.004, moon) * (1.0 - 0.75 * hides)); c += uMoon * 0.5 * pow(max(moon, 0.0), 24.0) * (1.0 - 0.7 * hides);
-        #ifndef LOW_LIGHT
-          ivec3 g = ivec3(clamp(floor((vWorld - vec3(-72.0, -3.0, -72.0)) / vec3(6.0, 5.0, 6.0)), vec3(0.0), vec3(23.0, 3.0, 23.0)));
-          for (int i = 0; i < 5; i++) { vec4 l = texelFetch(uLampMap, ivec2(g.x * 5 + i, g.z + g.y * 24), 0); if (l.w <= 0.0) break; vec3 to = normalize(l.xyz - vWorld); float aside = atan(to.x * r.z - to.z * r.x, dot(to.xz, r.xz)), over = to.y - r.y;
-            c += uLamp * uLampPower * (0.75 * exp(-aside * aside * 900.0 - over * over * 26.0) + 0.07 * exp(-aside * aside * 40.0 - over * over * 5.0)) * texelFetch(uLampLife, ivec2(int(l.w), 0), 0).r; } // each lantern is a long shaking streak
-        #endif
-        float fresnel = 0.16 + 0.84 * pow(1.0 - max(dot(-v, n), 0.0), 2.6);
-        // Close by you look into it: dark, with a pale bed near the bank.
-        vec3 bed = mix(uTop * 0.10, uMid * uSkyPower * 0.10 * (0.5 + texture2D(uNoise, q * 0.8).g), smoothstep(0.07, 0.01, deep)); c = bed * (1.0 - fresnel) + c * fresnel;
-        float spark = texture2D(uNoise, q * 1.7 + uTime * vec2(0.019, -0.013)).g * texture2D(uNoise, q * 2.1 - uTime * vec2(0.015, 0.022)).g;
-        c += uMoon * uMoonPower * smoothstep(0.42, 0.50, spark) * (0.05 + 0.30 * open) * pow(max(moon, 0.0), 3.0); // moonlight on the ripples
-        c += uMoon * uMoonPower * 0.10 * smoothstep(0.030, 0.012, deep) * (0.5 + 0.5 * sin(uTime * 1.2 + q.x * 3.0)); // a thin bright line where it meets the bank
-        // Petals float on it in slow rafts.
-        vec4 f = texture2D(uScatter, q * 0.40 + uWind.xz * uTime * 0.004 + w1 * 0.02); float raft = texture2D(uNoise, q * 0.13 + uTime * 0.002).r;
-        float lie = smoothstep(0.02, 0.08, smoothstep(0.42, 0.74, raft + 0.16 * smoothstep(0.05, 0.0, deep)) * 0.62 + 0.035 - f.b) * f.a;
-        c = mix(c, uFallen * (0.35 + 0.65 * f.r) * (uSky * uSkyPower * 0.42 + uMoon * uMoonPower * 0.40 * mix(0.35, 1.0, open) + uLamp * 0.10), lie);
-        gl_FragColor = vec4(lowAir(c, vWorld, open, vec3(0.0)), shore);
-      }`,
-  }));
-  water.renderOrder = 1; water.frustumCulled = false;
-  scene.add(water);
 
   // ---------- fireflies ----------
   const FLIES = [18, 40, 64][level], fly = new THREE.InstancedBufferGeometry(), home = [];
-  for (let i = 0; i < FLIES; i++) { // most of them near water
-    const p = grove.pools[i % grove.pools.length], a = rnd() * 6.28, d = i % 3 ? p.r + range(-1.5, 3.5) : range(4, 40), x = (i % 3 ? p.x : 0) + Math.cos(a) * d, z = (i % 3 ? p.z : 0) + Math.sin(a) * d;
+  for (let i = 0; i < FLIES; i++) { // most of them round the small islands
+    const p = grove.islets[i % grove.islets.length], a = rnd() * 6.28, d = i % 3 ? p.r + range(-1.5, 3.5) : range(4, 40), x = (i % 3 ? p.x : 0) + Math.cos(a) * d, z = (i % 3 ? p.z : 0) + Math.sin(a) * d;
     home.push(x, heightAt(x, z) + range(0.3, 1.7), z, rnd());
   }
   fly.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); fly.setIndex([0, 1, 2, 0, 2, 3]);
@@ -348,7 +282,7 @@ export function createGround(ctx) {
   events.on("detail", (d) => { detail = d; });
   const ahead = new THREE.Vector3();
   return {
-    land, clear, bush,
+    maps, clear, bush,
     update() {
       const eye = ctx.camera.position, above = eye.y - heightAt(eye.x, eye.z);
       // From up in the trees grass is too small to see.

@@ -30,4 +30,4 @@
 .sakura-stick{position:absolute;left:16px;bottom:24px;width:132px;height:132px;border-radius:50%;border:2px solid #ffffff66;background:#ffffff1a;touch-action:none}
 .sakura-jump,.sakura-leap{position:absolute;right:20px;width:96px;height:96px;border-radius:50%;border:2px solid #ffffff88;background:#2a1650a8;font-weight:700!important}
 .sakura-jump{bottom:28px}.sakura-leap{bottom:138px;right:34px;width:72px;height:72px;background:#ffe9b8!important;color:#2a1650!important}.sakura-leap:disabled{opacity:.35}
-@media (max-aspect-ratio:1/1){.sakura-title{place-content:end center;justify-items:center;text-align:center;padding:24px 24px 8vh;background:linear-gradient(transparent 34%,#140a2cd8 72%)}.sakura-title h1{max-width:none;font-size:clamp(38px,11vw,84px)}.sakura-box{padding:16px 34px 14px;font-size:18px}}
+@media (max-aspect-ratio:1/1){.sakura-title{place-content:end center;justify-items:center;text-align:center;padding:24px 24px 8vh;background:linear-gradient(transparent 40%,#140a2cb8 76%)}.sakura-title h1{max-width:none;font-size:clamp(38px,11vw,84px)}.sakura-box{padding:16px 34px 14px;font-size:18px}}

@@ -1,7 +1,7 @@
 // Draws the trees that grove.js laid out: roots, trunks, branches, blossom and
 // lanterns, and shows which branch comes next. The ground, and everything that
 // stands on it or hangs in the trees, is in props.js.
-import { axisAt, heightAt, mulberry, pointOn } from "./grove.js";
+import { AXIS, axisAt, mulberry, pointOn } from "./grove.js";
 import { createProps } from "./props.js";
 
 const TAU = Math.PI * 2;
@@ -114,7 +114,7 @@ export function createWorld(ctx) {
       const a0 = (k / roots) * TAU + turn + range(-0.25, 0.25), len = big ? range(3.4, 7) : range(1.5, 3.4), r0 = tree.r * range(0.26, 0.4), curl = range(-0.5, 0.5), q = [], n = [6, 8, 10][fine];
       for (let j = 0; j <= n; j++) {
         const f = j / n, d = tree.r * 0.62 + len * f, a = a0 + curl * f * f + 0.10 * Math.sin(f * 9 + k * 2), x = tree.x + Math.cos(a) * d, z = tree.z + Math.sin(a) * d, r = lerp(r0, 0.045, f ** 0.62);
-        q.push({ x, y: heightAt(x, z) + r * (0.75 - 1.9 * Math.min(0.62, f)) + tree.r * 0.5 * Math.exp(-f * 7), z, r });
+        q.push({ x, y: grove.heightAt(x, z) + r * (0.75 - 1.9 * Math.min(0.62, f)) + tree.r * 0.5 * Math.exp(-f * 7), z, r });
       }
       tube(q, fine > 1 ? 6 : 4);
     }
@@ -184,6 +184,12 @@ export function createWorld(ctx) {
     clouds.push({ x: c.x, y: c.y - 1.7, z: c.z, r: reach * 0.8, h: 1.15, tree: tree.id, crown: true });
     for (let i = 0; i < 6; i++) { const an = (i / 6) * TAU + turn, d = reach * 0.66; clouds.push({ x: c.x + Math.cos(an) * d, y: roof(d) - 0.7, z: c.z + Math.sin(an) * d, r: reach * 0.32, h: 0.9, tree: tree.id }); }
 
+    return { geo: wood(), far: J, tree };
+  });
+  look.setCanopy(clouds); // before anything is baked
+
+  // Everything that `tube` has made, as one geometry.
+  function wood() {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
@@ -196,9 +202,26 @@ export function createWorld(ctx) {
       v.set(N.getX(p) + N.getX(q), N.getY(p) + N.getY(q), N.getZ(p) + N.getZ(q)).normalize();
       N.setXYZ(p, v.x, v.y, v.z); N.setXYZ(q, v.x, v.y, v.z);
     }
-    return { geo, far: J, tree };
-  });
-  look.setCanopy(clouds); // before anything is baked
+    return geo;
+  }
+
+  // Two boughs that are only in the picture behind the title. They hang into its corners from
+  // trees that aren't there. [from, bent toward, to, thickness]
+  P = []; U = []; W = []; I = []; J = []; seams = [];
+  const guest = { id: grove.trees.length, middle: { x: AXIS - 6, y: 7, z: -29 } };
+  for (const [a, m, b, r] of [
+    [[-6.6, 6.2, -28.6], [-4.4, 6.1, -31.0], [-1.3, 3.9, -34.2], 0.15], [[-6.4, 4.4, -29.6], [-5.0, 4.9, -31.4], [-3.9, 3.7, -33.0], 0.08], [[7.4, 6.4, -32.4], [5.6, 6.6, -34.0], [2.9, 5.35, -35.2], 0.11],
+  ].map((k) => k.map((p) => (p.length ? { x: AXIS + p[0], y: p[1], z: p[2] } : p)))) {
+    const line = bend(a, m, b, 12, r, 0.022, 0.12); tube(line, 8);
+    for (let i = 1; i <= 12; i++) for (const s of [-1, 1]) {
+      const p = line[i], l = range(0.3, 0.85), an = rnd() * TAU, e = { x: p.x + Math.cos(an) * l, y: p.y + s * range(0.02, 0.42), z: p.z + Math.sin(an) * l * 0.7 };
+      tube(bend(p, { x: (p.x + e.x) / 2, y: p.y + s * 0.05, z: (p.z + e.z) / 2 }, e, 2, 0.026, 0.01, 0.03), 3, { thin: true });
+      puff(guest, e.x, e.y, e.z, small() * 0.62);
+      if (rnd() < 0.5) puff(guest, p.x + range(-0.12, 0.12), p.y + range(-0.1, 0.2), p.z, small() * 0.5);
+      if (rnd() < 0.34) hangs.push({ x: e.x, y: e.y, z: e.z, len: range(0.5, 1.25), tree: guest.id });
+    }
+  }
+  const bough = wood();
 
   // The next branch: its curve (as in pointOn), where on it she lands, and how strongly it shows. Wood and blossom both read it.
   const aim = { uAimA: { value: new THREE.Vector4() }, uAimB: { value: new THREE.Vector4() }, uAimC: { value: new THREE.Vector3() }, uDisc: { value: color.disc } };
@@ -269,7 +292,7 @@ export function createWorld(ctx) {
     geo.setIndex(all);
     const mesh = new THREE.Mesh(geo, woodMat), bark = { mesh, near: true, mid: geo.boundingSphere.center };
     mesh.castShadow = mesh.receiveShadow = true;
-    mesh.onBeforeRender = () => { if (bark.near) geo.setDrawRange(0, full); else geo.setDrawRange(full, all.length - full); };
+    mesh.onBeforeRender = () => { if (bark.near && !ctx.shared.mirrored) geo.setDrawRange(0, full); else geo.setDrawRange(full, all.length - full); };
     mesh.onBeforeShadow = () => geo.setDrawRange(full, all.length - full);
     scene.add(mesh);
     return bark;
@@ -279,7 +302,7 @@ export function createWorld(ctx) {
   // Painted cards, turned most of the way to the camera. One mesh per tree: trees
   // out of view cost nothing, and far trees draw fewer, larger cards.
   const per = [0.5, 1, 1.75][fine], scale = [1.36, 1, 0.86][fine], lamp = {}, crowns = [];
-  const byTree = grove.trees.map(() => []);
+  const byTree = [...grove.trees, guest].map(() => []);
   const nearest = (x, y, z) => { let best = 0, d0 = 99; for (let i = 0; i < grove.lamps.length; i++) { const l = grove.lamps[i], d = Math.abs(l.x - x) + Math.abs(l.y - y) + Math.abs(l.z - z); if (d < d0) { d0 = d; best = i; } } return best; };
   const warm = (p) => p / (6 + p * 3); // near a lantern it levels off, so that no single card burns orange among violet ones
   for (const p of puffs) {
@@ -325,7 +348,8 @@ export function createWorld(ctx) {
     mesh.position.copy(mid);
     mesh.onBeforeRender = () => {
       const u = bloomMat.uniforms, l = u.uLeak.value;
-      u.uShare.value = entry.share; u.uPer.value = 1 / n; l.w = entry.leak;
+      const share = ctx.shared.mirrored ? entry.share * 0.5 : entry.share; // in the lake half of them are enough
+      geo.instanceCount = Math.ceil(n * share); u.uShare.value = share; u.uPer.value = 1 / n; l.w = entry.leak;
       if (entry.crown) { l.x = entry.crown.x; l.y = entry.crown.y; l.z = entry.crown.z; }
       bloomMat.uniformsNeedUpdate = true;
     };
@@ -425,6 +449,10 @@ export function createWorld(ctx) {
     e.crown = { x: tree.crown.x, y: tree.crown.y - 1.4, z: tree.crown.z }; e.tree = i; e.leak = 1;
   });
 
+  for (const k of byTree[guest.id]) { k[8] = Math.max(k[8], 0.10); k[10] = 1; } // nothing shades them
+  const extra = [cardMesh(byTree[guest.id], { x: AXIS, y: 5, z: -32 }).mesh, new THREE.Mesh(look.bake(bough) ?? bough, woodMat)];
+  extra.forEach((m) => { m.visible = false; }); scene.add(extra[1]);
+
   // ---------- lanterns ----------
   // Hung under branches; a few small ones sit in each crown and burn until the moon has been watched from there.
   const lanterns = [], leaks = new Float32Array(grove.trees.length).fill(1), leakMap = new THREE.DataTexture(leaks, leaks.length, 1, THREE.RedFormat, THREE.FloatType);
@@ -510,7 +538,7 @@ export function createWorld(ctx) {
       }`,
     fragmentShader: `${look.glsl.pars}\nuniform vec3 uDisc; varying float vGlow; varying vec3 vWorld; void main(){ vec3 c = uDisc * 1.9 * vGlow; gl_FragColor = vec4(mix(atmosphere(c, vWorld), c, 0.6), 1.0); }`,
   }));
-  rise.frustumCulled = false;
+  rise.frustumCulled = false; rise.layers.set(1);
   scene.add(rise);
   const roofAt = (x, z) => { let y = -99; for (const t of grove.trees) { const d = Math.hypot(t.crown.x - x, t.crown.z - z); if (d < 8.5) y = Math.max(y, t.crown.y - 0.3 - d * d * 0.05); } return y; };
   let shown = -1, fromAbove = false;
@@ -535,12 +563,17 @@ export function createWorld(ctx) {
     rise.visible = A.w > 0.02;
   }
 
+  const home = extra[0].position.clone();
   let detail = 1; // drops below 1 on a slow device
   events.on("detail", (d) => { detail = d; });
   events.on("reset", () => { leaks.fill(1); leakMap.needsUpdate = true; });
 
   const world = {
     clouds, cardMesh, scatter,
+    // The boughs in the corners of the title, moved by this much; null hides them.
+    frame(by) {
+      extra.forEach((m, i) => { m.visible = !!by; if (by) m.position.copy(by); if (by && !i) m.position.add(home); });
+    },
     // How deep inside blossom a point is, 0 to 1.
     canopyAt(x, y, z) {
       let best = 0;
@@ -556,7 +589,6 @@ export function createWorld(ctx) {
       for (const c of crowns) {
         const far = Math.hypot(eye.x - c.mid.x, eye.y - c.mid.y, eye.z - c.mid.z);
         c.share = Math.min(1, Math.max(c.least, 1.25 - far / c.reach)) * detail;
-        c.geo.instanceCount = Math.ceil(c.count * c.share);
         if (c.tree === undefined) continue;
         const want = state.watched.has(c.tree) ? 0 : 1;
         if (Math.abs(want - leaks[c.tree]) > 0.004) { leaks[c.tree] += (want - leaks[c.tree]) * Math.min(1, dt * 0.9); leakMap.needsUpdate = true; }
@@ -570,6 +602,7 @@ export function createWorld(ctx) {
   };
   ctx.world = world; // props.js already needs it
   const props = createProps(ctx);
+  world.maps = props.maps; // the shape of the islands, for lake.js
   return world;
 }
 
