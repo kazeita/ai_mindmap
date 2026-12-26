@@ -31,7 +31,7 @@ export function createWolves(ctx) {
     act(index, actor) { actors[index] = actor || null; },
     update(dt, t) {
       const acting = state.phase === "story" || state.phase === "title", thief = acting ? null : thinkPack(pack, {
-        girl: state.girl, view: ctx.view, moons: state.moons, time: t, moonDir: shared.uMoonDir.value,
+        girl: state.girl, view: ctx.view, moons: state.moons, time: t, moonDir: shared.uMoonDir.value, eye: ctx.camera.position, half: Math.tan((ctx.sky.moonSize() * Math.PI) / 360),
         hunting: state.phase === "play", watching: state.watch > 0, resting: state.watch > 0 || state.rest > 0, foresee: ctx.player?.foresee,
       }, dt);
       if (pack.warned) { events.emit("warn", { wolf: pack.warned }); pack.warned = null; }

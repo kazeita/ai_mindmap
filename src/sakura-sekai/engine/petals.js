@@ -48,13 +48,20 @@ export function createPetals(ctx) {
     return g;
   };
   const { outline, paint, turn } = petalPaint(look);
+  const beside = `
+    // 0 for a petal that would lie on Ten-chan in the picture.
+    float beside(vec3 p) {
+      vec3 to = p - cameraPosition; vec2 her = uGirl.xz - cameraPosition.xz; float far = max(length(her), 0.01), on = max(dot(to.xz, her) / far, 0.05);
+      float side = abs(to.x * her.y - to.z * her.x) / on, high = cameraPosition.y + to.y * far / on - uGirl.y; // where it is seen, measured at her distance
+      return 1.0 - step(on, far) * smoothstep(0.46, 0.30, side) * smoothstep(-0.15, 0.0, high) * smoothstep(1.80, 1.62, high);
+    }`;
   const tints = petalTints(color);
   const drift = { value: new THREE.Vector3() }, share = { value: 1 }, dry = { value: new THREE.Vector4(0, 0, 0, 1) }; // dry: no petal falls behind this plane, which is Grandma's room
   // box: they fill a cube that reaches this far from the camera; small, large: from half a petal's length to this.
   const rain = (count, box, small, large) => new THREE.Mesh(shape(count), new THREE.ShaderMaterial({
     side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...uniforms, ...tints, uDrift: drift, uShare: share, uDry: dry },
     vertexShader: /* glsl */ `
-      attribute vec4 aSeed; uniform float uTime, uShare; uniform vec3 uDrift; uniform vec4 uDry; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP; ${look.canopy.glsl} ${turn}
+      attribute vec4 aSeed; uniform float uTime, uShare; uniform vec3 uDrift, uGirl; uniform vec4 uDry; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP; ${look.canopy.glsl} ${turn} ${beside}
       void main() {
         const float B = ${box.toFixed(1)}; vec4 s = aSeed; float t = uTime * (0.7 + 0.6 * s.w) + s.x * 40.0;
         vec3 p = s.xyz * 2.0 * B; p.y -= uTime * (0.55 + 0.5 * s.w); p += uDrift * (0.7 + 0.6 * s.w);
@@ -62,7 +69,7 @@ export function createPetals(ctx) {
         p.xz += 0.9 * sin(p.zx * 0.42 + vec2(uTime * 0.37, uTime * 0.29) + p.y * 0.3); // currents in the air gather them into streams
         p = mod(p - cameraPosition + B, 2.0 * B) - B; float d = length(p);
         vec3 a = vec3(t * (0.8 + 1.8 * s.y), t * (1.6 - 1.2 * s.z) + s.y * 6.0, s.z * 6.0 + sin(t) * 0.8); // some tumble, some only sway round
-        vP = position.xy; vTint = fract(s.x * 13.7); float size = mix(${small.toFixed(3)}, ${large.toFixed(3)}, s.w * s.w); size = max(size, d * 0.0013) * smoothstep(0.5, 2.0, d);
+        vP = position.xy; vTint = fract(s.x * 13.7); float size = mix(${small.toFixed(3)}, ${large.toFixed(3)}, s.w * s.w); size = max(size, d * 0.0013) * smoothstep(0.5, 2.0, d) * beside(cameraPosition + p);
         vN = spin(vec3(-position.x * 0.8, 0.0, 1.0), a); vWorld = cameraPosition + p + spin(position, a) * size;
         vFade = step(fract(s.w * 7.31) * 0.999, uShare) * smoothstep(B, B * 0.8, d) * smoothstep(0.35, 0.8, d) * step(0.0, dot(vec4(vWorld, 1.0), uDry)); vGlow = 0.10 + 0.25 * s.y * smoothstep(16.0, 4.0, vWorld.y); vMoon = 0.12 + 1.05 * moonLeft(cameraPosition + p);
         gl_Position = vFade < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
@@ -102,14 +109,14 @@ export function createPetals(ctx) {
   const thrown = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...uniforms, ...tints },
     vertexShader: /* glsl */ `
-      attribute vec4 aSeed, aFrom, aVel; uniform float uTime; uniform vec4 uWind; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP; ${look.canopy.glsl} ${turn}
+      attribute vec4 aSeed, aFrom, aVel; uniform float uTime; uniform vec3 uGirl; uniform vec4 uWind; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP; ${look.canopy.glsl} ${turn} ${beside}
       void main() {
         vP = position.xy; vTint = aSeed.z; float t = uTime - aFrom.w, life = 2.6 + aSeed.w; vFade = step(0.0, t) * step(t, life) * smoothstep(life, life - 0.8, t);
         float slow = (1.0 - exp(-t * 2.6)) / 2.6; vec3 p = aFrom.xyz + aVel.xyz * slow + uWind.xyz * uWind.w * t * 0.9; p.y += (aVel.w - 0.55 * min(t, 1.0)) * t; // aVel.w: some are carried upward
         p += vec3(sin(t * 3.0 + aSeed.x * 9.0), 0.0, cos(t * 2.6 + aSeed.y * 9.0)) * 0.16 * min(t, 1.5);
         // Small close to the camera, or they would hide her.
         vec3 a = aSeed.xyz * 6.28 + vec3(5.0, 3.6, 2.0) * t; vN = spin(vec3(-position.x * 0.8, 0.0, 1.0), a);
-        vWorld = p + spin(position, a) * mix(0.045, 0.085, aSeed.w) * smoothstep(0.0, 0.08, t) * smoothstep(0.7, 2.8, length(p - cameraPosition)); vGlow = 0.25; vMoon = 0.25 + 0.9 * moonLeft(p);
+        vWorld = p + spin(position, a) * mix(0.045, 0.085, aSeed.w) * smoothstep(0.0, 0.08, t) * smoothstep(0.7, 2.8, length(p - cameraPosition)) * beside(p); vGlow = 0.25; vMoon = 0.25 + 0.9 * moonLeft(p);
         gl_Position = vFade < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: paint,
@@ -125,11 +132,12 @@ export function createPetals(ctx) {
   const petals = {
     dry,
     // Two ribbons of petals that wind upward around (x, z), for the picture behind the title.
+    // They end at her head, or the wind would carry them across the piece the moon is missing.
     spiral(x, y, z, t, dt) {
       const r = ctx.rng;
       for (owed += dt * 90 * detail; owed > 1; owed--) {
         const s = ((t * 0.30 + (owed % 2 < 1 ? 0 : 0.5)) % 1), a = t * 2.4 + (owed % 2 < 1 ? 0 : 3.1416) + r() * 0.5, w = 0.55 + 1.0 * s + 0.14 * r();
-        throwOne(x + Math.cos(a) * w, y + 3.6 * s + 0.25 * r(), z + Math.sin(a) * w, -Math.sin(a) * 1.1, 0.4, Math.cos(a) * 1.1, 0.75 + 0.3 * r());
+        throwOne(x + Math.cos(a) * w, y + 1.7 * s + 0.2 * r(), z + Math.sin(a) * w, -Math.sin(a) * 1.1, 0.3, Math.cos(a) * 1.1, 0.62 - 0.5 * s + 0.15 * r());
       }
       geo.attributes.aFrom.needsUpdate = geo.attributes.aVel.needsUpdate = true;
     },

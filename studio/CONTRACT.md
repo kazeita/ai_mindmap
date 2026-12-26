@@ -67,7 +67,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - also on `girl`, from the game designer: `chain` 0..1 (speed built up by jumping on without stopping), `glow` 0..1 (light in the stone: every landing adds some, at 1 she can leap to a treetop, and the leap uses it up), `safe` (seconds nothing can catch her), `flip` (a second jump in mid-air), `vy` (vertical speed). `speed` is horizontal, in the air too.
 - `pace`: 1, or less for a moment of slow motion after a narrow dodge.
 - `aim {branch, t, x, y, z}`: where the next jump lands; `branch` is -1 when there is nowhere.
-- `wolves [{id,x,y,z,yaw,pitch,roll,speed,mode,time,charge,size,necklace}]`. Modes: `roam, chase, aim, dive, recover, howl, carry`. `charge` is 0..1 during the warning before a dive.
+- `wolves [{id,x,y,z,yaw,pitch,roll,speed,mode,time,charge,size,necklace}]`. Modes: `roam, chase, aim, dive, recover, howl, carry`. `charge` is 0..1 during the warning before a dive. A howling wolf stops on its side of the ring, seen from the camera never in front of the missing piece (`wolves.test.js`).
 - `moons`, `best`, `record`, `watch` 1 while she can catch the moon, `ring {on, size, show, hit, match, tries}` the circle that closes in on it (size 1 fits), `rest` seconds the wolves still hold back, `watched` set of tree ids.
 
 ## grove

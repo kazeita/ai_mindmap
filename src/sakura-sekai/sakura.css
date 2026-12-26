@@ -17,7 +17,7 @@
 .sakura-levels button:hover{background:#4a2c8ce6}
 .sakura-levels button[aria-pressed=true]{background:#ffe9b8;color:#2a1650;font-weight:700}
 .sakura-go:focus-visible,.sakura-levels button:focus-visible{outline:0;box-shadow:inset 0 0 0 3px #7a4ce0}
-.sakura-end{align-content:end;padding-bottom:9vh;background:linear-gradient(transparent 45%,#140a2ccc)}
+.sakura-end{align-content:end;padding-bottom:9vh;background:radial-gradient(330px 62% at 50% 76%,#140a2cd0 25%,transparent),linear-gradient(transparent 55%,#140a2c99)}
 .sakura-novel{position:absolute;inset:0;pointer-events:none}
 .sakura-novel button{pointer-events:auto}
 .sakura-box{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);width:min(780px,94vw);min-height:124px;padding:18px 46px 16px;display:grid;gap:6px;align-content:start;text-align:left;font-size:19px;line-height:1.5;border:0;outline:0;background:linear-gradient(180deg,#2d185ad9,#140a2cf2);box-shadow:inset 0 1px 0 #ffe9b8b0,inset 0 -1px 0 #ffffff26;clip-path:polygon(28px 0,100% 0,calc(100% - 28px) 100%,0 100%)}
@@ -39,5 +39,5 @@
 .sakura-stick{position:absolute;left:16px;bottom:24px;width:132px;height:132px;border-radius:50%;border:2px solid #ffffff66;background:#ffffff1a;touch-action:none}
 .sakura-jump,.sakura-leap{position:absolute;right:20px;width:96px;height:96px;border-radius:50%;border:2px solid #ffffff88;background:#2a1650a8;font-weight:700!important}
 .sakura-jump{bottom:28px}.sakura-leap{bottom:138px;right:34px;width:72px;height:72px;background:#ffe9b8!important;color:#2a1650!important}.sakura-leap:disabled{opacity:.35}
-@media (max-aspect-ratio:1/1){.sakura-title{place-content:end center;justify-items:center;text-align:center;gap:11px;padding:24px 24px 3vh;background:linear-gradient(transparent 40%,#140a2cb8 76%)}.sakura-title h1{max-width:none;font-size:clamp(38px,11vw,84px)}.sakura-box{padding:16px 34px 14px;font-size:18px}}
+@media (max-aspect-ratio:1/1){.sakura-end{background:linear-gradient(transparent 34%,#140a2ca6 56%,#140a2ce0 86%)}.sakura-title{place-content:end center;justify-items:center;text-align:center;gap:11px;padding:24px 24px 3vh;background:linear-gradient(transparent 40%,#140a2cb8 74%,#140a2cf2 88%)}.sakura-title h1{max-width:none;font-size:clamp(38px,11vw,84px)}.sakura-box{padding:16px 34px 14px;font-size:18px}}
 @media (max-height:520px) and (min-aspect-ratio:1/1){.sakura-title{gap:8px;padding-top:8px;padding-bottom:8px}.sakura-title h1{max-width:none;font-size:38px}.sakura-title p{font-size:15px}.sakura .sakura-go,.sakura-wait{min-height:44px}.sakura-end{gap:8px;padding-bottom:3vh}}
