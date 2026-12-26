@@ -22,9 +22,9 @@ export const TUNE = {
   // Catching the moon: a circle closes in on it, and she presses when it fits.
   ring: {
     wait: 0.9, again: 0.7,            // seconds before the first circle, and after a miss
-    from: 2.4,                        // how wide it starts, in moons
+    from: 1.75,                       // how wide it starts, in moons
     time: [3, 2.8, 2.6, 2.4, 2.2, 2, 1.85, 1.7, 1.6, 1.5, 1.4], // seconds until it fits
-    window: [0.2, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12], // how far off still counts
+    window: [0.107, 0.1, 0.096, 0.091, 0.086, 0.08, 0.075, 0.07, 0.064], // how far off still counts, in moons
     perfect: 0.35,                    // share of the window that is perfect: the wolves rest longer
     tries: 3,
   },

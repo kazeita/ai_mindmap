@@ -3,6 +3,8 @@
 // and the colour grade turn it into what you see.
 //   post.focus(distance, amount)   depth of field for story scenes; amount 0 turns it off
 //   post.flash / post.fade         0..1, white over everything / black over everything
+const WAVE = 3.6; // how fast the wave from a caught moon grows: 9 m after half a second, 55 m after one, the city after 1.7
+
 export function createPost(ctx) {
   const { THREE, renderer, scene, camera, palette, shared, art, quality } = ctx;
   const { color, num } = palette, low = quality === "low";
@@ -15,7 +17,9 @@ export function createPost(ctx) {
   main.depthTexture.type = THREE.UnsignedIntType;
   const LEVELS = low ? 4 : 6;
   const down = Array.from({ length: LEVELS }, () => target()), up = Array.from({ length: LEVELS - 1 }, () => target());
-  const shaft = target(), blur = low ? null : target();
+  const shaft = target(), blur = low ? null : target(), nook = low ? null : target(), calm = low ? null : target();
+  // The last picture of the night before, see `freeze`.
+  const before = target({ type: THREE.UnsignedByteType }), beforeAt = new THREE.Matrix4(), toWorld = new THREE.Matrix4(), front = new THREE.Vector4(0, 0, 0, -1);
 
   const quad = new THREE.Mesh(new THREE.BufferGeometry(), null), flatScene = new THREE.Scene(), flatCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   quad.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -58,6 +62,27 @@ export function createPost(ctx) {
       float off = length((vUv - at.xy) * vec2(wide, 1.0)) / at.w; // never burn out the moon's own face
       gl_FragColor = vec4(c / float(STEPS) * at.z * smoothstep(0.7, 2.6, off), 1.0);
     }`, { STEPS: low ? 14 : 28, DECAY: low ? "0.9" : "0.95" });
+  // Soft shade where things meet, at half the sharpness of the picture.
+  const back = new THREE.Matrix4();
+  const meet = nook && pass({ depth: T(), back: { value: back }, eye: { value: camera.position }, shape: { value: new THREE.Vector4() } }, /* glsl */ `
+    uniform highp sampler2D depth; uniform mat4 back; uniform vec3 eye; uniform vec4 shape; // size of a pixel, how large a metre is one metre away, width / height
+    vec3 at(vec2 uv) { vec4 w = back * vec4(vec3(uv, texture2D(depth, uv).r) * 2.0 - 1.0, 1.0); return w.xyz / w.w; }
+    void main() {
+      vec3 P = at(vUv); float far = length(P - eye), shade = 0.0;
+      if (far < 70.0) {
+        // Sixteen starting points in a fixed pattern: settle averages just as many, so no noise is left.
+        ivec2 c = ivec2(gl_FragCoord.xy) & 3; float n = (float((((c.x ^ c.y) & 1) << 3) | ((c.y & 1) << 2) | (((c.x ^ c.y) & 2)) | ((c.y & 2) >> 1)) + 0.5) / 16.0;
+        vec2 e = shape.xy; vec3 l = P - at(vUv - vec2(e.x, 0.0)), r = at(vUv + vec2(e.x, 0.0)) - P, b = P - at(vUv - vec2(0.0, e.y)), t = at(vUv + vec2(0.0, e.y)) - P;
+        vec3 N = normalize(cross(dot(l, l) < dot(r, r) ? l : r, dot(b, b) < dot(t, t) ? b : t));
+        float R = min(shape.z * 0.62 / far, 0.16);
+        for (int i = 0; i < SHADE; i++) {
+          float a = (n + float(i)) * 2.39996 * 1.7, q = (float(i) + 0.4 + 0.5 * n) / float(SHADE); vec3 v = at(vUv + vec2(cos(a) / shape.w, sin(a)) * R * q) - P; float d = dot(v, v);
+          shade += max(dot(v, N) / sqrt(d + 1e-4) - 0.12, 0.0) * smoothstep(0.62, 0.0, d);
+        }
+      }
+      gl_FragColor = vec4(shade / float(SHADE), 0.0, 0.0, 1.0);
+    }`, { SHADE: quality === "high" ? 10 : 6 });
+  const settle = nook && pass({ tex: { value: nook.texture }, px: V2() }, "uniform sampler2D tex; uniform vec2 px; void main(){ vec2 m = vUv - px * 0.5; gl_FragColor = (texture2D(tex, m - px) + texture2D(tex, m + px) + texture2D(tex, m + vec2(px.x, -px.y)) + texture2D(tex, m + vec2(-px.x, px.y))) * 0.25; }");
   const lens = blur && pass({ tex: T(), depth: T(), px: V2(), focus: { value: new THREE.Vector4() } }, /* glsl */ `
     uniform sampler2D tex, depth; uniform vec2 px; uniform vec4 focus; // distance, amount, near, far
     float away(vec2 uv) { float z = texture2D(depth, uv).r * 2.0 - 1.0; return 2.0 * focus.z * focus.w / (focus.w + focus.z - z * (focus.w - focus.z)); }
@@ -75,7 +100,13 @@ export function createPost(ctx) {
     tex: T(), bloomTex: T(), shaftTex: T(), depth: T(), range: V2(), size: V2(), time: shared.uTime,
     grade: { value: new THREE.Vector4() },  // exposure, contrast, saturation, bloom
     tint: { value: color.shadowTint }, moon: { value: color.moon }, trim: { value: new THREE.Vector4() }, // vignette, grain, flash, fade
+    meetTex: T(), meetPx: V2(), before: { value: before.texture }, beforeAt: { value: beforeAt }, toWorld: { value: toWorld }, front: { value: front }, eye: { value: camera.position }, moonDir: shared.uMoonDir, disc: { value: color.disc },
+    her: shared.uGirl, herBox: { value: new THREE.Vector4() }, edge: { value: new THREE.Vector4() },
   }, /* glsl */ `
+    #ifdef MEET
+      uniform sampler2D meetTex; uniform vec2 meetPx;
+    #endif
+    uniform sampler2D before; uniform mat4 beforeAt, toWorld; uniform vec4 front; uniform vec3 eye, moonDir, disc, her; uniform vec4 herBox, edge; // where she is on the screen; the way to the moon on the screen, how wide her bright edge is one metre away, its strength
     uniform sampler2D tex, bloomTex, shaftTex, depth; uniform vec2 size, range; uniform float time; uniform vec4 grade, trim; uniform vec3 tint, moon;
     float grain(vec2 p) { uvec2 q = uvec2(p) * uvec2(1597334673u, 3812015801u); return float((q.x ^ q.y) * 1597334673u) / 4294967295.0; }
     // Uchimura's curve: keeps pinks pink where the usual film curve turns them grey.
@@ -89,6 +120,21 @@ export function createPost(ctx) {
     float away(vec2 uv) { float z = texture2D(depth, uv).r * 2.0 - 1.0; return 2.0 * range.x * range.y / (range.y + range.x - z * (range.y - range.x)); }
     void main() {
       vec3 c = texture2D(tex, vUv).rgb;
+      // A caught moon: how long ago the wave of light passed this place (below 0: not yet), and what was here before.
+      float since = 9.0, old = 0.0; vec2 was = vUv;
+      if (front.w >= 0.0) {
+        float z = texture2D(depth, vUv).r; vec4 w = toWorld * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 p = w.xyz / w.w, D = normalize(p - eye);
+        #ifdef CALM
+          old = 1.0 - smoothstep(0.0, 1.4, front.w);
+        #else
+          // Over land and water it runs out from her, in the sky from the moon.
+          float turn = atan(D.x, -D.z);
+          since = z > 0.99999 ? front.w - 0.22 - acos(clamp(dot(D, moonDir), -1.0, 1.0)) * 1.15 + 0.006 * sin(turn * 9.0 + D.y * 13.0) : front.w - log(max(length(p - front.xyz), 1.5) / 1.5) / ${WAVE};
+          old = smoothstep(0.012, -0.012, since);
+        #endif
+        vec4 o = beforeAt * vec4(p, 1.0); was = o.xy / o.w * 0.5 + 0.5; vec2 e = min(was, 1.0 - was); old *= smoothstep(-0.07, -0.03, min(e.x, e.y)); // the camera moves a little: past its edge the old picture goes on for a few pixels
+        c *= 1.0 + 1.1 * exp(-max(since, 0.0) * 5.0); // still wet with light
+      }
       #if TAPS > 0
         // A soft cool shade behind everything that stands in front of something else: it lifts the near off the far.
         float here = away(vUv), behind = 0.0;
@@ -100,6 +146,22 @@ export function createPost(ctx) {
           c *= mix(vec3(1.0), vec3(0.50, 0.56, 0.74), behind / float(TAPS) * 0.8);
         }
       #endif
+      #ifdef MEET
+        c *= mix(vec3(1.0), vec3(0.34, 0.26, 0.46), min(texture2D(meetTex, vUv + meetPx * 0.5).r * 1.5, 0.85));
+      #endif
+      // Moonlight along her outline: wherever the world right behind her edge is far away. It is as wide close up as from
+      // the next tree, so she stands out from any distance.
+      if (all(greaterThan(vUv, herBox.xy)) && all(lessThan(vUv, herBox.zw))) {
+        float z = texture2D(depth, vUv).r, d = away(vUv); vec4 w = toWorld * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 p = w.xyz / w.w - her;
+        if (p.y > 0.03 && p.y < 1.8 && dot(p.xz, p.xz) < 0.36) {
+          vec2 e = vec2(size.y / size.x, 1.0) * clamp(edge.z / d, 1.2 / size.y, 4.0 / size.y); float line = 0.0;
+          for (int i = 0; i < 8; i++) { // from each side, strongest from where the moonlight comes; the second look, half as far, makes it fade inward
+            float a = float(i) * 0.785398; vec2 q = vec2(cos(a), sin(a));
+            line = max(line, (0.4 * smoothstep(0.30, 0.55, away(vUv + q * e) - d) + 0.6 * smoothstep(0.30, 0.55, away(vUv + q * e * 0.45) - d)) * (0.16 + 0.84 * max(dot(q, edge.xy), 0.0)));
+          }
+          c += (moon * 0.45 + c * 2.0) * line * edge.w;
+        }
+      }
       c += texture2D(bloomTex, vUv).rgb * grade.w * 0.25 + texture2D(shaftTex, vUv).rgb * moon;
       c = film(c * grade.x);
       float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -117,15 +179,21 @@ export function createPost(ctx) {
       c = mix(mix(c, vec3(1.0, 0.97, 0.93), trim.z), vec3(0.01, 0.01, 0.03), trim.w);
       c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
       c = mix(c, smoothstep(0.0, 1.0, c), 0.30); // deeper shadows, clean lights
+      if (front.w >= 0.0) {
+        c = mix(c, texture2D(before, was).rgb, old);
+        float crest = since > 0.0 ? exp(-since * 11.0) : exp(since * 26.0), glow = since > 0.0 ? exp(-since * 4.0) * 0.20 : exp(since * 6.0) * 0.26;
+        c = 1.0 - (1.0 - c) * (1.0 - clamp(sqrt(disc) * (crest * 0.80 + glow) * smoothstep(3.4, 2.2, front.w), 0.0, 1.0));
+      }
       float g = grain(gl_FragCoord.xy + floor(fract(time * 0.37) * 640.0) * vec2(7.0, 13.0)) - 0.5;
       gl_FragColor = vec4(c + g * trim.y, 1.0);
-    }`, { TAPS: quality === "high" ? 9 : low ? 0 : 5 });
+    }`, { ...(nook && { MEET: "" }), TAPS: quality === "high" ? 9 : low ? 0 : 5, ...(ctx.reducedMotion && { CALM: "" }) });
 
   const draw = (mat, to) => { quad.material = mat; renderer.setRenderTarget(to); renderer.render(flatScene, flatCam); };
-  const moonAt = new THREE.Vector3(), look = new THREE.Vector3();
+  const moonAt = new THREE.Vector3(), moonTo = new THREE.Vector3(), look = new THREE.Vector3();
   let focus = 0, focusAt = 10;
   const post = {
     flash: 0, fade: 0,
+    edge: 1, // how strong the bright line around her is, on the side of the moon
     focus(distance, amount = 1) { focusAt = distance; focus = amount; },
     resize(w, h, ratio) {
       const W = Math.max(2, Math.round(w * ratio)), H = Math.max(2, Math.round(h * ratio));
@@ -134,9 +202,19 @@ export function createPost(ctx) {
       down.forEach((t, i) => t.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1))));
       up.forEach((t, i) => t.setSize(down[i].width, down[i].height));
       shaft.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
-      blur?.setSize(W, H);
+      blur?.setSize(W, H); for (const t of [nook, calm]) t?.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); before.setSize(W, H); front.w = -1;
     },
-    update() {},
+    // Keeps the picture that is on screen now; from here on the new night spreads over it.
+    freeze(x, y, z) {
+      const f = finish.uniforms; f.before.value = null; draw(finish, before); f.before.value = before.texture; renderer.setRenderTarget(null);
+      beforeAt.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      front.set(x, y, z, 0);
+    },
+    update(dt) {
+      if (front.w >= 0 && (front.w += dt) > 3.4) front.w = -1;
+      const far = front.w < 0 || ctx.reducedMotion ? -1 : 1.5 * Math.exp(WAVE * front.w);
+      shared.uWave.value.set(front.x, front.y, front.z, far < 900 ? far : -1);
+    },
     // Compiles every shader ahead of time, for the buffer they will draw to.
     async warm() {
       renderer.setRenderTarget(main);
@@ -176,21 +254,37 @@ export function createPost(ctx) {
       const facing = Math.max(0, look.dot(shared.uMoonDir.value));
       const near = Math.max(0, 1 - Math.max(Math.abs(moonAt.x), Math.abs(moonAt.y)) * 0.45);
       rays.uniforms.tex.value = down[1].texture; rays.uniforms.depth.value = main.depthTexture;
-      rays.uniforms.at.value.set(moonAt.x * 0.5 + 0.5, moonAt.y * 0.5 + 0.5, num.shafts * facing ** 2 * near, Math.tan((num.moonSize * Math.PI) / 360) * camera.projectionMatrix.elements[5] * 0.5);
+      rays.uniforms.at.value.set(moonAt.x * 0.5 + 0.5, moonAt.y * 0.5 + 0.5, num.shafts * facing ** 2 * near, Math.tan((ctx.sky.moonSize() * Math.PI) / 360) * camera.projectionMatrix.elements[5] * 0.5);
       rays.uniforms.wide.value = camera.aspect;
       draw(rays, shaft);
 
       const f = finish.uniforms;
+      toWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (nook) {
+        const u = meet.uniforms; back.copy(toWorld).invert(); u.depth.value = main.depthTexture;
+        u.shape.value.set(1 / nook.width, 1 / nook.height, camera.projectionMatrix.elements[5] * 0.5, camera.aspect);
+        draw(meet, nook); settle.uniforms.px.value.set(1 / nook.width, 1 / nook.height); draw(settle, calm); f.meetTex.value = calm.texture; f.meetPx.value.set(1 / nook.width, 1 / nook.height);
+      }
+      toWorld.invert();
       f.tex.value = picture; f.bloomTex.value = up[0].texture; f.shaftTex.value = shaft.texture; f.depth.value = main.depthTexture; f.range.value.set(camera.near, camera.far);
       f.grade.value.set(num.exposure, num.contrast, num.saturation, num.bloom);
+      // Her place on the screen, and which way the moonlight comes from there.
+      const g = shared.uGirl.value, box = f.herBox.value.set(9, 9, -9, -9);
+      for (let i = 0; i < 8; i++) {
+        moonAt.set(g.x + (i & 1 ? 0.62 : -0.62), g.y + (i & 2 ? 1.8 : 0), g.z + (i & 4 ? 0.62 : -0.62)).applyMatrix4(camera.matrixWorldInverse); if (moonAt.z > -camera.near) { box.set(0, 0, 1, 1); break; }
+        moonAt.applyMatrix4(camera.projectionMatrix); box.x = Math.min(box.x, moonAt.x * 0.5 + 0.5); box.y = Math.min(box.y, moonAt.y * 0.5 + 0.5); box.z = Math.max(box.z, moonAt.x * 0.5 + 0.5); box.w = Math.max(box.w, moonAt.y * 0.5 + 0.5);
+      }
+      moonAt.copy(ctx.look.uniforms.uKeyDir.value).transformDirection(camera.matrixWorldInverse); // x right, y up, z toward us
+      const flat = Math.hypot(moonAt.x, moonAt.y) || 1, close = Math.min(1, Math.max(0, (camera.position.distanceTo(moonTo.set(g.x, g.y + 1, g.z)) - 1.0) / 2.0)); // face to face it would look like a cut-out
+      f.edge.value.set(moonAt.x / flat, moonAt.y / flat, 0.010 * camera.projectionMatrix.elements[5] * 0.5, post.edge * num.moonPower * (0.05 + 0.60 * Math.max(0, -moonAt.z)) * close * close * (3 - 2 * close));
       f.trim.value.set(art.finish.vignette, art.finish.grain, ctx.reducedMotion ? 0 : post.flash, post.fade);
       draw(finish, null);
       renderer.autoClear = auto;
     },
     dispose() {
-      [main, shaft, blur, ...down, ...up].forEach((t) => t?.dispose());
+      [main, before, shaft, blur, nook, calm, ...down, ...up].forEach((t) => t?.dispose());
       main.depthTexture.dispose();
-      [shrink, grow, rays, lens, finish].forEach((m) => m?.dispose());
+      [shrink, grow, rays, meet, settle, lens, finish].forEach((m) => m?.dispose());
       quad.geometry.dispose();
     },
   };

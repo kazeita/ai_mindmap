@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import modelUrl from "../models/Ten-chan.vrm?url";
 import { createNecklace } from "./necklace.js";
+import { createStrata } from "./strata.js";
 
 const SIDES = [["left", 1], ["right", -1]], THIGH = 0.353, SHIN = 0.414; // metres
 // Poses in radians. Leg: thigh (minus is forward), knee, foot (plus points the toes).
@@ -35,26 +36,10 @@ export function createGirl(ctx) {
   group.add(body); scene.add(group);
   let vrm = null, gone = false;
 
-  const necklace = createNecklace(ctx);
+  const necklace = createNecklace(ctx), strata = createStrata(ctx); // strata: her 80 layers, and the light on her
   let worn = null, actor = null, fresh = true;
   const eyes = new THREE.Object3D(); // what she looks at
   scene.add(eyes);
-
-  // Moonlight along her edges. It is only added as light: her textures, colours and brush strokes stay as drawn.
-  function moonlit(mat) {
-    if (!mat.isMToonMaterial || mat.isOutline || !/SKIN|HAIR|CLOTH/.test(mat.name)) return;
-    const { uKeyDir, uMoon, uMoonPower } = ctx.look.uniforms, compile = mat.onBeforeCompile, key = mat.customProgramCacheKey;
-    mat.onBeforeCompile = (s, r) => {
-      compile.call(mat, s, r);
-      Object.assign(s.uniforms, { uKeyDir, uMoon, uMoonPower });
-      s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform vec3 uKeyDir, uMoon; uniform float uMoonPower;\nvoid main() {").replace("col += rimMix * rim;", `col += rimMix * rim;
-        vec3 moonDir = normalize((viewMatrix * vec4(uKeyDir, 0.0)).xyz);
-        float turned = 1.0 - saturate(dot(viewDir, normal)), upward = saturate((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz.y * normal.y + 0.35);
-        float reached = max(dot(normal, moonDir), 0.0) + 0.45 * max(-dot(viewDir, moonDir), 0.0) * upward;
-        col += mix(uMoon, vec3(0.62, 0.80, 1.0), 0.6) * uMoonPower * smoothstep(0.32, 0.88, turned) * reached * (0.24 + 1.5 * diffuseColor.rgb);`);
-    };
-    mat.customProgramCacheKey = () => `${key.call(mat)},moonlit`;
-  }
 
   const loader = new GLTFLoader();
   loader.register((p) => new VRMLoaderPlugin(p));
@@ -62,7 +47,7 @@ export function createGirl(ctx) {
     if (gone) return;
     vrm = gltf.userData.vrm;
     VRMUtils.removeUnnecessaryVertices(gltf.scene);
-    vrm.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; for (const m of [].concat(o.material)) moonlit(m); } });
+    vrm.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; strata.add(o); for (const m of [].concat(o.material)) strata.light(m); } });
     vrm.scene.updateMatrixWorld(true);
     worn = necklace.wear(vrm.humanoid.getRawBoneNode("upperChest"));
     if (vrm.lookAt) vrm.lookAt.target = eyes;
@@ -185,12 +170,13 @@ export function createGirl(ctx) {
   }
 
   return {
-    group, necklace, ready,
+    group, necklace, ready, strata,
     // The stage moves her like an actor; null gives her back to the player. Read every frame:
     //   pose, left / right: a place for that hand [x, y, z, elbow out, wrist] in her own space,
     //   look: a point in the world, face: { happy, relaxed, surprised, angry, sad, aa }, talk: seconds left,
     //   tilt: of the head, bare: without the necklace, hold: she holds the stone up in her right hand
     act(a) { actor = a; },
+    cut() { if (vrm) { group.updateMatrixWorld(); strata.draw(group.position); } }, // into her 80 layers, just before each picture
     update(dt, t) {
       const g = state.girl;
       group.position.set(g.x, g.y, g.z);
@@ -206,6 +192,6 @@ export function createGirl(ctx) {
       if (actor?.hold) { const hand = J.sides[1].hand.node; hand.updateWorldMatrix(true, false); hand.localToWorld(grip.set(-0.075, 0.0, 0.012)); }
       worn.update(dt, actor?.hold ? grip : null);
     },
-    dispose() { gone = true; necklace.dispose(); offs.forEach((f) => f?.()); if (vrm) VRMUtils.deepDispose(vrm.scene); },
+    dispose() { gone = true; necklace.dispose(); strata.dispose(); offs.forEach((f) => f?.()); if (vrm) VRMUtils.deepDispose(vrm.scene); },
   };
 }

@@ -16,12 +16,16 @@ import { createGirl } from "./girl.js";
 import { createStage } from "./stage.js";
 import { createCamera } from "./camera.js";
 import { createPetals } from "./petals.js";
+import { createTrail } from "./trail.js";
+import { createGarland } from "./garland.js";
+import { createRiver } from "./river.js";
+import { createLake } from "./lake.js";
 import { createSound } from "./sound.js";
 import { createPost } from "./post.js";
 
-const QUALITY = ["low", "mid", "high"];
+export const QUALITY = ["low", "mid", "high"];
 const MAX_RATIO = { low: 1.5, mid: 1.25, high: 1.75 };
-const MEMORY = "sakura.quality";
+const MEMORY = "sakura.auto"; // the level a slow device goes down to by itself. What the player picks is kept in SakuraWolves.jsx
 
 // A first guess for this device. After that the frame rate decides: see `adapt`.
 function guessQuality(gl, coarse) {
@@ -64,6 +68,8 @@ export function createGame(canvas, { debug = false, quality } = {}) {
       uGirl: { value: new THREE.Vector3() },
       uMoonDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() },
       uWind: { value: new THREE.Vector4(0.8, 0, 0.6, 0.3) }, // direction, strength
+      uWave: { value: new THREE.Vector4(0, 0, 0, -1) },       // the wave of light from a caught moon: its middle, how far it has come (-1: none)
+      mirrored: false,                                       // true while the lake's mirror is being drawn
     },
     state: {
       phase: "title", time: 0,
@@ -92,11 +98,15 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   add("girl", createGirl);
   add("follow", createCamera); // ctx.camera is the three.js camera itself
   add("petals", createPetals);
+  add("trail", createTrail);
+  add("garland", createGarland);
+  add("river", createRiver);
+  add("lake", createLake);
   add("sound", createSound);
   add("post", createPost);
 
   let raf = 0, last = 0;
-  const render = () => ctx.post.render();
+  const render = () => { ctx.girl.cut(); ctx.lake.reflect(); ctx.post.render(); };
   let ratio = Math.min(devicePixelRatio || 1, MAX_RATIO[ctx.quality]);
   function resize() {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
@@ -120,16 +130,17 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   }
 
   // Slow device: lose sharpness first, then some blossom and petals, and next
-  // time start one level lower.
+  // time start one level lower. A level the player has picked stays what it is: it only gets a little less sharp.
   let detail = 1, slow = 0, seen = 0;
   function adapt(real) {
     if (++seen < 90) return; // the first frames are always slow
     slow = real > 1 / 40 ? slow + 1 : Math.max(0, slow - 1);
     if (slow < 45) return;
     slow = 0; seen = 45;
-    if (ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.82); resize(); }
+    if (ratio > (quality ? 1 : 0.8)) { ratio = Math.max(quality ? 1 : 0.8, ratio * 0.82); resize(); }
+    else if (quality) return;
     else if (detail > 0.5) { detail -= 0.25; ctx.events.emit("detail", detail); }
-    else if (!quality && ctx.quality !== "low") try { localStorage.setItem(MEMORY, QUALITY[QUALITY.indexOf(ctx.quality) - 1]); } catch { /* storage is off */ }
+    else if (ctx.quality !== "low") try { localStorage.setItem(MEMORY, QUALITY[QUALITY.indexOf(ctx.quality) - 1]); } catch { /* storage is off */ }
   }
 
   function frame(now) {
@@ -153,7 +164,7 @@ export function createGame(canvas, { debug = false, quality } = {}) {
       observer.disconnect();
       for (const m of modules) m.dispose?.();
       ctx.input.dispose();
-      renderer.dispose();
+      renderer.dispose(); renderer.forceContextLoss(); // frees the graphics card at once: the next game brings its own canvas
     },
   };
   if (debug) {

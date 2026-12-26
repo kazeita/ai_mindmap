@@ -13,11 +13,11 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | producer | `index.js`, `palette.js`, `look.js`, `post.js`, `ten.js` (loads her), `studio/*.md` and tools |
 | art-director | `art.js`, `ART.md` |
 | storyteller | `story.js`, `STORY.md` |
-| world-builder | `sky.js`, `world.js`, `grove.js`, new: `city.js`, `props.js` |
-| character-artist | `girl.js` and what it needs (`girlMoves.js`, …) |
+| world-builder | `sky.js`, `valley.js`, `lake.js`, `world.js`, `blossom.js`, `canopy.js`, `beams.js`, `grove.js`, `props.js`, `ground.js`, `shrine.js`, `house.js` |
+| character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, …) |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
 | game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
-| petal-and-sound | `petals.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
+| petal-and-sound | `petals.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
 
 Only edit your own files. If you need something from someone else's, tell the producer in your report. Everyone works in the same folder at the same time: save files that load, and if the page breaks in a file that isn't yours, wait a minute and try again. A new file also goes into `domains.json`.
 
@@ -25,12 +25,16 @@ Only edit your own files. If you need something from someone else's, tell the pr
 
 One evening for everything: a moon that casts shadows, soft light from the sky and from below, about ninety lanterns, and air. `look.js` builds it and `post.js` finishes the picture (bloom, shafts of moonlight, depth of field, film curve, grade). Never use bare three.js materials for something you can see.
 
-- `ctx.look.solid({ color, map, normalMap, roughness, baked, extra })`: detailed, lit surfaces. `baked: true` (the default) needs geometry in world space that went through `look.bake(geometry)`; use `baked: false` for things that move or are instanced. `extra(shader)` patches the shader further: see `world.js`.
+- `ctx.look.solid({ color, map, normalMap, roughness, baked, extra, moon })`: detailed, lit surfaces. `moon` is how much brighter moonlight is than the shade beside it: high out of doors, 1 in the house. `baked: true` (the default) needs geometry in world space that went through `look.bake(geometry)`; use `baked: false` for things that move or are instanced. `extra(shader)` patches the shader further: see `world.js`.
 - `ctx.look.anime({ color, shade, map, gloss, glossColor, rim, step, soft, here })`: characters. Two tones with a warm edge between them, a moonlit rim, and an optional band of gloss for hair. Draw the same mesh again with `look.outline(width)` for its line. Skinning, morph targets and shadows work.
 - `const here = look.here()`, then `here.update(x, y, z)` once a frame: the lantern and moonlight at that spot. Pass it to `anime`.
 - `look.lampAt(x, y, z, out)`, `look.openAt(x, y, z)`: lantern light and open sky at any point.
 - `look.dim(x, y, z, reach)`: call it every frame for a wolf; lanterns within reach burn low and come back by themselves. `look.lamp(i)` is lantern i's brightness right now, 0..1; in shaders `uLampLife` holds one texel per lantern, in the order of `grove.lamps`.
 - Your own shader: spread `look.uniforms` into its uniforms, start the fragment shader with `look.glsl.pars` and end it with `atmosphere(color, worldPosition)`. `uNoise` is a tile of noise: r soft clouds, g fine grain, b cells, a ridges.
+- **Shadows.** The moon's light never changes its direction, so everything that stands still throws its shadow once, at the start: `world.js` hands trees, blossom and buildings to `look.canopy`. A mesh of yours that stands still only needs `castShadow = true` before that. Only Ten-chan and the wolves go into the shadow map that is drawn every frame.
+- **The 80 layers of blossom** (`canopy.js`) say how much light is left below the crowns. In a shader, add `look.canopy.glsl` or `look.glsl.pars`: `moonLeft(p)` moonlight, soft; `skyLeft(p)` light from the whole sky; `printed(p)` the sharp shadow; `moonThrough(p)` all of the moon's shadow together, in colour; `lampsAt(p)` the nearest lanterns, direction and strength. In JavaScript: `look.canopy.openAt(x, y, z)`.
+- **The 80 slices of Ten-chan** (`strata.js`): `girl.cut()` cuts her up once a frame, before the lake and the picture are drawn. Each slice is one bit that says whether a part of her is there; her materials count them on the way to the moon. A small blurred copy of the slices, made right after, gives the soft shade between parts of her that are close: `deep(p)`, `crowd(p)`, `openTo(p, n)`. Read soft shade from the copy, never from single bits, or her skin gets stripes. Mid and high only.
+- **Light on Ten-chan alone:** `look.uniforms.uHers` is how much she takes of the moon's light, of the sky's, and whether that light comes from the moon (1) or a lamp (0). `uFlower` is a light from open flowers: a place and a strength. `look.update` sets both back every frame, so whoever wants something else sets them again after it, as `stage.js` and `trail.js` do. `post.edge` is the strength of the bright line around her.
 - `beadPoints()` in `look.js` is the only outline of the stone, the gap in the moon and every icon.
 
 Work in linear light. three.js converts hex colours by itself; don't tone map or convert at the end of a shader. Anything brighter than about 1.2 glows. The picture buffer doesn't clamp, so **keep opacity between 0 and 1 and colours above 0** or the frame burns.
@@ -51,7 +55,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 - `THREE, renderer, scene, camera, canvas, events, quality ('low'|'mid'|'high'), coarse (touch device), reducedMotion, debug`
 - `art` (art.js), `story` (story.js), `rng()` seeded: use it for layout, never `Math.random`.
-- `palette.color.*` live `THREE.Color` objects and `palette.num.*` live numbers, named as in `ART.beats`. **Take colours by reference** (`{ value: palette.color.mist }`) and the world changes by itself as moons are watched. Constants for one thing (wood, wolf, necklace) are in `ctx.art`.
+- `palette.color.*` live `THREE.Color` objects and `palette.num.*` live numbers, named as in `ART.beats`. **Take colours by reference** (`{ value: palette.color.mist }`) and the world changes by itself, all at once, when a moon is caught. Constants for one thing (wood, wolf, necklace) are in `ctx.art`.
 - `shared.uTime, uGirl (vec3), uMoonDir (vec3), uWind (vec4: direction xyz, strength w)`: uniform objects for any shader. petal-and-sound writes `uWind`.
 - `grove`: see below. `view {yaw, pitch}`: where the player is looking. `input {move{x,y}, look{x,y}, jump, leap, tap}`: `jump`, `leap` and `tap` (a click or tap on the picture) are true for one frame.
 - every module by name: `ctx.world`, `ctx.petals`, `ctx.girl`, `ctx.wolves`, `ctx.stage`, `ctx.post`.
@@ -63,18 +67,24 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - also on `girl`, from the game designer: `chain` 0..1 (speed built up by jumping on without stopping), `glow` 0..1 (light in the stone: every landing adds some, at 1 she can leap to a treetop, and the leap uses it up), `safe` (seconds nothing can catch her), `flip` (a second jump in mid-air), `vy` (vertical speed). `speed` is horizontal, in the air too.
 - `pace`: 1, or less for a moment of slow motion after a narrow dodge.
 - `aim {branch, t, x, y, z}`: where the next jump lands; `branch` is -1 when there is nowhere.
-- `wolves [{id,x,y,z,yaw,pitch,roll,speed,mode,time,charge,size,necklace}]`. Modes: `roam, chase, aim, dive, recover, howl, carry`. `charge` is 0..1 during the warning before a dive.
+- `wolves [{id,x,y,z,yaw,pitch,roll,speed,mode,time,charge,size,necklace}]`. Modes: `roam, chase, aim, dive, recover, howl, carry`. `charge` is 0..1 during the warning before a dive. A howling wolf stops on its side of the ring, seen from the camera never in front of the missing piece (`wolves.test.js`).
 - `moons`, `best`, `record`, `watch` 1 while she can catch the moon, `ring {on, size, show, hit, match, tries}` the circle that closes in on it (size 1 fits), `rest` seconds the wolves still hold back, `watched` set of tree ids.
 
 ## grove
 
-`trees [{id,x,y,z,height,r,lean,crown{x,y,z},branches[ids]}]`, `branches [{id,tree,length,a,b,ra,rb}]` (a at the trunk, b at the tip), `lamps [{x,y,z,top,branch,power}]`, `heightAt(x,z)`, `collide(p, r)`, `radius`, `spawn`. `pools`, `house` and `blocks` are where the ground has water, Grandma's house and big props. `axisAt(tree, y)` gives the middle of the bending trunk. Branches arch and wind, so always use `pointOn(branch, t)` for a place on one, never a straight line from a to b. No crown hides the moon from any treetop. `grove.test.js` proves that every branch can be reached. What you draw must match: feet are never more than 8 cm from the wood.
+`trees [{id,x,y,z,height,r,lean,crown{x,y,z},branches[ids]}]`, `branches [{id,tree,length,a,b,ra,rb}]` (a at the trunk, b at the tip), `lamps [{x,y,z,top,branch,power}]`, `heightAt(x,z)`, `collide(p, r)`, `radius`, `spawn`. The surface of the lake is height 0 and she walks on it: `heightAt` is never below 0, `bedAt(x, z)` goes on down to the bed. `islands` and `islets` are the land, `house` and `blocks` Grandma's house and big props. `AXIS` is the line on which she starts, with the great gate and the moon straight ahead. `axisAt(tree, y)` gives the middle of the bending trunk. Branches arch and wind, so always use `pointOn(branch, t)` for a place on one, never a straight line from a to b. No crown hides the moon from any treetop. `grove.test.js` proves that every branch can be reached. What you draw must match: feet are never more than 8 cm from the wood.
 
 ## Between modules
 
-- `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is.
+- `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is. `world.cardMesh(cards, middle)` turns a list of blossom cards into a mesh, see `blossom.js`.
 - `petals.burst(x, y, z, strength, dx, dy, dz)`: throws petals. Anyone may call it.
+- `petals.spiral(x, y, z, t, dt)`: two ribbons of petals that wind upward, for the title.
+- `trail.wave(x, z, reach, n)`: `n` flowers open on the water, from the middle outward. `garland.js` holds the buds along the branches; "land" opens those she lands on, "reset" closes all of them. Both use the one flower in `flower.js`.
+- `river.js` is the stream of petals from the old tree to the moon. It pours on "moon" and steps back while the circle closes. `river.course.at(u, out)` is a point on it, `u` from 0 to 1.
 - `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
+- `lake.ring(x, z, power)`: a ring on the water. The lake draws the world a second time from below its surface (`lake.reflect()`, before `post.render()`). **Layers:** what is on layer 0 is mirrored, what is on layer 1 only the real camera sees; put small and many things on layer 1. `shared.mirrored` is true during that pass.
+- `post.freeze(x, y, z)`: keeps the picture on screen, and a wave of light from there wipes it away; `palette.js` calls it on "moon" and then changes the night at once. `shared.uWave` is the wave's middle and how far it has come (below 0: none).
+- `world.frame(by)`: the two boughs in the corners of the title, null hides them.
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
 - `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
 - `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
@@ -86,6 +96,10 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 `story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,hit,x,y,z}), `moon`({count,tree,perfect}), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
 
+## Graphics level and version
+
+The player picks Low, Medium or High on the title and the end card (`sakura.graphics` in localStorage). Another level makes the whole world again. Without a pick, `index.js` guesses from the graphics card and may go down by itself (`sakura.auto`); it never goes below what the player picked. `?quality=` wins over both. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
+
 ## Budgets
 
 | | low (phones) | mid (most laptops) | high |
@@ -94,7 +108,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 | triangles | 160k | 450k | 900k |
 | shadows, depth of field | no | yes | yes |
 
-These are for the whole game: `shot.mjs` prints both. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
+These are for the whole game: `shot.mjs` prints both. The lake draws the world a second time, so on a branch low has about 280k triangles and 105 draw calls, mid 550k and 156, high 770k and 157, up to 1,020k when the whole forest is in view: over on low and mid. With the open flowers and the stream of petals, at the start of a run: low 360k and 128, mid 780k and 192, high 1,200k and 189. In the software renderer that costs 1 to 7% more time a frame than before them. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
 
 ## Rules
 

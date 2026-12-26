@@ -1,7 +1,7 @@
 // What people built in the grove, and the stones: a gate, lanterns along the path,
 // rope and paper round the old tree, stepping stones, rocks, and dumplings set out
 // for the moon. All of it is one mesh with one material.
-import { axisAt, GATE, heightAt, HOUSE, housePoint, mulberry } from "./grove.js";
+import { AXIS, axisAt, GATE, HOUSE, housePoint, mulberry } from "./grove.js";
 import { buildHouse } from "./house.js";
 import { walkPath } from "./ground.js";
 import { merge } from "./world.js";
@@ -11,20 +11,20 @@ const TAU = Math.PI * 2;
 const MOSSY = 0, TRODDEN = 0.05, UPRIGHT = 0.14, ACROSS = 0.18, CLEAN = 0.25, ROPE = 0.3, THATCH = 0.38, GLOW = 0.55, PAPER = -1; // UPRIGHT and ACROSS: wood, and which way its grain runs
 
 export function createShrine(ctx, ground) {
-  const { THREE, scene, look, art, quality, grove } = ctx, fine = { low: 0, mid: 1, high: 2 }[quality];
+  const { THREE, scene, look, art, quality, grove } = ctx, { heightAt } = grove, fine = { low: 0, mid: 1, high: 2 }[quality];
   const rnd = mulberry(77), range = (a, b) => a + rnd() * (b - a), parts = [], tone = new THREE.Color(), V = (x, y, z) => new THREE.Vector3(x, y, z);
   const STONE = art.ground.stone, WOOD = 0x75626c, STRAW = 0xd9bf8c, WHITE = 0xf6f1fb;
 
   // Adds one piece. Flat pieces keep hard edges. `move` puts it in the world.
-  const o = new THREE.Object3D();
+  const o = new THREE.Object3D(), place = new THREE.Matrix4(); let size = 1; // place, size: moves and enlarges everything that is added
   function add(geo, colour, kind, { at = [0, 0, 0], turn = [0, 0, 0], hard = false, sway } = {}) {
     let g = geo;
     if (hard && g.index) { g = g.toNonIndexed(); g.computeVertexNormals(); }
-    o.position.set(...at); o.rotation.set(...turn); o.updateMatrix(); g.applyMatrix4(o.matrix);
+    o.position.set(...at); o.rotation.set(...turn); o.updateMatrix(); g.applyMatrix4(o.matrix).applyMatrix4(place);
     const n = g.attributes.position.count, a = new Float32Array(n * 4); tone.set(colour);
     for (let i = 0; i < n; i++) a.set([tone.r, tone.g, tone.b, kind], i * 4);
     g.setAttribute("aTone", new THREE.BufferAttribute(a, 4));
-    g.setAttribute("aSway", new THREE.BufferAttribute(Float32Array.from({ length: n }, (_, i) => sway?.(i) ?? 0), 1));
+    g.setAttribute("aSway", new THREE.BufferAttribute(Float32Array.from({ length: n }, (_, i) => (sway?.(i) ?? 0) * size), 1));
     g.deleteAttribute("uv");
     if (!g.index) g.setIndex(Array.from({ length: n }, (_, i) => i));
     parts.push(g);
@@ -33,22 +33,25 @@ export function createShrine(ctx, ground) {
   const box = (w, h, d, n = 1) => new THREE.BoxGeometry(w, h, d, n, 1, 1);
   const post = (top, bottom, h, sides = 6) => new THREE.CylinderGeometry(top, bottom, h, sides, 1);
 
-  // ---------- the gate ----------
-  {
-    const { x, z, half } = GATE, y = heightAt(x, z);
+  // ---------- the gates ----------
+  // The same gate twice: one that she walks through, and one out in the lake, as tall
+  // as a house of ten floors, that the moon rises behind.
+  function gate(cx, cz, s, wood = WOOD, stone = STONE) {
+    const { half } = GATE, x = 0, y = 0, z = 0;
+    place.makeScale(s, s, s).setPosition(cx, 0, cz); size = s;
     for (const s of [-1, 1]) {
-      const px = x + s * half, foot = heightAt(px, z);
-      add(post(0.27, 0.34, 0.34, 16), STONE, MOSSY, { at: [px, foot + 0.13, z] });
-      add(new THREE.CylinderGeometry(0.145, 0.19, 4.25, [10, 14, 18][fine], 6), WOOD, UPRIGHT, { at: [px - s * 0.09, y + 2.2, z], turn: [0, 0, s * 0.042] });
-      add(box(0.5, 0.09, 0.34), WOOD, ACROSS, { at: [px - s * 0.17, y + 4.18, z], hard: true });
+      const px = x + s * half;
+      add(post(0.27, 0.34, 0.34, 16), stone, MOSSY, { at: [px, 0.13, z] });
+      add(new THREE.CylinderGeometry(0.145, 0.19, 4.25, [10, 14, 18][fine], 6), wood, UPRIGHT, { at: [px - s * 0.09, y + 2.2, z], turn: [0, 0, s * 0.042] });
+      add(box(0.5, 0.09, 0.34), wood, ACROSS, { at: [px - s * 0.17, y + 4.18, z], hard: true });
     }
-    add(box(half * 2 + 1.15, 0.25, 0.16), WOOD, ACROSS, { at: [x, y + 3.36, z], hard: true });
-    for (const s of [-1, 1]) add(box(0.10, 0.12, 0.26), WOOD, CLEAN, { at: [x + s * (half + 0.02), y + 3.5, z], hard: true }); // wedges
+    add(box(half * 2 + 1.15, 0.25, 0.16), wood, ACROSS, { at: [x, y + 3.36, z], hard: true });
+    for (const s of [-1, 1]) add(box(0.10, 0.12, 0.26), wood, CLEAN, { at: [x + s * (half + 0.02), y + 3.5, z], hard: true }); // wedges
     // Two beams on top; they rise toward their ends.
     for (const [w, h, d, up, lift] of [[half * 2 + 1.5, 0.2, 0.32, 4.32, 0.13], [half * 2 + 2.15, 0.2, 0.5, 4.52, 0.2]]) {
       const g = box(w, h, d, 14), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) { const u = (p.getX(i) / w) * 2; p.setY(i, p.getY(i) + lift * u * u); if (Math.abs(u) > 0.99) p.setX(i, p.getX(i) + Math.sign(u) * p.getY(i) * 0.4); }
-      add(g, WOOD, ACROSS, { at: [x, y + up, z], hard: true });
+      add(g, wood, ACROSS, { at: [x, y + up, z], hard: true });
     }
     add(box(0.42, 0.72, 0.09), 0x4a3b48, CLEAN, { at: [x, y + 3.88, z + 0.1], turn: [0.1, 0, 0], hard: true });
     add(box(0.32, 0.6, 0.03), 0x8d7682, CLEAN, { at: [x, y + 3.88, z + 0.155], turn: [0.1, 0, 0], hard: true });
@@ -57,7 +60,9 @@ export function createShrine(ctx, ground) {
     rope(hang, (t) => 0.035 + 0.055 * Math.sin(Math.PI * t) ** 0.7);
     for (const u of [-0.62, -0.21, 0.21, 0.62]) paper(V(x + u * (half - 0.16), y + 3.10 - 0.34 * (1 - u * u), z + 0.2), 0, 0.92);
     for (const u of [-0.42, 0, 0.42]) tassel(V(x + u * (half - 0.16), y + 3.10 - 0.34 * (1 - u * u), z + 0.14));
+    place.identity(); size = 1;
   }
+  gate(GATE.x, GATE.z, 1); gate(AXIS, -168, 7, 0x20142c, 0x241c34); // far out it has to stand dark before the moon
 
   // ---------- rope, paper, straw ----------
   function rope(points, thick, closed = false) {
@@ -124,10 +129,11 @@ export function createShrine(ctx, ground) {
     add(g, STONE, MOSSY, { at: [x, y + r * tall * (0.72 - sink), z], turn: [range(-0.15, 0.15), rnd() * TAU, range(-0.15, 0.15)] });
     if (r > 0.5) grove.blocks.push({ x, z, r: r * 0.85, top: y + r * tall * 1.2 });
   }
-  for (const p of grove.pools) for (let i = 0; i < [4, 6, 8][fine]; i++) { const a = rnd() * TAU, d = p.r * range(1.0, 1.25); rock(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, range(0.13, 0.42), 0.7); }
+  for (const p of grove.islets) for (let i = 0; i < [5, 8, 11][fine]; i++) { const a = rnd() * TAU, d = p.r * range(0.45, 1.15), r = i < 2 ? range(0.6, 1.0) : range(0.14, 0.46); rock(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, r, i < 2 ? 1.05 : 0.7); }
   for (let i = 0, made = 0; made < [16, 26, 40][fine] && i < 400; i++) {
     const a = rnd() * TAU, d = 7 + 50 * Math.sqrt(rnd()), x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (!ground.clear(x, z, 1.2) || grove.trees.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + 1.4)) continue;
+    if (Math.abs(x - AXIS) < 3.6 && z < -12) continue; // her first way, straight at the moon
     made++; const r = range(0.3, 1.05); rock(x, z, r, range(0.6, 0.95));
     for (let k = 0; k < 2; k++) { const b = rnd() * TAU; rock(x + Math.cos(b) * r * 1.35, z + Math.sin(b) * r * 1.35, r * range(0.25, 0.45)); if (k) ground.bush?.(x + Math.cos(b + 2) * r * 1.2, z + Math.sin(b + 2) * r * 1.2, r * 0.6); }
   }
@@ -175,7 +181,7 @@ export function createShrine(ctx, ground) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     add(g, 0xf0dcc8, PAPER, { sway: (i) => fall[i] });
   }
-  for (const p of grove.pools) for (let i = 0; i < [2, 3, 5][fine]; i++) { const a = rnd() * TAU, d = p.r * range(1.2, 1.6), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (ground.clear(x, z, 0.2)) plumes(x, heightAt(x, z) - 0.03, z, 7, range(1.0, 1.5)); }
+  for (const p of grove.islets) for (let i = 0; i < [3, 5, 8][fine]; i++) { const a = rnd() * TAU, d = p.r * range(0.05, 0.8), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (ground.clear(x, z, 0.2)) plumes(x, heightAt(x, z) - 0.03, z, 7, range(1.0, 1.5)); }
 
   // ---------- Grandma's house ----------
   {
@@ -191,16 +197,16 @@ export function createShrine(ctx, ground) {
   // Most frames see two or three of the parts, and so does the shadow of the moon.
   const groups = new Map(), triangles = parts.reduce((n, g) => n + g.index.count / 3, 0);
   for (const g of parts) {
-    g.computeBoundingBox(); const { min, max } = g.boundingBox, x = (min.x + max.x) / 2, z = (min.z + max.z) / 2, id = Math.hypot(x, z) < 13 ? "middle" : `${x < 0 ? "left" : "right"} ${z < 0 ? "far" : "near"}`;
+    g.computeBoundingBox(); const { min, max } = g.boundingBox, x = (min.x + max.x) / 2, z = (min.z + max.z) / 2, id = z < -90 ? "gate" : Math.hypot(x, z) < 13 ? "middle" : `${x < 0 ? "left" : "right"} ${z < 0 ? "far" : "near"}`;
     if (!groups.has(id)) groups.set(id, []); groups.get(id).push(g);
   }
   const stuff = look.solid({
     color: 0xffffff, roughness: 0.88,
     extra: Object.assign((s) => {
-      Object.assign(s.uniforms, { uMoss: { value: new THREE.Color(art.wood.moss) }, uFallen: { value: ctx.palette.color.petal }, uScatter: { value: ctx.world.scatter }, uPools: { value: grove.pools.map((p) => new THREE.Vector4(p.x, p.y, p.z, p.r)) } });
+      Object.assign(s.uniforms, { uMoss: { value: new THREE.Color(art.wood.moss) }, uFallen: { value: ctx.palette.color.petal }, uScatter: { value: ctx.world.scatter } });
       s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aTone; attribute float aSway; uniform vec4 uWind; uniform float uTime; varying vec4 vTone; varying vec3 vUp; varying float vStrand;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\n vTone = aTone; vUp = normal; vStrand = aSway; { float s = position.x * 3.1 + position.z * 2.3; if (aTone.a < -0.5) transformed += (uWind.xyz * (0.25 + 1.2 * uWind.w) * (0.6 + 0.6 * sin(uTime * 1.6 + s)) + vec3(sin(uTime * 2.3 + s), 0.0, cos(uTime * 1.9 + s)) * 0.10) * aSway; }");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uMoss, uFallen; uniform sampler2D uScatter; varying vec4 vTone; varying vec3 vUp; varying float vStrand; float bumps = 0.0, soaked = 0.0; uniform vec4 uPools[" + grove.pools.length + "];")
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uMoss, uFallen; uniform sampler2D uScatter; varying vec4 vTone; varying vec3 vUp; varying float vStrand; float bumps = 0.0, soaked = 0.0;")
         .replace("#include <map_fragment>", /* glsl */ `
           { vec3 k = abs(vUp) + 0.01; k /= k.x + k.y + k.z; vec3 p = vWorld;
             vec4 n1 = texture2D(uNoise, p.zy * 0.35) * k.x + texture2D(uNoise, p.xz * 0.35) * k.y + texture2D(uNoise, p.xy * 0.35) * k.z;
@@ -227,7 +233,7 @@ export function createShrine(ctx, ground) {
               vec4 f = texture2D(uScatter, p.xz * 0.55); float lie = smoothstep(0.02, 0.10, 0.36 * smoothstep(0.35, 0.8, n1.r + 0.15) - f.b) * f.a * smoothstep(0.55, 0.85, vUp.y);
               diffuseColor.rgb = mix(diffuseColor.rgb, uFallen * uFallen * (0.55 + 0.6 * f.r), lie); }
             // Stones that stand in the water are dark and shine up to where it splashes.
-            if (kind < 0.04) for (int i = 0; i < ${grove.pools.length}; i++) { vec4 w = uPools[i]; soaked = max(soaked, smoothstep(w.w * 1.45, w.w * 1.2, distance(p.xz, w.xz)) * smoothstep(0.16, 0.05, p.y - w.y + (n1.r - 0.5) * 0.12)); }
+            if (kind < 0.06) soaked = smoothstep(0.17, 0.05, p.y + (n1.r - 0.5) * 0.14);
             diffuseColor.rgb *= 1.0 - 0.58 * soaked; }`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.24, soaked);")
         .replace("#include <normal_fragment_maps>", fine ? /* glsl */ `#include <normal_fragment_maps>
@@ -239,7 +245,7 @@ export function createShrine(ctx, ground) {
             if (vTone.a < -0.5) outgoingLight += vTone.rgb * uMoon * uMoonPower * (0.14 + 0.75 * pow(max(dot(V, uMoonDir), 0.0), 4.0)) * (0.4 + 0.6 * broken); // paper and plumes let light through
             if (vTone.a > 0.4) outgoingLight += vTone.rgb * uLamp * 0.8; }
           #include <opaque_fragment>`);
-    }, { key: "stuff2" }),
+    }, { key: "stuff3" }),
   });
   for (const list of groups.values()) {
     const all = look.bake(merge(THREE, list)), mesh = new THREE.Mesh(all, stuff);

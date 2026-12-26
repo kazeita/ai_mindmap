@@ -1,6 +1,6 @@
 # The brief
 
-The client calls it Sakura Sekai, and that is the name of the tab. The story in it is called One More Moon.
+The game is called Sakura Sekai, in the tab, on the title screen and everywhere else.
 
 A 3D world full of falling sakura, with scary wolves everywhere. A girl climbs and jumps through the branches of giant cherry trees. From any tree she can leap all the way to the top and watch the moon. The wolves can fly. They chase her until they manage to steal her necklace. A short visual novel opens it, no more than two minutes to read.
 

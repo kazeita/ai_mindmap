@@ -46,7 +46,7 @@ export function createCamera(ctx) {
     out.yaw = Math.atan2(-moonDir.x, -moonDir.z) + Math.atan2(a, Math.cos(out.pitch) - b * Math.sin(out.pitch));
     return out;
   }
-  const moonSize = () => ctx.palette.num.moonSize * DEG;
+  const moonSize = () => ctx.sky.moonSize() * DEG;
   // The lens that makes the moon fill `part` of the shorter side.
   const lensFor = (part) => clamp((2 / DEG) * Math.atan(Math.tan(moonSize() / 2) / (part * Math.min(1, aspect))), 14, 84);
 
@@ -110,6 +110,9 @@ export function createCamera(ctx) {
     foot.x = at0(g.x); foot.y = at0(g.y); foot.z = at0(g.z); swing.x = goal = 0; swing.v = 0; close.x = 1; close.v = 0; wait = 0;
   }
   const lag = (s, to, w, dt, max) => { spring(s, to, w, dt); s.x = clamp(s.x, to - max, to + max); };
+  // How far away she likes the camera: the wheel or two fingers. Left alone for a while it comes closer by itself.
+  let nearer = 1, still = 0;
+  const cosy = at0(1);
   const SWAY = 0.55; // share of the swing that also turns the picture; the rest moves her to the side
   function behind(x, y, z, turn, d, fov, out) {
     const up = smooth(0.05, 0.75, view.pitch);
@@ -120,9 +123,13 @@ export function createCamera(ctx) {
     const top = g.mode === "top";
     lag(foot.x, g.x, 13, dt, 1.7); lag(foot.z, g.z, 13, dt, 1.7); lag(foot.y, g.y, g.mode === "air" ? 8 : 11, dt, g.vy < -9 ? 2.6 : 1.5);
     spring(fast, clamp(g.chain * 0.7 + (g.speed + Math.max(0, -g.vy) * 0.6) / 30, 0, 1), 3.2, dt);
-    spring(lining, state.wolves.some((w) => w.mode === "aim" || w.mode === "dive") ? 1 : 0, 4, dt);
+    const hunted = state.wolves.some((w) => w.mode === "aim" || w.mode === "dive");
+    spring(lining, hunted ? 1 : 0, 4, dt);
+    still = hunted || idle < 1 || g.mode === "air" || g.speed > 0.2 ? 0 : still + dt;
+    spring(cosy, still > 3 ? 0.80 : 1, still > 3 ? 0.9 : 4, dt);
     const base = lens(), fov = base + (reducedMotion ? 0 : fast.x * 9 + lining.x * 6);
-    spring(dist, (top ? 7.4 : aspect < 1 ? 5.9 : 5.4) + fast.x * 1.7 + lining.x * 1.1, 4, dt);
+    // Close behind her while she walks or stands; back again when she is fast or hunted and must see where to go.
+    spring(dist, (top ? 6.4 : aspect < 1 ? 4.7 : 3.9) * nearer * cosy.x + fast.x * 2.8 + lining.x * 1.7, 4, dt);
 
     // Trunks and branches in the way: move to whichever side is clear, now and where she will be in a moment.
     if ((wait -= dt) <= 0) {
@@ -164,10 +171,10 @@ export function createCamera(ctx) {
   // Which side and how far back is chosen for each treetop.
   const pick = { side: -1, far: 1, low: 0, x: NaN, z: NaN };
   function frameMoon(top, closing, out, o = pick) {
-    const wide = smooth(0.75, 1.25, aspect), part = mix(0.34, mix(0.5, 0.8, Math.min(1, state.moons / 4)), closing), fov = lensFor(part);
+    const wide = smooth(0.75, 1.25, aspect), part = mix(0.54, 0.40, closing), fov = lensFor(part);
     const ry = part * Math.min(1, aspect), rx = ry / aspect; // the moon's radius on the screen
-    turnFor(-o.side * mix(0.1, 0.28, wide) * (1 - 0.35 * (part - 0.34)), Math.min(mix(0.42, 0.38, wide), 0.9 - ry), fov, out);
-    const size = mix(0.15, 0.25, wide), d = clamp((1 / (2 * tanV(fov) * size)) * o.far, 3.4, 9);
+    turnFor(-o.side * mix(0.04, 0.16, wide), mix(mix(0.3, 0.16, wide), 0.40, closing), fov, out); // further back it has its twin in the lake under it
+    const size = mix(0.15, 0.25, wide), d = clamp((1 / (2 * tanV(fov) * size)) * o.far, 3.4, 9) * (1 + 0.35 * closing);
     out.fov = fov;
     placeFor(top.x, top.y + 0.55, top.z, out.yaw, out.pitch, fov, o.side * mix(0.44, Math.max(0.46, rx - 0.28 + 0.34), wide), mix(-0.46, -0.56, wide) + o.low, d, out.pos);
     return out;
@@ -207,8 +214,8 @@ export function createCamera(ctx) {
   }
   let linger = 0, zoom = 0;
   function moon(dt) {
-    zoom = clamp(zoom + (state.watch > 0 ? -2 : 1.3) * dt, 0, 1); // still while the circle closes, then in on the moon she caught
-    frameMoon(g, smooth(0, 1, zoom), want);
+    zoom = state.watch > 0 ? 0 : Math.min(1, zoom + dt / 4.4); // still while the circle closes and the new night spreads, then slowly back
+    frameMoon(g, smooth(0.36, 1, zoom), want);
     view.yaw = want.yaw; view.pitch = want.pitch;
   }
 
@@ -287,7 +294,7 @@ export function createCamera(ctx) {
   const quat = (yaw, pitch, out) => out.setFromEuler(euler.set(pitch, yaw, 0));
 
   events.on("reset", () => { view.yaw = grove.spawn.yaw; view.pitch = 0.06; shot = ""; shake = 0; linger = 0; idle = 9; });
-  events.on("moon", () => { linger = 1.3; });
+  events.on("moon", () => { linger = 4.6; });
   events.on("land", ({ hit }) => { if (!reducedMotion) dip.v -= 0.5 + 2.4 * hit; });
   events.on("dodge", ({ close: narrow }) => { shake = Math.max(shake, narrow ? 0.8 : 0.45); });
   events.on("stolen", () => { shake = 1; });
@@ -306,6 +313,7 @@ export function createCamera(ctx) {
       idle = input.look.x || input.look.y ? 0 : idle + dt;
       linger -= dt;
       if (state.phase === "play") {
+        if (input.zoom) nearer = clamp(nearer * Math.exp(-input.zoom), 0.55, 1.9);
         view.yaw = wrap(view.yaw - input.look.x);
         view.pitch = clamp(view.pitch - input.look.y, -1.15, 0.95);
         // Nobody is steering the view: let it drift round behind her as she jumps on.
@@ -327,15 +335,15 @@ export function createCamera(ctx) {
       SHOTS[next](dt);
       quat(want.yaw, want.pitch, qa);
       if (next !== shot) {
-        if (first) { // a run opens wide and high, and glides in to her
-          now.pos.copy(want.pos).add(v1.set(Math.sin(view.yaw) * 9, 5.5, Math.cos(view.yaw) * 9));
-          now.q.copy(quat(want.yaw, want.pitch - 0.16, qb)); now.fov = want.fov + 6;
+        if (first) { // a run opens low over the water, and flies in to her
+          now.pos.copy(want.pos).add(v1.set(Math.sin(view.yaw) * 13, 0, Math.cos(view.yaw) * 13)); now.pos.y = 0.3;
+          now.q.copy(quat(want.yaw, want.pitch + 0.1, qb)); now.fov = want.fov + 8;
         }
         rest.pos.copy(now.pos).sub(want.pos);
         rest.q.copy(now.q).multiply(qb.copy(qa).invert());
         if (rest.q.w < 0) rest.q.set(-rest.q.x, -rest.q.y, -rest.q.z, -rest.q.w);
         rest.fov = now.fov - want.fov;
-        rest.t = 0; rest.time = first ? (reducedMotion ? 0.01 : 2.4) : FADE[next];
+        rest.t = 0; rest.time = first ? (reducedMotion ? 0.01 : 3.2) : FADE[next];
         shot = next;
       }
 

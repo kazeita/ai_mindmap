@@ -12,31 +12,20 @@ export function mulberry(a) {
 const TREES = 20, RADIUS = 60;
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// The hill falls toward the city (-z), so every treetop looks out over the ones in front.
-const slope = (x, z) =>
-  0.075 * z + 1.4 * Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.05) + 0.7 * Math.sin(z * 0.11 + x * 0.03);
+// The grove stands in a lake so still that it is a mirror. Its surface is height 0,
+// and she walks on it. Round every trunk a low island rises out of the water.
+const BED = -0.36, ISLAND = 0.38;
+// Small islands of rock and silver grass between the trees: {x, z, r}.
+const ISLETS = [[7.6, 8.4, 2.7], [-9.2, 3.2, 2.2], [3.4, -17.5, 3.3], [-33, -9, 2.6], [30, -21, 2.8], [-26, 27, 2.4], [27, 30, 2.5]].map(([x, z, r]) => ({ x, z, r }));
 
-// Shallow pools on level places in the slope: {x, z, r, y: height of the water}.
-export const POOLS = [[7.6, 8.4, 2.7], [-9.2, 3.2, 2.2], [3.4, -17.5, 3.3], [-33, -9, 2.6], [30, -21, 2.8], [-26, 27, 2.4], [27, 30, 2.5]]
-  .map(([x, z, r]) => ({ x, z, r, y: slope(x, z) - 0.02 }));
-
-export function heightAt(x, z) {
-  let h = slope(x, z);
-  for (const p of POOLS) {
-    const d = Math.hypot(x - p.x, z - p.z) / p.r;
-    if (d > 2.1) continue;
-    // A level floor under the water, a low bank round it, then back to the slope.
-    const bed = p.y - 0.09 + 0.17 * smooth(0.72, 1.18, d);
-    h += (bed - h) * (1 - smooth(1.15, 2.1, d));
-  }
-  return h;
-}
-
-// The gate she starts in front of, and the path that leads from it past the old tree to Grandma's house.
+// She starts between two trees with nothing but water between her and the moon. The great gate far
+// out in the lake stands on the same line, and so does the picture behind the title.
+export const AXIS = -10;
+// The gate at the old tree, and the path that leads from it to Grandma's house.
 export const GATE = { x: 0, z: 6.6, half: 2.35 };
 export const PATH = [[1.0, 18], [0.9, 12], [0, 6.6], [-1.9, 2.9], [-3.1, -0.6], [-5.2, -4.4], [-9.6, -12.5], [-17.5, -19], [-29, -21.5], [-32.4, -30.5], [-33.5, -37.4]];
 // Stone lanterns: two by the gate, the others along the path. Their light is this high above the ground.
-const STONES = [[-3.45, 7.2], [3.45, 7.2], [-4.6, 0.6], [-6.3, -6.2], [-11.6, -12.9], [-18.2, -17.4], [-29.6, -22.4]], FLAME = 1.24;
+const STONES = [[-3.45, 7.2], [3.45, 7.2], [-4.6, 0.6], [-6.3, -6.2], [-13.6, -12.2], [-18.2, -17.4], [-29.6, -22.4]], FLAME = 1.24;
 
 // Grandma's house, at the edge on the city side. yaw: which way its open side looks; floor: how high above the soil.
 export const HOUSE = { x: -37, z: -37, yaw: (-70 * Math.PI) / 180, r: 5.2, floor: 0.5 };
@@ -72,7 +61,7 @@ export function makeGrove(seed = 176) {
   const plant = (x, z, height, r) => {
     const a = range(0, Math.PI * 2), lean = height * range(0.05, 0.13);
     trees.push({
-      id: trees.length, x, z, y: heightAt(x, z), height, r,
+      id: trees.length, x, z, y: ISLAND, height, r,
       lean: { x: Math.cos(a) * lean, z: Math.sin(a) * lean }, branches: [],
     });
   };
@@ -86,11 +75,29 @@ export function makeGrove(seed = 176) {
     // Behind the old tree its crown would hide the moon: that is the glade where she starts.
     if (z > 5 && Math.abs(x) < 14.5) continue;
     if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 14.8)) continue; // room to fly and to see between them
-    if (POOLS.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 2.2)) continue;
+    if (ISLETS.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 2.2)) continue;
     if (Math.hypot(HOUSE.x - x, HOUSE.z - z) < HOUSE.r + 5.5) continue;
     if (PATH.some(([px, pz], i) => { const [qx, qz] = PATH[Math.min(i + 1, PATH.length - 1)]; return [0, 0.25, 0.5, 0.75].some((u) => Math.hypot(px + (qx - px) * u - x, pz + (qz - pz) * u - z) < 2.6); })) continue;
     plant(x, z, 15.4 + z * 0.045 + range(-1.5, 1.5), range(0.58, 0.84));
   }
+
+  // How high the ground is at a place, the bed of the lake included. No island is quite round.
+  const land = [
+    ...trees.map((t) => ({ x: t.x, z: t.z, flat: t.r + 0.8, end: t.r + (t.id ? 4.6 : 7), top: ISLAND })),
+    ...ISLETS.map((p) => ({ x: p.x, z: p.z, flat: p.r * 0.2, end: p.r * 1.45, top: 0.22 })),
+    { x: HOUSE.x, z: HOUSE.z, flat: HOUSE.r + 0.6, end: HOUSE.r + 5.2, top: ISLAND },
+  ];
+  const bedAt = (x, z) => {
+    let h = BED;
+    for (const i of land) {
+      const dx = x - i.x, dz = z - i.z, far = i.end * 1.3;
+      if (Math.abs(dx) > far || Math.abs(dz) > far) continue;
+      const a = Math.atan2(dz, dx), d = Math.hypot(dx, dz) * (1 + 0.13 * Math.sin(a * 2 + i.x) + 0.07 * Math.sin(a * 5 + i.z));
+      h = Math.max(h, BED + (i.top - BED) * (1 - smooth(i.flat, i.end, d)));
+    }
+    return h;
+  };
+  const heightAt = (x, z) => Math.max(0, bedAt(x, z)); // where feet are
 
   const branches = [];
   for (const tree of trees) {
@@ -101,7 +108,6 @@ export function makeGrove(seed = 176) {
       .sort((p, q) => p.d - q.d);
     const grow = (y, angle, length) => {
       const c = axisAt(tree, y), r = tree.r * (1 - 0.6 * (y / tree.height)) * 0.7;
-      const ground = heightAt(c.x, c.z);
       const dx = Math.cos(angle), dz = Math.sin(angle), rise = length * range(0.05, 0.14);
       const branch = {
         id: branches.length, tree: tree.id, length,
@@ -111,8 +117,6 @@ export function makeGrove(seed = 176) {
         // How far it arches up, bends to one side, and bends back again.
         bow: range(-0.12, 0.3), wind: range(-0.5, 0.5), twist: range(-0.2, 0.2),
       };
-      // Low branches must stay within a jump of the ground on a slope.
-      if (y < 4) { const fix = ground + y - branch.a.y; branch.a.y += fix; branch.b.y += fix; }
       branches.push(branch);
       tree.branches.push(branch.id);
     };
@@ -134,8 +138,7 @@ export function makeGrove(seed = 176) {
     const t = range(0.45, 0.85), drop = range(0.55, 0.95), pick = rnd();
     pointOn(b, t, spot0);
     const up = spot0.y - heightAt(spot0.x, spot0.z);
-    const pool = POOLS.some((p) => Math.hypot(p.x - spot0.x, p.z - spot0.z) < p.r + 3.5); // water to mirror it
-    if (up > 14 || pick > (b.tree === 0 ? 0.75 : pool ? 0.95 : 0.72)) continue;
+    if (up > 14 || pick > 0.75) continue;
     const hang = spot0.y - 2 * (b.ra + (b.rb - b.ra) * t);
     lamps.push({ x: spot0.x, y: hang - drop, z: spot0.z, top: hang, branch: b.id, power: range(0.8, 1.15) });
   }
@@ -166,5 +169,5 @@ export function makeGrove(seed = 176) {
   };
 
   // She starts on the ground, facing the old tree with the moon behind it.
-  return { seed, radius: RADIUS, trees, branches, lamps, pools: POOLS, house: HOUSE, blocks, heightAt, collide, spawn: { x: 1.5, z: 11, yaw: 0 } };
+  return { seed, radius: RADIUS, trees, branches, lamps, islets: ISLETS, islands: land, house: HOUSE, blocks, heightAt, bedAt, collide, spawn: { x: AXIS, z: -29, yaw: 0 } };
 }
