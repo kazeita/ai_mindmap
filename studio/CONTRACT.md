@@ -98,11 +98,11 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 ## Graphics level and version
 
-The player picks Low, Medium or High on the title and the end card (`sakura.graphics` in localStorage). Another level makes the whole world again. Without a pick, `index.js` guesses from the graphics card and may go down by itself (`sakura.auto`); it never goes below what the player picked. `?quality=` wins over both. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
+Everyone starts on High, phones too. The player can pick Low, Medium or High on the title and the end card; `level.js` keeps the pick in localStorage. Another level makes the whole world again. A slow device keeps its level: `adapt` in `index.js` first draws fewer petals and blossom sprays and every other picture of the lake's mirror (`detail`; phones start at 0.75), then gives up sharpness. The next visit starts one level lower only if the page broke down while it was loading, or if the game stayed under 15 pictures a second with everything turned down. A graphics card that is taken away makes the world again. `?quality=` wins over all of it. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
 
 ## Budgets
 
-| | low (phones) | mid (most laptops) | high |
+| | low | mid | high (the default) |
 | --- | --- | --- | --- |
 | draw calls | 90 | 170 | 240 |
 | triangles | 160k | 450k | 900k |
