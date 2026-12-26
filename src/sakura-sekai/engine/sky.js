@@ -127,6 +127,7 @@ export function createSky(ctx) {
   for (const [x, y] of beadPoints()) g.lineTo(x * B * 0.875, -y * B * 0.875);
   g.fill();
   const beadTex = new THREE.CanvasTexture(bead); beadTex.anisotropy = 4;
+  const hole = { x: 0.20, y: 0.10, size: 0.72 * 0.875, tilt: art.bead.tilt }; // where the piece is missing, and how tall it is: in halves of the moon's width
   const face = moonFace(ctx.paint, uniforms, { low: 512, mid: 1024, high: 2048 }[quality]);
   const gap = { value: 1 }; // 1 while the piece is missing, 0 once the wolves have it back
   const moon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -153,7 +154,7 @@ export function createSky(ctx) {
         c = mix(c, uHaze * 0.95, 0.42 * smoothstep(0.15, -1.05, vP.y)); // it rises out of the haze of the city
         c += uDisc * 0.16 * pow(1.0 - round1, 3.0);
         // The missing piece: night shows through, the cut is as deep as the stone, and its edge still burns.
-        vec2 b = (vP - vec2(0.20, 0.10)) / 0.72 + 0.5;
+        vec2 b = (vP - vec2(${hole.x.toFixed(2)}, ${hole.y.toFixed(2)})) / 0.72 + 0.5;
         float hole = texture2D(uBead, b).r * uGap, back = texture2D(uBead, b + vec2(-0.030, 0.036)).r * uGap;
         float edge = smoothstep(0.12, 0.5, hole) - smoothstep(0.5, 0.92, hole), open = smoothstep(0.44, 0.56, hole), wall = open * (1.0 - smoothstep(0.40, 0.60, back));
         c = mix(c, uNight * 0.45, open);
@@ -196,7 +197,7 @@ export function createSky(ctx) {
   // A night can change in a moment (palette.js), but light takes its time to rise from the city.
   let lift = 0;
   return {
-    gap, own, moonSize,
+    gap, hole, own, moonSize,
     update(dt) {
       lift = num.lift < lift ? num.lift : Math.min(num.lift, lift + dt * 0.045);
       own.uNums.value.set(num.stars, num.cityPower, moonSize(), lift);

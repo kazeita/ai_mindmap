@@ -182,7 +182,8 @@ export function createPost(ctx) {
       if (front.w >= 0.0) {
         c = mix(c, texture2D(before, was).rgb, old);
         float crest = since > 0.0 ? exp(-since * 11.0) : exp(since * 26.0), glow = since > 0.0 ? exp(-since * 4.0) * 0.20 : exp(since * 6.0) * 0.26;
-        c = 1.0 - (1.0 - c) * (1.0 - clamp(sqrt(disc) * (crest * 0.80 + glow) * smoothstep(3.4, 2.2, front.w), 0.0, 1.0));
+        // It starts right where she sits, so it is faint at first, or she would turn into a ghost for a moment.
+        c = 1.0 - (1.0 - c) * (1.0 - clamp(sqrt(disc) * (crest * 0.80 + glow) * min(front.w * 4.0, 1.0) * smoothstep(3.4, 2.2, front.w), 0.0, 1.0));
       }
       float g = grain(gl_FragCoord.xy + floor(fract(time * 0.37) * 640.0) * vec2(7.0, 13.0)) - 0.5;
       gl_FragColor = vec4(c + g * trim.y, 1.0);
