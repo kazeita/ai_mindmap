@@ -35,8 +35,8 @@ export function createStage(ctx) {
   const around = (c, right, far, up, out) => { const y = moonYaw() - right * DEG; return out.set(c.x - Math.sin(y) * far, c.y + up, c.z - Math.cos(y) * far); };
 
   // ---------- actors ----------
-  const ten = { pose: "gaze", left: null, right: null, look: V(), face: {}, talk: 0, tilt: 0, bare: false, hold: false, glow: 0.3 };
-  const play = (o) => Object.assign(ten, { pose: "gaze", left: null, right: null, face: {}, talk: 0, tilt: 0, bare: false, hold: false, glow: 0.3 }, o);
+  const ten = { pose: "gaze", left: null, right: null, look: V(), face: {}, talk: 0, tilt: 0, bare: false, lift: null, glow: 0.3 };
+  const play = (o) => Object.assign(ten, { pose: "gaze", left: null, right: null, face: {}, talk: 0, tilt: 0, bare: false, lift: null, glow: 0.3 }, o);
   const put = (x, y, z, yaw, mode) => { g.x = x; g.y = y; g.z = z; g.yaw = yaw; g.mode = mode; g.speed = 0; g.air = 0; g.leap = false; g.tree = mode === "top" ? 0 : -1; g.branch = -1; g.necklace = true; };
   // Where a point of her own space (metres, she faces +z) is in the world while she stands at g.
   const hers = (x, y, z, out) => { const c = Math.cos(g.yaw), s = Math.sin(g.yaw); return out.set(g.x - x * c - z * s, g.y + y, g.z + x * s - z * c); };
@@ -76,6 +76,8 @@ export function createStage(ctx) {
   };
   const treetop = { begin() { put(top.x, top.y + 0.02, top.z, moonYaw(), "top"); } };
 
+  const fits = (u) => (calm ? ease(0.9, 3.4, u) : 1); // how far the stone is on its way to the hole in the moon
+
   const SHOTS = {
     home: [
       { // "My knees are too old for trees now."
@@ -109,18 +111,26 @@ export function createStage(ctx) {
       },
     ],
     treetop: [
-      { // "Wait. The moon has a piece missing."
+      { // "Wait. The moon has a piece missing." The stone floats up by itself, and it fits.
         enter() {
           put(top.x, top.y + 0.02, top.z, moonYaw() - 0.98, "top");
-          play({ pose: "gaze", right: [-0.1, 1.47, 0.36, 0.7, 0.2], hold: true, tilt: 0.16, talk: 2.2, glow: 0.75, face: { surprised: 0.4 } });
+          play({ pose: "gaze", lift: stoneAt, tilt: 0.1, talk: 2.2, face: { surprised: 0.4 } });
           pack.forEach((w) => { w.hidden = true; });
         },
-        frame(u, t) {
-          lens(44, 34); hers(-0.1, 1.38, 0.4, stoneAt); ten.look.copy(stoneAt).addScaledVector(moon, 0.35); ten.tilt = 0.12 + 0.05 * Math.sin(t * 0.8);
-          ctx.girl.necklace.face.setFromEuler(turn.set(0, now.yaw, 0));
-          const w = wide(), near = 1.15 + 0.16 * calm * (1 - ease(0, 6, u));
-          aim(moon, mix(0.3, 0.5, w), mix(0.42, 0.34, w)); stand(stoneAt, mix(0.02, 0.1, w), mix(0.0, 0.12, w), near);
-          cam.focus = mix(near, 6, 0.55); cam.blur = 0.16;
+        frame(u) {
+          const rise = calm ? ease(0.2, 2.0, u) : 1;
+          hers(0, mix(1.16, 1.38, rise), mix(0.16, 0.40, rise), stoneAt); ten.look.copy(stoneAt).addScaledVector(moon, 0.35);
+          ten.glow = 0.4 + 0.5 * rise - 0.7 * fits(u); // the moon stays the brighter one
+        },
+        // The camera comes closer until the stone is right in front of the hole, and a little smaller.
+        place(u) {
+          const { at, face, SIZE } = ctx.girl.necklace, { hole } = ctx.sky, w = wide(), fit = fits(u), moonHalf = Math.tan((ctx.sky.moonSize() * DEG) / 2);
+          lens(44, 34);
+          const x = mix(mix(0.3, 0.5, w), mix(-0.08, -0.05, w), fit), y = mix(mix(0.42, 0.34, w), 0.2, fit), near = mix(1.3, SIZE / (hole.size * 0.78 * moonHalf), fit);
+          aim(moon, x, y); face.setFromEuler(turn.set(cam.pitch, cam.yaw, -hole.tilt * DEG * fit));
+          // The lit wall on the upper left makes the dark part of the hole look a little lower and to the right.
+          stand(at, mix(0.02, x + ((hole.x + 0.022) * moonHalf) / (half() * camera.aspect), fit), mix(-0.2, y + ((hole.y - 0.014) * moonHalf) / half(), fit), near);
+          cam.focus = mix(near, 6, 0.55); cam.blur = 0.16 * (1 - fit);
         },
       },
     ],
@@ -260,6 +270,7 @@ export function createStage(ctx) {
     // Called by camera.js while the phase is title or story. True if the camera has been placed.
     shot(target, dt) {
       if (!shot) return false;
+      shot.place?.(since); // her hand is where it will be in this picture
       const k = cut ? 1 : 1 - Math.exp(-dt * 3.4); cut = false;
       const off = Math.atan2(Math.sin(cam.yaw - now.yaw), Math.cos(cam.yaw - now.yaw));
       now.yaw += off * k; now.pos.lerp(cam.pos, k); for (const key of ["pitch", "fov", "focus", "blur"]) now[key] += (cam[key] - now[key]) * k;
