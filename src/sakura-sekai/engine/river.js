@@ -81,20 +81,22 @@ export function createRiver(ctx) {
       void main() {
         float y = vBand.y, soft = (1.0 - y * y) * (1.0 - y * y), threads = texture2D(uNoise, vec2(vBand.x * 9.0 - uFlow * 9.0, y * 0.10 + 0.4)).r, fine = texture2D(uNoise, vec2(vBand.x * 21.0 - uFlow * 21.0, y * 0.24)).g;
         float light = (soft + 0.8 * soft * soft * soft) * vBand.z * (0.25 + 1.5 * smoothstep(0.34, 0.70, threads * 0.65 + fine * 0.35));
-        gl_FragColor = vec4(mix(uThrough, uFace, 0.45) * uMoon * uMoonPower * light * 0.20, 1.0);
+        gl_FragColor = vec4(mix(uThrough, uFace, 0.45) * uMoon * uMoonPower * light * 0.17, 1.0);
       }`,
   }));
   for (const m of [petals, glow]) { m.frustumCulled = false; scene.add(m); } // the lake's mirror shows them too
   glow.renderOrder = 38;
 
-  const off = events.on("detail", (v) => { geo.instanceCount = Math.ceil(COUNT * v); });
+  let rush = 0; // 1 when she has caught a moon: all of it pours toward the moon
+  const offs = [events.on("detail", (v) => { geo.instanceCount = Math.ceil(COUNT * v); }), events.on("moon", () => { rush = 1; }), events.on("reset", () => { rush = 0; })];
   return {
     course: { at: (u, out) => out.fromArray(data, Math.round(Math.max(0, Math.min(1, u)) * (N - 1)) * 4), gate },
     update(dt) {
-      shared.uFlow.value += (dt * FLOW * (reducedMotion ? 0.35 : 1)) / total;
+      rush = Math.max(0, rush - dt / 6);
+      shared.uFlow.value += (dt * FLOW * (reducedMotion ? 0.35 : 1 + 3.5 * rush)) / total;
       // While she watches the moon it steps back: nothing may be mistaken for the circle.
-      const want = state.watch > 0 || state.ring?.on ? 0.25 : 1; shared.uShow.value += (want - shared.uShow.value) * Math.min(1, dt * 1.6);
+      const want = rush > 0.2 ? 1.15 : state.watch > 0 || state.ring?.on ? 0.25 : 1; shared.uShow.value += (want - shared.uShow.value) * Math.min(1, dt * 1.6);
     },
-    dispose() { off?.(); geo.dispose(); strip.dispose(); petals.material.dispose(); glow.material.dispose(); course.dispose(); },
+    dispose() { offs.forEach((off) => off()); geo.dispose(); strip.dispose(); petals.material.dispose(); glow.material.dispose(); course.dispose(); },
   };
 }

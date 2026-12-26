@@ -98,6 +98,7 @@ export function createWorld(ctx) {
   const woods = grove.trees.map((tree) => {
     P = []; U = []; W = []; I = []; J = []; seams = [];
     const big = tree.id === 0, H = tree.height, c = tree.crown, turn = rnd() * 6, lobes = big ? 7 : 4 + Math.floor(rnd() * 3);
+    const joints = tree.branches.map((id) => grove.branches[id]).map((b) => ({ y: b.a.y - tree.y - b.ra, x: (b.b.x - b.a.x) / b.length, z: (b.b.z - b.a.z) / b.length }));
     const at = axisAt(tree, H * 0.72); tree.middle = { x: at.x, y: tree.y + H * 0.66, z: at.z };
 
     // Trunk: twisted ribs, a flare at the foot.
@@ -109,7 +110,8 @@ export function createWorld(ctx) {
     tube(pts, big ? [16, 26, 36][fine] : [8, 14, 18][fine], {
       bump: (p, d, an) => {
         const foot = Math.exp(-Math.max(0, p.up) * 1.5), y = Math.max(0, p.up), twist = an * lobes + turn + y * (big ? 0.16 : 0.32);
-        return foot * (0.16 + 0.55 * Math.max(0, Math.cos(an * lobes + turn)) ** 2) + (big ? 0.10 : 0.075) * Math.cos(twist) * (1 - 0.5 * y / H)
+        let knot = 0; for (const b of joints) knot += Math.exp(-(((y - b.y) / 0.55) ** 2)) * (0.2 + 0.24 * Math.max(0, d.x * b.x + d.z * b.z)); // it swells where a branch grows out of it
+        return (big ? 0.3 : 1) * knot + foot * (0.16 + 0.55 * Math.max(0, Math.cos(an * lobes + turn)) ** 2) + (big ? 0.10 : 0.075) * Math.cos(twist) * (1 - 0.5 * y / H)
           + 0.07 * noise3(d.x * 2.2 + tree.id, p.y * 0.8, d.z * 2.2) + (big ? 0.03 * Math.cos(an * 17 + y * 0.5) : 0) - 0.06;
       },
     });
@@ -128,12 +130,15 @@ export function createWorld(ctx) {
     for (const id of tree.branches) {
       const k = grove.branches[id], q = [], high = (k.a.y - tree.y) / H, n = [8, 12, 14][fine];
       const e = pointOn(k, 1), dx = (k.b.x - k.a.x) / k.length, dz = (k.b.z - k.a.z) / k.length;
-      for (let i = 0; i <= n; i++) {
-        const t = lerp(-0.1, 1, i / n), p = pointOn(k, t), r = lerp(k.ra, k.rb, Math.max(0, t)) * (1 + 0.55 * Math.exp(-Math.max(0, t + 0.08) * k.length * 1.6));
-        q.push({ x: p.x, y: p.y - r, z: p.z, r }); // the top is where her feet are, whatever the thickness
+      // It starts round in the middle of the trunk and no wider than it, or its end would stick out on the other side.
+      const inside = Math.min(k.ra * 1.5, (tree.r * (1 - 0.72 * high) * 1.2 * 0.9) / 1.65), first = (-0.7 * tree.r * (1 - 0.6 * high)) / k.length;
+      for (let i = -2; i <= n; i++) {
+        const t = i < 0 ? first - ([0.95, 0.65][i + 2] * inside) / k.length : lerp(first, 1, (i / n) ** 1.25), p = pointOn(k, t), out = Math.min(1, Math.max(0, t / 0.16));
+        const r = lerp(inside, lerp(k.ra, k.rb, Math.max(0, t)), out * out * (3 - 2 * out));
+        q.push({ x: p.x, y: p.y - r, z: p.z, r: r * ([0.08, 0.72][i + 2] ?? 1) }); // the top is where her feet are, whatever the thickness
       }
       for (const [f, l, r] of [[0.45, 0.05, 0.78], [0.95, 0.2, 0.5], [1.4, 0.46, 0.2], [1.8, 0.8, 0.06]]) q.push({ x: e.x + dx * f, y: e.y - k.rb + l, z: e.z + dz * f, r: k.rb * r });
-      tube(q, fine > 1 ? 10 : 8, { walk: true, bump: (p, d, an) => (d.y > 0.4 ? 0 : 0.09 * Math.sin(an * 3 + p.x * 1.7 + p.z * 1.3)) });
+      tube(q, [8, 12, 16][fine], { walk: true, bump: (p, d, an) => (d.y > 0.4 ? 0 : 0.09 * Math.sin(an * 3 + p.x * 1.7 + p.z * 1.3)) });
       puff(tree, e.x + dx * 1.7, e.y + 0.75, e.z + dz * 1.7, range(0.6, 0.95));
       puff(tree, e.x + dx * 1.1, e.y + 0.2, e.z + dz * 1.1, range(0.35, 0.55));
       // Side twigs, left and right in turn. They carry the flowers, clear of the path.

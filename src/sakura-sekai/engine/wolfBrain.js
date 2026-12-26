@@ -57,7 +57,9 @@ export function thinkPack(pack, { girl, moons, resting, hunting, moonDir, time }
       }
     } else if (resting && hunting) {
       if (w.mode !== "howl") to("howl");
-      steer(w, girl.x + Math.cos(w.phase) * 26, girl.y + 3 + Math.sin(w.phase * 3) * 3, girl.z + Math.sin(w.phase) * 26, Math.min(6, d * 0.2), 1.2, dt);
+      // In a ring around her, but never in front of the piece the moon is missing.
+      const moon = Math.atan2(moonDir.z, moonDir.x), off = Math.atan2(Math.sin(w.phase - moon), Math.cos(w.phase - moon)), a = off > -0.1 && off < 0.3 ? moon + (off < 0.08 ? -0.17 : 0.36) : w.phase;
+      steer(w, girl.x + Math.cos(a) * 26, girl.y + 3 + Math.sin(w.phase * 3) * 3, girl.z + Math.sin(a) * 26, Math.min(6, d * 0.2), 1.2, dt);
     } else if (hunts) {
       if (w.mode === "recover" && w.time < 1.1) steer(w, w.x + w.vx, girl.y + 8, w.z + w.vz, speed, 1.5, dt);
       else {

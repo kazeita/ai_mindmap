@@ -62,7 +62,7 @@ export function createPetals(ctx) {
         p.xz += 0.9 * sin(p.zx * 0.42 + vec2(uTime * 0.37, uTime * 0.29) + p.y * 0.3); // currents in the air gather them into streams
         p = mod(p - cameraPosition + B, 2.0 * B) - B; float d = length(p);
         vec3 a = vec3(t * (0.8 + 1.8 * s.y), t * (1.6 - 1.2 * s.z) + s.y * 6.0, s.z * 6.0 + sin(t) * 0.8); // some tumble, some only sway round
-        vP = position.xy; vTint = fract(s.x * 13.7); float size = mix(${small.toFixed(3)}, ${large.toFixed(3)}, s.w * s.w); size = max(size, d * 0.0013);
+        vP = position.xy; vTint = fract(s.x * 13.7); float size = mix(${small.toFixed(3)}, ${large.toFixed(3)}, s.w * s.w); size = max(size, d * 0.0013) * smoothstep(0.5, 2.0, d);
         vN = spin(vec3(-position.x * 0.8, 0.0, 1.0), a); vWorld = cameraPosition + p + spin(position, a) * size;
         vFade = step(fract(s.w * 7.31) * 0.999, uShare) * smoothstep(B, B * 0.8, d) * smoothstep(0.35, 0.8, d) * step(0.0, dot(vec4(vWorld, 1.0), uDry)); vGlow = 0.10 + 0.25 * s.y * smoothstep(16.0, 4.0, vWorld.y); vMoon = 0.12 + 1.05 * moonLeft(cameraPosition + p);
         gl_Position = vFade < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
@@ -107,8 +107,9 @@ export function createPetals(ctx) {
         vP = position.xy; vTint = aSeed.z; float t = uTime - aFrom.w, life = 2.6 + aSeed.w; vFade = step(0.0, t) * step(t, life) * smoothstep(life, life - 0.8, t);
         float slow = (1.0 - exp(-t * 2.6)) / 2.6; vec3 p = aFrom.xyz + aVel.xyz * slow + uWind.xyz * uWind.w * t * 0.9; p.y += (aVel.w - 0.55 * min(t, 1.0)) * t; // aVel.w: some are carried upward
         p += vec3(sin(t * 3.0 + aSeed.x * 9.0), 0.0, cos(t * 2.6 + aSeed.y * 9.0)) * 0.16 * min(t, 1.5);
+        // Small close to the camera, or they would hide her.
         vec3 a = aSeed.xyz * 6.28 + vec3(5.0, 3.6, 2.0) * t; vN = spin(vec3(-position.x * 0.8, 0.0, 1.0), a);
-        vWorld = p + spin(position, a) * mix(0.045, 0.085, aSeed.w) * smoothstep(0.0, 0.08, t); vGlow = 0.25; vMoon = 0.25 + 0.9 * moonLeft(p);
+        vWorld = p + spin(position, a) * mix(0.045, 0.085, aSeed.w) * smoothstep(0.0, 0.08, t) * smoothstep(0.7, 2.8, length(p - cameraPosition)); vGlow = 0.25; vMoon = 0.25 + 0.9 * moonLeft(p);
         gl_Position = vFade < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: paint,

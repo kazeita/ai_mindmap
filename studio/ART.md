@@ -6,6 +6,10 @@ The values are in `art.js`. Bracketed numbers are story slips.
 
 **The first second.** The client asked for a "woah". That is one big thing, not ten small ones: the moon is 34 degrees across, about seventy times the real one, and the lake shows all of it a second time. Moon, great gate and girl stand on one line. Don't hang anything in front of them.
 
+**The title** comes before that second. Ten-chan stands on the lake before the moon, looks at you, and holds an open flower that lights her face; petals wind up around her and every ring from her feet opens flowers on the water.
+
+**The stream of petals.** What the trees let go of winds up around the old tree, crosses the grove, comes down to the lake, runs through the great gate and rises beside the moon. It shows the way to the moon from nearly everywhere. When she catches one, it pours. It never crosses the gap.
+
 ## Two floors
 
 **Below the blossom** is warm and close: you see moonlight, never the moon. **Above** is cool and wide, and petals rise. In the leap between, blossom fills the frame, then everything opens.
@@ -52,7 +56,7 @@ Ridged bark, moss, great roots. Flowers no wider than Mio's hand, in thousands, 
 
 **Blossom is deep, never a pink cloud.** Every heap of flowers is painted from real ones in 80 layers: petals with veins, stamens with pollen, buds, bronze leaves. Four shadows lie on it, from large to small: the crowns above, the next heap, the heap itself, the flower beside it. Light that goes from petal to petal gets pinker, so shade is plum, the edge of the light rose, the top almost white. In the shade and far away the single flowers melt together, or they turn into a dot pattern. Small tufts grow straight out of the bark, never where she walks.
 
-**It moves.** Gusts cross the forest as fronts you can follow. Flowers make room for her and light up as she passes, a landing sends a ring of light through them, and behind the wave of a caught moon they spring open anew. A few drops of dew catch the moon. Moonbeams hang where a crown really has a gap, and turn faint in front of Ten-chan. A heap that stands between her and the camera sheds its flowers layer by layer; it never shrinks, or it would look like a toy.
+**It moves.** Gusts cross the forest as fronts you can follow. Flowers make room for her and light up as she passes, a landing sends a ring of light through them, and behind the wave of a caught moon they spring open anew. A few drops of dew catch the moon. Moonbeams hang where a crown really has a gap, and turn faint in front of Ten-chan. **Flowers open where she goes.** On bark and on water they open in her steps. Every branch she lands on breaks into blossom from her feet outward and stays so until the run ends: her way can be seen from far off. A heap that stands between her and the camera sheds its flowers layer by layer; it never shrinks, or it would look like a toy.
 
 Things that floated up from the city hang where branches caught them: a vending machine, a street lamp, a bicycle, all still lit (002).
 
@@ -110,6 +114,10 @@ Below: wind, creaking wood, a far city hum. Above: near silence and one chord; e
 ## Never
 
 Grey shadows, crimson blossom, bare ground, glow instead of detail, copied designs, blood, or Mio looking older than twelve or less than fully dressed.
+
+## Judging a change
+
+The client could not tell one version from the last: the new detail was two pixels tall. So put old and new side by side at a quarter of the size, in four views: the title, the first seconds on the lake, a landing on a branch, a caught moon. If the pair looks the same, nothing has changed. Light, camera, movement and large shapes are seen first, texture last.
 
 ## Checklist
 

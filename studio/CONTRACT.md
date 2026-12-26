@@ -17,7 +17,7 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, …) |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
 | game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
-| petal-and-sound | `petals.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
+| petal-and-sound | `petals.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
 
 Only edit your own files. If you need something from someone else's, tell the producer in your report. Everyone works in the same folder at the same time: save files that load, and if the page breaks in a file that isn't yours, wait a minute and try again. A new file also goes into `domains.json`.
 
@@ -34,6 +34,7 @@ One evening for everything: a moon that casts shadows, soft light from the sky a
 - **Shadows.** The moon's light never changes its direction, so everything that stands still throws its shadow once, at the start: `world.js` hands trees, blossom and buildings to `look.canopy`. A mesh of yours that stands still only needs `castShadow = true` before that. Only Ten-chan and the wolves go into the shadow map that is drawn every frame.
 - **The 80 layers of blossom** (`canopy.js`) say how much light is left below the crowns. In a shader, add `look.canopy.glsl` or `look.glsl.pars`: `moonLeft(p)` moonlight, soft; `skyLeft(p)` light from the whole sky; `printed(p)` the sharp shadow; `moonThrough(p)` all of the moon's shadow together, in colour; `lampsAt(p)` the nearest lanterns, direction and strength. In JavaScript: `look.canopy.openAt(x, y, z)`.
 - **The 80 slices of Ten-chan** (`strata.js`): `girl.cut()` cuts her up once a frame, before the lake and the picture are drawn. Each slice is one bit that says whether a part of her is there; her materials count them on the way to the moon. A small blurred copy of the slices, made right after, gives the soft shade between parts of her that are close: `deep(p)`, `crowd(p)`, `openTo(p, n)`. Read soft shade from the copy, never from single bits, or her skin gets stripes. Mid and high only.
+- **Light on Ten-chan alone:** `look.uniforms.uHers` is how much she takes of the moon's light, of the sky's, and whether that light comes from the moon (1) or a lamp (0). `uFlower` is a light from open flowers: a place and a strength. `look.update` sets both back every frame, so whoever wants something else sets them again after it, as `stage.js` and `trail.js` do. `post.edge` is the strength of the bright line around her.
 - `beadPoints()` in `look.js` is the only outline of the stone, the gap in the moon and every icon.
 
 Work in linear light. three.js converts hex colours by itself; don't tone map or convert at the end of a shader. Anything brighter than about 1.2 glows. The picture buffer doesn't clamp, so **keep opacity between 0 and 1 and colours above 0** or the frame burns.
@@ -77,6 +78,9 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 - `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is. `world.cardMesh(cards, middle)` turns a list of blossom cards into a mesh, see `blossom.js`.
 - `petals.burst(x, y, z, strength, dx, dy, dz)`: throws petals. Anyone may call it.
+- `petals.spiral(x, y, z, t, dt)`: two ribbons of petals that wind upward, for the title.
+- `trail.wave(x, z, reach, n)`: `n` flowers open on the water, from the middle outward. `garland.js` holds the buds along the branches; "land" opens those she lands on, "reset" closes all of them. Both use the one flower in `flower.js`.
+- `river.js` is the stream of petals from the old tree to the moon. It pours on "moon" and steps back while the circle closes. `river.course.at(u, out)` is a point on it, `u` from 0 to 1.
 - `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
 - `lake.ring(x, z, power)`: a ring on the water. The lake draws the world a second time from below its surface (`lake.reflect()`, before `post.render()`). **Layers:** what is on layer 0 is mirrored, what is on layer 1 only the real camera sees; put small and many things on layer 1. `shared.mirrored` is true during that pass.
 - `post.freeze(x, y, z)`: keeps the picture on screen, and a wave of light from there wipes it away; `palette.js` calls it on "moon" and then changes the night at once. `shared.uWave` is the wave's middle and how far it has come (below 0: none).
@@ -92,6 +96,10 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 `story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,hit,x,y,z}), `moon`({count,tree,perfect}), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
 
+## Graphics level and version
+
+The player picks Low, Medium or High on the title and the end card (`sakura.graphics` in localStorage). Another level makes the whole world again. Without a pick, `index.js` guesses from the graphics card and may go down by itself (`sakura.auto`); it never goes below what the player picked. `?quality=` wins over both. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
+
 ## Budgets
 
 | | low (phones) | mid (most laptops) | high |
@@ -100,7 +108,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 | triangles | 160k | 450k | 900k |
 | shadows, depth of field | no | yes | yes |
 
-These are for the whole game: `shot.mjs` prints both. The lake draws the world a second time, so on a branch low has about 280k triangles and 105 draw calls, mid 550k and 156, high 770k and 157, up to 1,020k when the whole forest is in view: over on low and mid. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
+These are for the whole game: `shot.mjs` prints both. The lake draws the world a second time, so on a branch low has about 280k triangles and 105 draw calls, mid 550k and 156, high 770k and 157, up to 1,020k when the whole forest is in view: over on low and mid. With the open flowers and the stream of petals, at the start of a run: low 360k and 128, mid 780k and 192, high 1,200k and 189. In the software renderer that costs 1 to 7% more time a frame than before them. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
 
 ## Rules
 

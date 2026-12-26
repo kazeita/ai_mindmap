@@ -45,7 +45,7 @@ export default function Hud({ game, phase, levels }) {
     <>
       <p className="sakura-moons">{STORY.ui.moons} {moons}</p>
       {big ? <p className="sakura-warn is-low">{big}</p> : warn && !state.watch && <p className="sakura-warn">{STORY.wolf.warn}</p>}
-      {say && <p className="sakura-say">{say}</p>}
+      {say && <p className={coarse ? "sakura-say is-touch" : "sakura-say"}>{say}</p>}
       {!atTop && <p className="sakura-stone">{"●".repeat(glow)}{"○".repeat(3 - glow)} {!coarse && `${STORY.controls.leap.desktop}: ${STORY.controls.leap.does}`}</p>}
       {!coarse && !atTop && <p className="sakura-keys">{[STORY.controls.move, STORY.controls.look, STORY.controls.jump].map((c) => `${c.desktop}: ${c.does}`).join("  ·  ")}</p>}
       {coarse && <>

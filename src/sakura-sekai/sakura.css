@@ -32,6 +32,8 @@
 .sakura-stone{position:absolute;left:20px;top:16px;padding:7px 24px;font-size:17px;color:#ffe9b8}
 .sakura-keys{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:14px;opacity:.8}
 .sakura-say{padding:8px 28px;position:absolute;left:50%;bottom:20%;transform:translateX(-50%);width:max-content;max-width:86vw;text-align:center;font-size:20px}
+.sakura-say.is-touch{top:16px;bottom:auto;max-width:52vw;font-size:18px} /* at the top: thumbs and Ten-chan are further down */
+@media (max-width:640px){.sakura-say.is-touch{top:62px;max-width:92vw}}
 .sakura-warn{white-space:nowrap;position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:clamp(40px,9vw,72px);font-weight:800;color:#ffe9b8}
 .sakura-warn.is-low{top:52%}
 .sakura-stick{position:absolute;left:16px;bottom:24px;width:132px;height:132px;border-radius:50%;border:2px solid #ffffff66;background:#ffffff1a;touch-action:none}
