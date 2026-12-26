@@ -71,12 +71,12 @@ export function createLake(ctx) {
     defines: { TAPS: [1, 3, 5][level], ...(!level && { LOW_LIGHT: "" }) },
     uniforms: {
       ...uniforms, ...world.maps, ...sky.own, uMirror: { value: picture.texture }, uMirrorAt: at, uRings: { value: rings }, uWave: shared.uWave,
-      uDisc: { value: color.disc }, uFallen: { value: color.petal }, uScatter: { value: world.scatter }, uBank: { value: new THREE.Color(art.ground.earth) },
+      uDisc: { value: color.disc }, uFallen: { value: color.petal }, uRose: { value: color.petalBack }, uScatter: { value: world.scatter }, uBank: { value: new THREE.Color(art.ground.earth) },
     },
     vertexShader: "varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
       ${look.glsl.pars} ${SKY} ${SHORE}
-      uniform sampler2D uMirror, uLand, uShade, uScatter; uniform mat4 uMirrorAt; uniform vec4 uRings[${RINGS}], uWave; uniform vec3 uDisc, uFallen, uBank; varying vec3 vW;
+      uniform sampler2D uMirror, uLand, uShade, uScatter; uniform mat4 uMirrorAt; uniform vec4 uRings[${RINGS}], uWave; uniform vec3 uDisc, uFallen, uRose, uBank; varying vec3 vW;
       vec3 V; // from the eye to this place
       // What the water shows here if its surface leans by s.
       vec3 seen(vec2 s, float reach) {
@@ -123,14 +123,14 @@ export function createLake(ctx) {
 
         // Petals drift on it in long rafts.
         if (d < 80.0) {
-          float raft = texture2D(uNoise, q * vec2(0.047, 0.029) + w1 * 0.05 + drift * 0.0008).r * 0.72 + texture2D(uNoise, q * 0.17 - drift * 0.0013).r * 0.28, heap = smoothstep(0.50, 0.68, raft + 0.13 * shallow);
+          float raft = texture2D(uNoise, q * vec2(0.047, 0.029) + w1 * 0.05 + drift * 0.0008).r * 0.72 + texture2D(uNoise, q * 0.17 - drift * 0.0013).r * 0.28, heap = smoothstep(0.47, 0.63, raft + 0.13 * shallow);
           vec4 f = texture2D(uScatter, q * 0.42 + w1 * 0.05 + drift * 0.0022), f2 = texture2D(uScatter, vec2(q.y, -q.x) * 0.25 + 0.37 + w1 * 0.04 + drift * 0.0014);
           float a = smoothstep(0.02, 0.09, heap * 0.62 + 0.022 - f.b) * f.a, b = smoothstep(0.02, 0.09, heap * 0.50 + 0.012 - f2.b) * f2.a, lie = max(a, b) * smoothstep(80.0, 30.0, d);
           if (lie > 0.01) {
             #ifndef LOW_LIGHT
               if (grove) light += uLamp * uLampPower * lanterns(vW, vec3(0.0, 1.0, 0.0)) * 0.7;
             #endif
-            c = mix(c, uFallen * (0.35 + 0.65 * (a > b ? f.r : f2.r)) * light, lie);
+            c = mix(c, mix(uFallen, uRose, 0.55 * (a > b ? f.g : f2.g)) * (0.35 + 0.75 * (a > b ? f.r : f2.r)) * light, lie);
           }
         }
 

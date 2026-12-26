@@ -57,6 +57,7 @@ export function createLook(ctx) {
     uKeyDir: { value: toward.clone() },              // where moonlight falls from, a little higher
     uMoon: { value: color.moon }, uMoonPower: { value: 1 },
     uSky: { value: color.skyLight }, uBounce: { value: color.bounce }, uSkyPower: { value: 1 },
+    uFlower: { value: new THREE.Vector4() },         // light on Ten-chan from open flowers close to her: where it comes from, and how strong
     uHers: { value: new THREE.Vector3() },           // how much of the moon's light and of the sky's Ten-chan takes; 1: that light comes from the moon, 0: from a lamp
     uLamp: { value: color.lamp }, uLampPower: { value: 1 },
     uAir: { value: color.air }, uMist: { value: color.mist },
@@ -360,7 +361,7 @@ export function createLook(ctx) {
     if (changed) lifeMap.needsUpdate = true;
     uniforms.uMoonPower.value = num.moonPower;
     uniforms.uSkyPower.value = num.skyPower;
-    uniforms.uHers.value.set(0.68, 1.5, 1);             // the trees may glow and sink into shade, she keeps the colours she was drawn with
+    uniforms.uFlower.value.w = 0; uniforms.uHers.value.set(0.68, 1.5, 1);             // the trees may glow and sink into shade, she keeps the colours she was drawn with
     uniforms.uLampPower.value = num.lampPower;
     uniforms.uFog.value.set(num.fog, -1.5, 0.17, num.haze);
     const up = (num.moonUp * Math.PI) / 180;

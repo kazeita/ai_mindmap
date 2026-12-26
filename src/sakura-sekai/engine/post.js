@@ -193,6 +193,7 @@ export function createPost(ctx) {
   let focus = 0, focusAt = 10;
   const post = {
     flash: 0, fade: 0,
+    edge: 1, // how strong the bright line around her is, on the side of the moon
     focus(distance, amount = 1) { focusAt = distance; focus = amount; },
     resize(w, h, ratio) {
       const W = Math.max(2, Math.round(w * ratio)), H = Math.max(2, Math.round(h * ratio));
@@ -275,7 +276,7 @@ export function createPost(ctx) {
       }
       moonAt.copy(ctx.look.uniforms.uKeyDir.value).transformDirection(camera.matrixWorldInverse); // x right, y up, z toward us
       const flat = Math.hypot(moonAt.x, moonAt.y) || 1, close = Math.min(1, Math.max(0, (camera.position.distanceTo(moonTo.set(g.x, g.y + 1, g.z)) - 1.0) / 2.0)); // face to face it would look like a cut-out
-      f.edge.value.set(moonAt.x / flat, moonAt.y / flat, 0.010 * camera.projectionMatrix.elements[5] * 0.5, num.moonPower * (0.05 + 0.60 * Math.max(0, -moonAt.z)) * close * close * (3 - 2 * close));
+      f.edge.value.set(moonAt.x / flat, moonAt.y / flat, 0.010 * camera.projectionMatrix.elements[5] * 0.5, post.edge * num.moonPower * (0.05 + 0.60 * Math.max(0, -moonAt.z)) * close * close * (3 - 2 * close));
       f.trim.value.set(art.finish.vignette, art.finish.grain, ctx.reducedMotion ? 0 : post.flash, post.fade);
       draw(finish, null);
       renderer.autoClear = auto;

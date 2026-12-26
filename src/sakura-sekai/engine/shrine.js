@@ -133,6 +133,7 @@ export function createShrine(ctx, ground) {
   for (let i = 0, made = 0; made < [16, 26, 40][fine] && i < 400; i++) {
     const a = rnd() * TAU, d = 7 + 50 * Math.sqrt(rnd()), x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (!ground.clear(x, z, 1.2) || grove.trees.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + 1.4)) continue;
+    if (Math.abs(x - AXIS) < 3.6 && z < -12) continue; // her first way, straight at the moon
     made++; const r = range(0.3, 1.05); rock(x, z, r, range(0.6, 0.95));
     for (let k = 0; k < 2; k++) { const b = rnd() * TAU; rock(x + Math.cos(b) * r * 1.35, z + Math.sin(b) * r * 1.35, r * range(0.25, 0.45)); if (k) ground.bush?.(x + Math.cos(b + 2) * r * 1.2, z + Math.sin(b + 2) * r * 1.2, r * 0.6); }
   }

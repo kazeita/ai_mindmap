@@ -133,7 +133,7 @@ export function createGround(ctx) {
             float lie1 = smoothstep(0.02, 0.10, drift * 0.95 + 0.10 - f1.b) * f1.a, lie2 = smoothstep(0.02, 0.10, drift * 0.75 + 0.04 - f2.b) * f2.a;
             e = mix(e * (1.0 - 0.25 * drift), uFallen * (0.45 + 0.7 * f2.r), lie2); e = mix(e, uFallen * (0.5 + 0.75 * f1.r), lie1);
             // From far off single petals melt together: draw the drift itself, with a clear edge.
-            float bank = smoothstep(0.55, 0.66, heap + (c1.g - 0.5) * 0.12) * (1.0 - 0.5 * way) * far; e = mix(e, uFallen * (0.42 + 0.34 * b1.g + 0.22 * c1.g), bank * 0.80); sward *= 1.0 - bank;
+            float bank = smoothstep(0.55, 0.66, heap + (c1.g - 0.5) * 0.12) * (1.0 - 0.5 * way) * far; e = mix(e, uFallen * (0.42 + 0.34 * b1.g + 0.22 * c1.g) * ${level ? "1.0" : "0.56"}, bank * 0.80); /* on low nothing shades them, so they must not start out as bright */ sward *= 1.0 - bank;
             tall = max(tall, max(lie1 * f1.r, lie2 * f2.r) * 0.9); damp *= 1.0 - max(lie1, lie2);
             diffuseColor.rgb = e; }`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.42, damp);")
@@ -148,7 +148,7 @@ export function createGround(ctx) {
         .replace("#include <normal_fragment_maps>", level ? /* glsl */ `#include <normal_fragment_maps>
           { float near = 1.0 - smoothstep(7.0, 22.0, length(vViewPosition)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
             vec2 dh = vec2(dFdx(tall), dFdy(tall)) * 0.013 * near; normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }` : "#include <normal_fragment_maps>");
-    }, { key: "soil5" }),
+    }, { key: "soil6" }),
   });
   const floor = new THREE.Mesh(ground, soil);
   floor.receiveShadow = true;

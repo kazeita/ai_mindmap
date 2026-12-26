@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { STORY } from "./engine/story.js";
 
-export default function Hud({ game, phase }) {
+export default function Hud({ game, phase, levels }) {
   const { state, events, input, coarse } = game.ctx;
   const [moons, setMoons] = useState(state.moons), [glow, setGlow] = useState(0), [say, setSay] = useState(null), [warn, setWarn] = useState(false), [big, setBig] = useState(null), [atTop, setAtTop] = useState(false);
   useEffect(() => {
@@ -37,7 +37,8 @@ export default function Hud({ game, phase }) {
       <h2>{STORY.end.title}</h2>
       <p>{moons ? STORY.end.lines[moons % STORY.end.lines.length] : STORY.end.none}</p>
       <p><b>{moons === 1 ? STORY.end.moons.one : STORY.end.moons.many.replace("{n}", moons)}</b> · {state.record ? STORY.end.newBest : STORY.end.best.replace("{n}", state.best)}</p>
-      <button autoFocus onClick={() => game.begin()}>{STORY.end.again}</button>
+      <button className="sakura-go" autoFocus onClick={() => game.begin()}>{STORY.end.again}</button>
+      {levels}
     </div>
   );
   return (

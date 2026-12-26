@@ -4,12 +4,13 @@
 import { AXIS, HOUSE } from "./grove.js";
 import { createHome, EYE, SEAT } from "./home.js";
 import { STORY } from "./story.js";
+import { heldFlower } from "./flower.js";
 
 export function createStage(ctx) {
   const { THREE, state, grove, shared, events, camera, reducedMotion } = ctx, DEG = Math.PI / 180, PACK = 5;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const home = createHome(ctx), top = grove.trees[0].crown, moon = shared.uMoonDir.value, g = state.girl, calm = reducedMotion ? 0 : 1;
+  const home = createHome(ctx), sakura = heldFlower(ctx), top = grove.trees[0].crown, moon = shared.uMoonDir.value, g = state.girl, calm = reducedMotion ? 0 : 1;
 
   // ---------- camera ----------
   const cam = { pos: V(), yaw: 0, pitch: 0, fov: 50, focus: 10, blur: 0 }, now = { pos: V(), yaw: 0, pitch: 0, fov: 50, focus: 10, blur: 0 };
@@ -63,7 +64,8 @@ export function createStage(ctx) {
     cam.pos.copy(eye);
     // Lamplight on Ten-chan, from behind Grandma. look.js puts the moonlight back by itself.
     const { key, soft } = ctx.look.lights; key.intensity = 1.9; soft.intensity *= 1.15; ctx.look.uniforms.uHers.value.set(1, 2, 0);
-    key.shadow.intensity = 0; // or the roof would darken her face key.position.copy(key.target.position).addScaledVector(fromLamp, 60);
+    key.position.copy(key.target.position).addScaledVector(fromLamp, 60);
+    key.shadow.intensity = 0; // or the roof would darken her face
   }
   const room = {
     begin() {
@@ -188,18 +190,28 @@ export function createStage(ctx) {
   }
 
   // ---------- the title ----------
-  // She stands on the lake, and moon, gate and girl are on one line above their own reflection.
-  // The picture opens low over the water behind her, and flies in between the trees.
-  // Something runs across the moon.
+  // She stands on the lake in front of the moon and turns to you. A flower has opened over her hand, petals
+  // wind up around her, and with every wave that runs out from her feet the lake comes into bloom.
+  // The picture opens low over the water, and flies in. Now and then something runs across the moon.
   let drop = 0;
   const title = {
-    enter() { put(AXIS, 0, -33, moonYaw(), "ground"); play({ pose: "gaze", tilt: 0.1, face: { relaxed: 0.7 }, glow: 0.7 }); drop = 0; },
-    frame(u, t) {
-      lens(56, 38); const w = wide(), slow = calm * Math.sin(t * 0.07), right = mix(0, 0.3, w), come = calm * (1 - clamp(u / 5.5, 0, 1)) ** 3;
-      ten.look.copy(moon).multiplyScalar(60).add(g); hers(0, 0.8, 0, headAt);
-      aim(moon, right, mix(0.42, 0.33, w)); stand(headAt, right, mix(-0.12, -0.285, w), 5.6 + 0.3 * slow + 12 * come);
-      if (t > drop) { drop = t + 2.6; ctx.lake.ring(g.x, g.z, 0.8); }
-      ctx.world.frame(a2.set(mix(2.6, 0, w), mix(1.5, 0, w), 0));
+    enter() {
+      put(AXIS, 0, -33, moonYaw() + Math.PI - 0.30, "ground"); play({ pose: "gaze", tilt: 0.1, face: { relaxed: 0.6 }, glow: 0.3 }); drop = 0;
+      for (const old of [7, 4.4, 1.8]) ctx.trail?.wave(g.x, g.z, 6.5, 80, old); // some are open already
+    },
+    frame(u, t, dt) {
+      const w = wide(), slow = calm * Math.sin(t * 0.07), come = calm * (1 - clamp(u / 4.5, 0, 1)) ** 3;
+      lens(44, 27);
+      ten.right = [-0.19, 1.13 + 0.012 * calm * Math.sin(t * 1.3), 0.30, 0.45, -1.5]; hers(-0.20, 1.27 + 0.02 * calm * Math.sin(t * 1.3), 0.40, stoneAt);
+      hers(0, 0.92, 0, headAt); aim(moon, mix(0.04, 0.50, w), mix(0.50, 0.34, w)); stand(headAt, mix(0.0, 0.34, w), mix(0.30, -0.10, w), mix(3.5, 3.0, w) + 0.12 * slow + 9 * come);
+      const you = ease(-0.75, -0.35, Math.sin(t * 0.42 + 1.1)); ten.look.copy(stoneAt).lerp(cam.pos, you); // she looks at the flower, then at you
+      ctx.look.uniforms.uHers.value.set(0.8, 1.6, 0); ctx.look.uniforms.uFlower.value.set(stoneAt.x, stoneAt.y, stoneAt.z, 0.40 + 0.06 * calm * Math.sin(t * 1.9));
+      const { mesh, fold, shine } = sakura; mesh.visible = true; mesh.position.copy(stoneAt); mesh.scale.setScalar(0.10); a1.subVectors(cam.pos, stoneAt).normalize(); a1.y += 0.45; mesh.lookAt(a2.copy(stoneAt).add(a1)); mesh.rotateZ(0.3 + t * 0.2 * calm);
+      ctx.post.edge = 0.3; // seen this close, the bright line around her would cut her out of the picture
+      fold.value = 0.16 + 0.10 * calm * Math.sin(t * 0.9); shine.value = 0.55 + 0.12 * calm * Math.sin(t * 1.9);
+      if (calm) ctx.petals.spiral(g.x, 0.05, g.z, t, dt);
+      if (t > drop) { drop = t + 2.6; ctx.lake.ring(g.x, g.z, 1.4); ctx.trail.wave(g.x, g.z, 6.5, 80); }
+      ctx.world.frame(a2.set(mix(0.75, 0, w), mix(-0.15, 0, w), -2.4));
       const run = (t % 17) / 7;
       pack.forEach((o, i) => {
         const s = run - i * 0.07; o.hidden = i > 2 || s < 0 || s > 1; if (o.hidden) return;
@@ -214,7 +226,7 @@ export function createStage(ctx) {
   const PLACES = { home: room, treetop, wolves: treetop };
   function clean() {
     ctx.girl?.act(null); for (let i = 0; i < PACK; i++) ctx.wolves?.act(i, null);
-    home.show(false); ctx.world?.frame(null); ctx.petals?.dry.value.set(0, 0, 0, 1); ctx.post?.focus(0, 0); ctx.girl?.necklace.face.identity();
+    home.show(false); sakura.mesh.visible = false; if (ctx.post) ctx.post.edge = 1; ctx.world?.frame(null); ctx.petals?.dry.value.set(0, 0, 0, 1); ctx.post?.focus(0, 0); ctx.girl?.necklace.face.identity();
     ctx.look.lights.key.color = ctx.palette.color.moon; camera.near = 0.2; state.ring.show = state.ring.hit = 0; shot = place = null;
   }
   function open(wanted, where) {
@@ -243,7 +255,7 @@ export function createStage(ctx) {
       if (ctx.post) ctx.post.fade = dark * dark * (3 - 2 * dark);
       if (!shot || (!telling && !still)) return;
       since += dt; ten.talk = Math.max(0, ten.talk - dt);
-      shot.frame(since, t);
+      shot.frame(since, t, dt);
     },
     // Called by camera.js while the phase is title or story. True if the camera has been placed.
     shot(target, dt) {
@@ -256,6 +268,6 @@ export function createStage(ctx) {
       ctx.post.focus(now.focus, now.blur);
       return true;
     },
-    dispose() { home.dispose(); },
+    dispose() { home.dispose(); sakura.dispose(); },
   };
 }

@@ -1,26 +1,44 @@
 import { useEffect, useRef, useState } from "react";
-import { createGame } from "./engine/index.js";
+import { createGame, QUALITY } from "./engine/index.js";
 import { STORY } from "./engine/story.js";
 import Novel from "./Novel.jsx";
 import Hud from "./Hud.jsx";
 import "./sakura.css";
 
+const CHOICE = "sakura.graphics"; // the graphics level the player has picked
+const picked = () => { try { return localStorage.getItem(CHOICE); } catch { return null; /* storage is off */ } };
+const built = typeof __BUILT__ === "string" ? new Date(__BUILT__).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+// Low, Medium, High. Another level means other textures, shaders and trees, so the whole world is made again.
+function Graphics({ level, onPick }) {
+  return (
+    <div className="sakura-levels" role="group" aria-label={STORY.ui.graphics}>
+      <span>{STORY.ui.graphics}</span>
+      {QUALITY.map((q) => <button key={q} aria-pressed={q === level} onClick={() => q !== level && onPick(q)}>{STORY.ui.levels[q]}</button>)}
+    </div>
+  );
+}
+
 // The page around the 3D world: title, visual novel, play, and the end card.
 export default function SakuraWolves({ active = true }) {
-  const canvas = useRef(null);
+  const root = useRef(null);
   const [game, setGame] = useState(null);
   const [phase, setPhase] = useState("title");
   const [ready, setReady] = useState(false);
+  const [level, setLevel] = useState(() => new URLSearchParams(window.location.search).get("quality") ?? picked());
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const g = createGame(canvas.current, { debug: q.has("debug"), quality: q.get("quality") });
-    const off = g.ctx.events.on("phase", setPhase);
-    setGame(g);
-    let here = true;
-    g.ready.then(() => here && setReady(true), () => here && setReady(true));
-    return () => { here = false; off(); g.dispose(); setGame(null); };
-  }, []);
+    let g = null, off = null, here = true;
+    // Making the world keeps the browser busy for a while, so let it draw the title first.
+    const timer = setTimeout(() => {
+      const canvas = document.createElement("canvas"); canvas.className = "sakura-canvas"; root.current.prepend(canvas);
+      g = createGame(canvas, { debug: new URLSearchParams(window.location.search).has("debug"), quality: level });
+      off = g.ctx.events.on("phase", setPhase);
+      setGame(g);
+      g.ready.then(() => here && setReady(true), () => here && setReady(true));
+    }, 30);
+    return () => { here = false; clearTimeout(timer); off?.(); if (g) { g.dispose(); g.ctx.canvas.remove(); } setGame(null); };
+  }, [level]);
 
   // ?debug=manual leaves the clock to the test harness.
   useEffect(() => {
@@ -32,19 +50,22 @@ export default function SakuraWolves({ active = true }) {
     return () => document.removeEventListener("visibilitychange", sync);
   }, [game, active]);
 
+  const pick = (q) => { try { localStorage.setItem(CHOICE, q); } catch { /* storage is off */ } setReady(false); setPhase("title"); setLevel(q); };
+  const levels = <Graphics level={game ? game.ctx.quality : level} onPick={pick} />;
+
   return (
-    <div className="sakura">
-      <canvas ref={canvas} className="sakura-canvas" />
-      {game && phase === "title" && (
+    <div className="sakura" ref={root}>
+      {phase === "title" && (
         <div className="sakura-title">
           <h1>{STORY.title}</h1>
           <p>{STORY.goal}</p>
-          {ready ? <button onClick={() => game.story()}>{STORY.start}</button> : <p>{STORY.loading}…</p>}
-          <small>{STORY.warning}</small>
+          {ready ? <button className="sakura-go" onClick={() => game.story()}>{STORY.start}</button> : <p className="sakura-wait">{STORY.loading}…</p>}
+          {ready && levels}
+          <small>{STORY.warning}{built && <><br />{STORY.ui.updated.replace("{date}", built)}</>}</small>
         </div>
       )}
       {game && phase === "story" && <Novel game={game} onDone={() => game.begin()} />}
-      {game && (phase === "play" || phase === "stolen") && <Hud game={game} phase={phase} />}
+      {game && (phase === "play" || phase === "stolen") && <Hud game={game} phase={phase} levels={levels} />}
     </div>
   );
 }

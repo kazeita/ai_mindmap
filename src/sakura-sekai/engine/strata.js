@@ -150,7 +150,7 @@ export function createStrata(ctx) {
       compile.call(mat, s, r);
       Object.assign(s.uniforms, look.uniforms, uniforms);
       const swap = (from, to) => { if (!s.fragmentShader.includes(from)) console.warn("Ten-chan's light: missing", from); s.fragmentShader = s.fragmentShader.replace(from, () => to); };
-      swap("#include <common>", `#include <common>\n${look.low ? "#define LOW_LIGHT\n" : ""}${look.glsl.pars}\n${on ? reading : ""}\nuniform vec3 uHers; float herMoon = 1.0;`);
+      swap("#include <common>", `#include <common>\n${look.low ? "#define LOW_LIGHT\n" : ""}${look.glsl.pars}\n${on ? reading : ""}\nuniform vec3 uHers; uniform vec4 uFlower; float herMoon = 1.0;`);
       swap("getShading( dotNL, shadow, material.shadingShift )", "getShading( dotNL, shadow * herMoon, material.shadingShift )");
       swap("IncidentLight directLight;\n", /* glsl */ `IncidentLight directLight;
         vec3 herAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, herN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), herV = normalize(herAt - cameraPosition);
@@ -171,6 +171,9 @@ export function createStrata(ctx) {
         float turned = 1.0 - saturate(dot(viewDir, normal)), upward = saturate((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz.y * normal.y + 0.35);
         float reached = max(dot(normal, moonDir), 0.0) + 0.45 * max(-dot(viewDir, moonDir), 0.0) * upward;
         col += mix(uMoon, vec3(0.62, 0.80, 1.0), 0.6) * uMoonPower * smoothstep(0.32, 0.88, turned) * reached * (0.24 + 1.5 * diffuseColor.rgb) * mix(0.45, 1.0, fallen) * 0.62;
+        // Open flowers close to her, at her feet or over her hand.
+        vec3 bud = uFlower.xyz - herAt; float budFar = length(bud); bud /= max(budFar, 0.001);
+        col += diffuseColor.rgb * mix(vec3(1.0, 0.54, 0.58), uMoon, 0.35) * uFlower.w * smoothstep(-0.35, 0.90, dot(herN, bud)) / (0.30 + 5.0 * budFar * budFar);
         #ifndef LOW_LIGHT
           ${hair && on ? `
           // Through the thin parts of her hair, when the moon is behind it.
@@ -188,7 +191,7 @@ export function createStrata(ctx) {
           col += diffuseColor.rgb * uLamp * uLampPower * warm * ${face ? 0.16 : 0.24};
         #endif`);
     };
-    mat.customProgramCacheKey = () => `${key.call(mat)},moonlit${hair ? "h" : face ? "f" : ""}`;
+    mat.customProgramCacheKey = () => `${key.call(mat)},moonlit2${hair ? "h" : face ? "f" : ""}`;
   }
 
   return { on, uniforms, add, draw, light, target, dispose() { if (on) { target.dispose(); blurred.dispose(); } mats.forEach((m) => m.dispose()); } };

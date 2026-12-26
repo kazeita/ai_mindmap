@@ -193,7 +193,12 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
         o += mix(uMoon, vec3(1.0), 0.4) * drop * pow(0.5 + 0.5 * sin(uTime * (0.5 + 0.7 * h.x) + h.y * 40.0 + dot(V, vec3(31.0, 23.0, 27.0))), 18.0) * (0.35 + 2.2 * direct + 1.2 * glow + warm) * 4.5;
       #endif
       // Where the next jump goes: white blossom, rose in its shade and at its heart, as if the moon were inside it.
-      vec3 white = mix(mix(uDisc, vec3(1.0, 0.44, 0.68), 0.70) * 0.92, mix(uDisc, vec3(1.0), 0.45) * 1.25, smoothstep(0.02, 0.95, lit)) * (0.10 + 1.06 * t.r * t.r) * mix(vec3(1.0), vec3(1.0, 0.42, 0.62), min(t.g, 0.8)) + uDisc * thin * thin * 0.7;
+      #ifdef FACES
+        float body = 0.10 + 1.06 * t.r * t.r;
+      #else
+        float body = 0.34 + 0.76 * t.r; // here the shade between the flowers is in the picture already
+      #endif
+      vec3 white = mix(mix(uDisc, vec3(1.0, 0.44, 0.68), 0.70) * 0.92, mix(uDisc, vec3(1.0), 0.45) * 1.25, smoothstep(0.02, 0.95, lit)) * body * mix(vec3(1.0), vec3(1.0, 0.42, 0.62), min(t.g, 0.8)) + uDisc * thin * thin * 0.7;
       o = mix(o, mix(white, vec3(1.0, 0.72, 0.30) * 1.9, smoothstep(0.78, 0.94, t.g)), vM.x * 0.94 * (1.0 - leaf));
       gl_FragColor = vec4(atmosphere(o, P), al);
     }`;
@@ -218,11 +223,11 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
 }
 
 // One petal as a small cupped grid. Its tip has a notch.
-export function petalGrid(across, along, broad = 0.43) {
+export function petalGrid(across, along, broad = 0.43, notch = 0.2, round = 0.09) {
   const pos = [], idx = [], info = [];
   for (let j = 0; j <= along; j++) for (let i = 0; i <= across; i++) {
     const u = (i / across) * 2 - 1, t = j / along, w = 0.07 + broad * Math.sin(Math.PI * t ** 0.85 * 0.86);
-    pos.push(u * w, t * (1 - t * (0.2 * Math.exp(-((u / 0.24) ** 2)) + 0.09 * u * u)), 0.3 * t * t + 0.16 * u * u * t); info.push(t, u);
+    pos.push(u * w, t * (1 - t * (notch * Math.exp(-((u / 0.24) ** 2)) + round * u * u)), 0.3 * t * t + 0.16 * u * u * t); info.push(t, u);
     if (i && j) { const q = j * (across + 1) + i; idx.push(q - 1, q - across - 2, q, q, q - across - 2, q - across - 1); }
   }
   return { pos, idx, info };

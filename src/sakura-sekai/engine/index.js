@@ -17,13 +17,15 @@ import { createStage } from "./stage.js";
 import { createCamera } from "./camera.js";
 import { createPetals } from "./petals.js";
 import { createTrail } from "./trail.js";
+import { createGarland } from "./garland.js";
+import { createRiver } from "./river.js";
 import { createLake } from "./lake.js";
 import { createSound } from "./sound.js";
 import { createPost } from "./post.js";
 
-const QUALITY = ["low", "mid", "high"];
+export const QUALITY = ["low", "mid", "high"];
 const MAX_RATIO = { low: 1.5, mid: 1.25, high: 1.75 };
-const MEMORY = "sakura.quality";
+const MEMORY = "sakura.auto"; // the level a slow device goes down to by itself. What the player picks is kept in SakuraWolves.jsx
 
 // A first guess for this device. After that the frame rate decides: see `adapt`.
 function guessQuality(gl, coarse) {
@@ -97,6 +99,8 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   add("follow", createCamera); // ctx.camera is the three.js camera itself
   add("petals", createPetals);
   add("trail", createTrail);
+  add("garland", createGarland);
+  add("river", createRiver);
   add("lake", createLake);
   add("sound", createSound);
   add("post", createPost);
@@ -126,16 +130,17 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   }
 
   // Slow device: lose sharpness first, then some blossom and petals, and next
-  // time start one level lower.
+  // time start one level lower. A level the player has picked stays what it is: it only gets a little less sharp.
   let detail = 1, slow = 0, seen = 0;
   function adapt(real) {
     if (++seen < 90) return; // the first frames are always slow
     slow = real > 1 / 40 ? slow + 1 : Math.max(0, slow - 1);
     if (slow < 45) return;
     slow = 0; seen = 45;
-    if (ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.82); resize(); }
+    if (ratio > (quality ? 1 : 0.8)) { ratio = Math.max(quality ? 1 : 0.8, ratio * 0.82); resize(); }
+    else if (quality) return;
     else if (detail > 0.5) { detail -= 0.25; ctx.events.emit("detail", detail); }
-    else if (!quality && ctx.quality !== "low") try { localStorage.setItem(MEMORY, QUALITY[QUALITY.indexOf(ctx.quality) - 1]); } catch { /* storage is off */ }
+    else if (ctx.quality !== "low") try { localStorage.setItem(MEMORY, QUALITY[QUALITY.indexOf(ctx.quality) - 1]); } catch { /* storage is off */ }
   }
 
   function frame(now) {
@@ -159,7 +164,7 @@ export function createGame(canvas, { debug = false, quality } = {}) {
       observer.disconnect();
       for (const m of modules) m.dispose?.();
       ctx.input.dispose();
-      renderer.dispose();
+      renderer.dispose(); renderer.forceContextLoss(); // frees the graphics card at once: the next game brings its own canvas
     },
   };
   if (debug) {

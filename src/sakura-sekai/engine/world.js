@@ -69,7 +69,10 @@ export function createWorld(ctx) {
     if (!cells.has(id)) cells.set(id, []);
     cells.get(id).push(p);
   }
+  // From where she starts, nothing hangs in front of the piece the moon is missing.
+  const firstLook = (x, y, z, pad) => { const off = -24.5 - z; return off > 0 && off < 45 && Math.hypot(x - AXIS - off * 0.05, y - 1.8 - off * 0.325) < 0.3 + off * 0.10 + pad; };
   function inWay(x, y, z, pad = 0) {
+    if (firstLook(x, y, z, pad)) return true;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const list = cells.get(key(x + i * 3, z + j * 3));
       if (list) for (const p of list) { const dy = y - p.y; if (dy > -0.12 - pad * 0.3 && dy < 2.1 + pad && Math.hypot(x - p.x, z - p.z) < 1.02 + pad) return true; }
@@ -140,7 +143,7 @@ export function createWorld(ctx) {
         const sx = -dz * s * 0.86 + dx * 0.5, sz = dx * s * 0.86 + dz * 0.5, a = { x: o.x - dz * s * r, y: o.y - r, z: o.z + dx * s * r };
         const b = { x: a.x + sx * len, y: a.y + len * lift, z: a.z + sz * len }, mid = { x: a.x + sx * len * 0.5, y: a.y + len * (lift * 0.5 + 0.2), z: a.z + sz * len * 0.5 };
         const line = bend(a, mid, b, 4, 0.075, 0.018, 0.05);
-        tube(fine ? line : [line[0], line[2], line[4]], 3, { thin: true });
+        if (!firstLook(b.x, b.y, b.z, 0.8)) tube(fine ? line : [line[0], line[2], line[4]], 3, { thin: true });
         for (const [j, g] of [[4, 1], [3, 0.8], [2, 0.6]]) if (rnd() < g) puff(tree, line[j].x + range(-0.15, 0.15), line[j].y + range(-0.05, 0.25), line[j].z + range(-0.15, 0.15), small() * 0.8);
         if (rnd() < 0.45) hangs.push({ x: line[3].x, y: line[3].y + 0.05, z: line[3].z, len: range(0.7, 1.7), tree: tree.id });
         if (rnd() < 0.3) hangs.push({ x: b.x, y: b.y + 0.1, z: b.z, len: range(0.6, 1.3), tree: tree.id });
@@ -163,7 +166,8 @@ export function createWorld(ctx) {
         for (let f = 0; f < forks; f++) {
           const a2 = an + range(0.5, 1.5) * (f ? 1 : -1), l = range(0.9, 1.9), t = { x: p.x + Math.cos(a2) * l, z: p.z + Math.sin(a2) * l };
           t.y = Math.min(p.y + range(0.2, 1.1), roof(Math.hypot(t.x - c.x, t.z - c.z)) - 0.2);
-          tube(bend(p, { x: (p.x + t.x) / 2, y: p.y + 0.1, z: (p.z + t.z) / 2 }, t, 2, 0.05, 0.015, 0.05), 3, { thin: true });
+          const twig = bend(p, { x: (p.x + t.x) / 2, y: p.y + 0.1, z: (p.z + t.z) / 2 }, t, 2, 0.05, 0.015, 0.05);
+          if (!firstLook(t.x, t.y, t.z, 0.8)) tube(twig, 3, { thin: true });
           puff(tree, t.x, t.y, t.z, small() * 1.1);
           if (rnd() < 0.5) hangs.push({ x: t.x, y: t.y, z: t.z, len: range(0.7, 1.9), tree: tree.id });
         }

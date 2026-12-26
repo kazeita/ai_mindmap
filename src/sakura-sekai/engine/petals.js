@@ -1,20 +1,7 @@
-// Falling petals in a box that travels with the camera, moved on the graphics
-// card. `burst` throws extra ones: a landing, a wolf breaking out of the blossom.
-export function createPetals(ctx) {
-  const { THREE, scene, palette, shared, quality, look } = ctx;
-  const { color, num } = palette, { uniforms } = look;
-  const COUNT = { low: 3000, mid: 7000, high: 11000 }[quality], BOX = 26, SPARKS = 1500, CLOSE = { low: 420, mid: 1300, high: 2100 }[quality], NEAR = { low: 6, mid: 10, high: 14 }[quality];
-  const shape = (n) => {
-    const g = new THREE.InstancedBufferGeometry();
-    // Two triangles; the outline with its notch is cut out by the shader.
-    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.75, -1, 0, 0.75, -1, 0, 0.75, 1, 0, -0.75, 1, 0], 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
-    const s = new Float32Array(n * 4);
-    for (let i = 0; i < s.length; i++) s[i] = ctx.rng();
-    g.setAttribute("aSeed", new THREE.InstancedBufferAttribute(s, 4));
-    g.instanceCount = n;
-    return g;
-  };
+export const petalTints = (color) => ({ uFace: { value: color.petal }, uBack: { value: color.petalBack }, uThrough: { value: color.glowThrough } });
+
+// The outline of a petal, the light on it, and how it tumbles.
+export function petalPaint(look) {
   // How far inside the outline a point is: narrow at the foot, round above, a notch at the tip.
   const outline = `
     float inside(vec2 q) {
@@ -35,11 +22,33 @@ export function createPetals(ctx) {
       vec3 c = base * (mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * 0.55 + uMoon * uMoonPower * (0.06 + 0.62 * smoothstep(0.45, 0.8, sun)) * vMoon) + uThrough * uMoon * uMoonPower * (0.12 + through) * 0.42 * vMoon;
       c += uMoon * uMoonPower * pow(max(dot(reflect(V, N), uKeyDir), 0.0), 14.0) * 0.9 * vMoon; // a glint as it turns to the moon
       c += base * uLamp * uLampPower * vGlow;
+      c *= min(1.0, 2.4 / max(c.r, 0.001)); // a petal seen on edge must not flare up like a tube of light
       gl_FragColor = vec4(atmosphere(c, vWorld), a);
     }`;
   const turn = `
     vec3 spin(vec3 p, vec3 a) { float c = cos(a.x), s = sin(a.x); p.yz = mat2(c, s, -s, c) * p.yz; c = cos(a.y); s = sin(a.y); p.xz = mat2(c, s, -s, c) * p.xz; c = cos(a.z); s = sin(a.z); p.xy = mat2(c, s, -s, c) * p.xy; return p; }`;
-  const tints = { uFace: { value: color.petal }, uBack: { value: color.petalBack }, uThrough: { value: color.glowThrough } };
+  return { outline, paint, turn };
+}
+
+// Falling petals in a box that travels with the camera, moved on the graphics
+// card. `burst` throws extra ones: a landing, a wolf breaking out of the blossom.
+export function createPetals(ctx) {
+  const { THREE, scene, palette, shared, quality, look } = ctx;
+  const { color, num } = palette, { uniforms } = look;
+  const COUNT = { low: 3000, mid: 7000, high: 11000 }[quality], BOX = 26, SPARKS = 1500, CLOSE = { low: 420, mid: 1300, high: 2100 }[quality], NEAR = { low: 6, mid: 10, high: 14 }[quality];
+  const shape = (n) => {
+    const g = new THREE.InstancedBufferGeometry();
+    // Two triangles; the outline with its notch is cut out by the shader.
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.75, -1, 0, 0.75, -1, 0, 0.75, 1, 0, -0.75, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const s = new Float32Array(n * 4);
+    for (let i = 0; i < s.length; i++) s[i] = ctx.rng();
+    g.setAttribute("aSeed", new THREE.InstancedBufferAttribute(s, 4));
+    g.instanceCount = n;
+    return g;
+  };
+  const { outline, paint, turn } = petalPaint(look);
+  const tints = petalTints(color);
   const drift = { value: new THREE.Vector3() }, share = { value: 1 }, dry = { value: new THREE.Vector4(0, 0, 0, 1) }; // dry: no petal falls behind this plane, which is Grandma's room
   // box: they fill a cube that reaches this far from the camera; small, large: from half a petal's length to this.
   const rain = (count, box, small, large) => new THREE.Mesh(shape(count), new THREE.ShaderMaterial({
@@ -96,7 +105,7 @@ export function createPetals(ctx) {
       attribute vec4 aSeed, aFrom, aVel; uniform float uTime; uniform vec4 uWind; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP; ${look.canopy.glsl} ${turn}
       void main() {
         vP = position.xy; vTint = aSeed.z; float t = uTime - aFrom.w, life = 2.6 + aSeed.w; vFade = step(0.0, t) * step(t, life) * smoothstep(life, life - 0.8, t);
-        float slow = (1.0 - exp(-t * 2.6)) / 2.6; vec3 p = aFrom.xyz + aVel.xyz * slow + uWind.xyz * uWind.w * t * 0.9; p.y -= 0.55 * t * min(t, 1.0);
+        float slow = (1.0 - exp(-t * 2.6)) / 2.6; vec3 p = aFrom.xyz + aVel.xyz * slow + uWind.xyz * uWind.w * t * 0.9; p.y += (aVel.w - 0.55 * min(t, 1.0)) * t; // aVel.w: some are carried upward
         p += vec3(sin(t * 3.0 + aSeed.x * 9.0), 0.0, cos(t * 2.6 + aSeed.y * 9.0)) * 0.16 * min(t, 1.5);
         vec3 a = aSeed.xyz * 6.28 + vec3(5.0, 3.6, 2.0) * t; vN = spin(vec3(-position.x * 0.8, 0.0, 1.0), a);
         vWorld = p + spin(position, a) * mix(0.045, 0.085, aSeed.w) * smoothstep(0.0, 0.08, t); vGlow = 0.25; vMoon = 0.25 + 0.9 * moonLeft(p);
@@ -111,9 +120,18 @@ export function createPetals(ctx) {
   const wind = shared.uWind.value;
   ctx.events.on("land", ({ mode, x, y, z }) => petals.burst(x, y + 0.1, z, mode === "top" ? 1 : 0.35));
   ctx.events.on("jump", ({ leap, x, y, z }) => petals.burst(x, y + 0.1, z, leap ? 1 : 0.25, 0, leap ? 5 : 0, 0));
-  const throwOne = (x, y, z, vx, vy, vz) => { from[next * 4] = x; from[next * 4 + 1] = y; from[next * 4 + 2] = z; from[next * 4 + 3] = ctx.state.time; vel[next * 4] = vx; vel[next * 4 + 1] = vy; vel[next * 4 + 2] = vz; next = (next + 1) % SPARKS; };
+  const throwOne = (x, y, z, vx, vy, vz, lift = 0) => { from[next * 4] = x; from[next * 4 + 1] = y; from[next * 4 + 2] = z; from[next * 4 + 3] = ctx.state.time; vel[next * 4] = vx; vel[next * 4 + 1] = vy; vel[next * 4 + 2] = vz; vel[next * 4 + 3] = lift; next = (next + 1) % SPARKS; };
   const petals = {
     dry,
+    // Two ribbons of petals that wind upward around (x, z), for the picture behind the title.
+    spiral(x, y, z, t, dt) {
+      const r = ctx.rng;
+      for (owed += dt * 90 * detail; owed > 1; owed--) {
+        const s = ((t * 0.30 + (owed % 2 < 1 ? 0 : 0.5)) % 1), a = t * 2.4 + (owed % 2 < 1 ? 0 : 3.1416) + r() * 0.5, w = 0.55 + 1.0 * s + 0.14 * r();
+        throwOne(x + Math.cos(a) * w, y + 3.6 * s + 0.25 * r(), z + Math.sin(a) * w, -Math.sin(a) * 1.1, 0.4, Math.cos(a) * 1.1, 0.75 + 0.3 * r());
+      }
+      geo.attributes.aFrom.needsUpdate = geo.attributes.aVel.needsUpdate = true;
+    },
     // strength 1 is about a hundred petals; dx, dy, dz push them one way.
     // wide: how far apart they start.
     burst(x, y, z, strength = 0.5, dx = 0, dy = 0, dz = 0, wide = 0.3) {

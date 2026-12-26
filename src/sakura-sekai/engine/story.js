@@ -125,6 +125,8 @@ export const STORY = {
 
   ui: {
     moons: "Moons",
+    graphics: "Graphics", levels: { low: "Low", mid: "Medium", high: "High" },
+    updated: "Updated {date}",
     pause: "Pause", paused: "Paused", resume: "Keep going", restart: "Start again",
     controls: "Controls", soundOn: "Sound on", soundOff: "Sound off",
     noWebgl: "This game needs 3D graphics, and your browser could not start them. Try another browser.",
