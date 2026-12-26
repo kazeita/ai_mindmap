@@ -73,9 +73,9 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       vec3 aside = p - uGirl - vec3(0.0, 0.8, 0.0); float shine = exp(-dot(aside, aside) * 0.45), open = 1.0;
       p += normalize(aside + 1e-3) * shine * 0.24;
       for (int i = 0; i < ${STIRS}; i++) {
-        vec3 o = p - uStir[i].xyz; float since = uTime - uStir[i].w, d = length(o), ring = (d - since * 6.5) / (0.5 + since * 0.6);
-        if (since < 0.0 || since > 2.4) continue;
-        ring = exp(-ring * ring) * exp(-since * 1.5); shine += ring * 1.1; p += o / max(d, 0.2) * ring * 0.16;
+        vec3 o = p - uStir[i].xyz; float since = uTime - uStir[i].w, d = length(o), ring = (d - since * 7.5) / (0.6 + since * 0.8);
+        if (since < 0.0 || since > 3.0) continue;
+        ring = exp(-ring * ring) * exp(-since * 0.95); shine += ring * 1.5; p += o / max(d, 0.2) * ring * 0.16;
       }
       // Behind the wave of a caught moon they all spring open anew.
       if (uWave.w > 0.0) { float since = log(uWave.w / max(length(p - uWave.xyz), 1.5)) / 3.6; if (since > 0.0) { shine += 1.3 * exp(-since * 3.2); open = 1.0 - 0.55 * exp(-since * 5.0) * cos(since * 11.0); } }
@@ -159,11 +159,11 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       float direct = layers * mix(0.42, 1.0, cluster) * side * mix(0.12, 1.0, flower);
       float nook = 1.0 - dot(rise * rise, vec4(0.25)), ao = nook * nook * (0.45 + 0.55 * vL.x), above = skyLeft(P + vec3(0.0, 0.35, 0.0)), sky = (0.18 + 0.82 * above) * ao * (0.68 + 0.32 * N.y);
 
-      // Light that goes from petal to petal gets pinker each time, so shade is never grey: plum deep inside, rose
-      // at the edge of the light, nearly white on top. Little of the clump lies behind its rim, so light gets round there.
+      // Violet where only the evening sky reaches, rose at the edge of the moonlight, nearly white in it: light and
+      // shade differ in colour as well as in brightness, so they can be told apart from any distance. Little of the clump lies behind its rim, so light gets round there.
       float leaf = max(smoothstep(0.2, 0.45, t.b), vM.z), thin = exp(-2.8 * clamp(dot(D, -V), 0.0, 1.0) * min(r, 1.1));
-      float passed = pow(layers + 0.003, 0.30) * (0.40 + 1.20 * thin), lit = direct * 0.72 + (passed * 0.32 + sky * 0.26) * mix(0.50, 1.0, ao) + vFx.x * 0.16 + vFx.y * 0.10 * (0.3 + flower);
-      vec3 c = mix(uShadeC * vec3(0.46, 0.22, 0.44), uShadeC * mix(vec3(1.0), uMidC, 0.80), smoothstep(0.05, 0.24, lit));
+      float passed = pow(layers + 0.003, 0.30) * (0.40 + 1.20 * thin), lit = direct * 0.72 + (passed * 0.32 + sky * 0.26) * mix(0.50, 1.0, ao) + vFx.x * 0.26 + vFx.y * 0.26 * (0.3 + flower);
+      vec3 c = mix(uShadeC * vec3(0.30, 0.22, 0.74), uShadeC * mix(vec3(1.0), uMidC, 0.80) * vec3(0.80, 0.86, 1.25), smoothstep(0.05, 0.24, lit));
       c = mix(c, uMidC, smoothstep(0.20, 0.46, lit)); c = mix(c, uLitC, smoothstep(0.40, 1.02, lit));
       c = mix(c, mix(uShadeC, uLitC, vL.y), abs(vL.y - 0.5) * 0.18); // no two clumps quite alike
       // In the shade and far away single flowers melt together, so the big shapes stay clear.
@@ -176,8 +176,10 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       vec3 o = c * (mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * (0.46 + 0.40 * sky) + uMoon * uMoonPower * (direct * 0.66 + passed * 0.16));
       // Moonlight from behind: every petal it passes takes its share.
       float m1 = max(dot(V, uMoonDir), 0.0), m2 = max(dot(V, uKeyDir), 0.0), veil = exp(-0.42 * petals);
-      float glow = pow(layers + 0.002, 0.6) * mix(0.55, 1.0, cluster) * (pow(m1, 5.0) * 0.75 + pow(m2, 2.0) * 0.62) * (0.35 + thin) + vFx.x * 0.22;
-      o += uThrough * uMoon * uMoonPower * glow * (0.10 + 1.25 * veil) * (0.30 + 0.85 * shape * shape) * (1.0 - 0.8 * leaf) * 0.85;
+      float glow = pow(layers + 0.002, 0.6) * mix(0.55, 1.0, cluster) * (pow(m1, 5.0) * 0.75 + pow(m2, 2.0) * 0.62) * (0.35 + thin) + vFx.x * 0.40;
+      glow /= 1.0 + 0.55 * glow * veil; // right in front of the moon the petals would burn out
+      o += uThrough * uMoon * uMoonPower * glow * (0.10 + 2.1 * veil) * (0.30 + 0.85 * shape * shape) * (1.0 - 0.8 * leaf) * 0.85;
+      o += mix(vec3(1.0, 0.58, 0.56), uMoon, 0.3) * vFx.x * vFx.x * smoothstep(0.35, 0.95, t.g) * (1.0 - leaf) * 1.5; // the ring of a landing lights their hearts
       // Lanterns. Their gold turns to peach on the petals, or the trees would burn.
       float warm = vLamp.w;
       #ifdef FACES
@@ -190,7 +192,9 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
         float drop = smoothstep(0.17, 0.03, length(fract(cell) - 0.3 - 0.4 * h.xy)) * step(0.62, h.z) * smoothstep(2.6, 0.8, lod) * (1.0 - leaf);
         o += mix(uMoon, vec3(1.0), 0.4) * drop * pow(0.5 + 0.5 * sin(uTime * (0.5 + 0.7 * h.x) + h.y * 40.0 + dot(V, vec3(31.0, 23.0, 27.0))), 18.0) * (0.35 + 2.2 * direct + 1.2 * glow + warm) * 4.5;
       #endif
-      o = mix(o, uDisc * (0.25 + 1.25 * t.r * t.r), vM.x * 0.82 * (1.0 - leaf));
+      // Where the next jump goes: white blossom, rose in its shade and at its heart, as if the moon were inside it.
+      vec3 white = mix(mix(uDisc, vec3(1.0, 0.44, 0.68), 0.70) * 0.92, mix(uDisc, vec3(1.0), 0.45) * 1.25, smoothstep(0.02, 0.95, lit)) * (0.10 + 1.06 * t.r * t.r) * mix(vec3(1.0), vec3(1.0, 0.42, 0.62), min(t.g, 0.8)) + uDisc * thin * thin * 0.7;
+      o = mix(o, mix(white, vec3(1.0, 0.72, 0.30) * 1.9, smoothstep(0.78, 0.94, t.g)), vM.x * 0.94 * (1.0 - leaf));
       gl_FragColor = vec4(atmosphere(o, P), al);
     }`;
   const make = (defines) => new THREE.ShaderMaterial({ uniforms: own, vertexShader, fragmentShader, alphaToCoverage: true, defines: { ...(!fine && { LOW_LIGHT: "" }), ...(fine && { FACES: "" }), ...defines } });

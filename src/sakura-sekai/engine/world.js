@@ -327,11 +327,11 @@ export function createWorld(ctx) {
         .replace("#include <opaque_fragment>", /* glsl */ `
           { // Moonlight along every upper edge.
             float edge = 1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), high = smoothstep(-0.1, 0.8, dot(normalize(vUp), uKeyDir));
-            outgoingLight += uMoon * uMoonPower * (pow(edge, 3.0) * 0.30 * high * (0.35 + 0.65 * broken) * (1.0 + 0.8 * satin)) + uBlush * uMoon * uMoonPower * lie * vWalk.x * 0.10;
+            outgoingLight += (uMoon * uMoonPower * (pow(edge, 3.0) * 0.22 * high * (0.35 + 0.65 * broken) * (1.0 + 0.8 * satin)) + uBlush * uMoon * uMoonPower * lie * vWalk.x * 0.06) * own;
             // The next branch: the petals on it turn the colour of the moon.
             outgoingLight += uDisc * (vWalk.y * (lie * 1.05 + 0.14 * smoothstep(0.0, 0.5, vMid) + 0.05) + vWalk.z * (0.6 + lie * 1.2)) * (0.85 + 0.15 * sin(uTime * 3.0)); }
           #include <opaque_fragment>`);
-    }, { key: "wood3" }),
+    }, { key: "wood4" }),
   });
   // On phones, trees that stand together are one mesh.
   const groups = fine ? woods.map((w) => [w]) : [0, 1, 2, 3, 4, 5].map((k) => woods.filter((w) => Math.floor(((Math.atan2(w.tree.z, w.tree.x) + Math.PI) / TAU) * 5.999) === k)).filter((g) => g.length);

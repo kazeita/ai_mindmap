@@ -12,7 +12,7 @@ export function createBeams(ctx) {
   // The moonlight that passes ground point (x, z), at height y; and the mean of the light around it.
   const at = (x, z, y) => openAt(x + lean.x * y, y, z + lean.z * y);
   const around = (x, z, y, r) => { let sum = 0; for (let i = 0; i < 8; i++) sum += at(x + Math.cos(i * 0.785) * r, z + Math.sin(i * 0.785) * r, y); return sum / 8; };
-  const most = { low: 4, mid: 5, high: 6 }[quality], found = [];
+  const most = { low: 5, mid: 7, high: 8 }[quality], found = [];
   for (const { crown } of grove.trees) {
     const cx = crown.x - lean.x * (crown.y - 1), cz = crown.z - lean.z * (crown.y - 1), list = [];
     for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) {
@@ -28,7 +28,7 @@ export function createBeams(ctx) {
       let y = 1.5; while (y < 28 && around(b.x, b.z, y, 1.3) < 0.55 + 0.45 * b.shade) y += 0.5; // up to where the crown begins
       const low = Math.max(0, grove.heightAt(b.x, b.z)) - 0.3; // she never sees where it ends, it is gone before
       if (y - low < 3.5) continue;
-      found.push({ ...b, y, low, wide: 0.30 + 0.55 * rnd() ** 1.6 }); n++;
+      found.push({ ...b, y, low, wide: 0.26 + 0.44 * rnd() ** 1.6 }); n++;
     }
   }
   const geo = new THREE.InstancedBufferGeometry(), top = new Float32Array(found.length * 4), more = new Float32Array(found.length * 4);
@@ -48,7 +48,7 @@ export function createBeams(ctx) {
         vWorld = mid + side * position.x * aMore.x * (0.75 + 0.6 * down); // it widens a little on its way
         // Not where one would look along it, nor right in front of the lens, and fainter from above the trees. Clouds and wind let it come and go.
         float s = aMore.y * 6.28, breath = 0.72 + 0.28 * sin(uTime * 0.31 + s) * sin(uTime * 0.17 + s * 3.0);
-        vBeam = vec4(position.x, down, aMore.y, aMore.z * breath * smoothstep(0.10, 0.45, turned) * smoothstep(1.5, 5.0, far) * mix(1.0, 0.6, smoothstep(-2.0, 4.0, cameraPosition.y - aTop.y)));
+        vBeam = vec4(position.x, down, aMore.y, aMore.z * breath * smoothstep(0.10, 0.45, turned) * smoothstep(3.0, 9.0, far) * mix(1.0, 0.6, smoothstep(-2.0, 4.0, cameraPosition.y - aTop.y)));
         gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -64,7 +64,7 @@ export function createBeams(ctx) {
         light *= 1.0 - 0.75 * smoothstep(1.5, 0.5, length(eye - to / len * along)) * smoothstep(len + 0.5, len - 0.5, along);
         gl_FragColor = vec4(uDisc * uMoonPower * light * STRONG * exp(-length(eye) * 0.012), 1.0);
       }`,
-    defines: { STRONG: "0.15" },
+    defines: { STRONG: "0.17" },
   }));
   mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.layers.set(1); // not in the lake
   return mesh;

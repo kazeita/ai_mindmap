@@ -47,8 +47,8 @@ export function createHome(ctx) {
         .replace("#include <aomap_fragment>", `
           vec3 n1 = inverseTransformDirection(normal, viewMatrix), v1 = normalize(cameraPosition - vWorld);
           ${code}
-          reflectedLight.directDiffuse *= 0.1; reflectedLight.directSpecular *= 0.0; reflectedLight.indirectDiffuse *= 0.3;
-          reflectedLight.indirectDiffuse += diffuseColor.rgb * (uLamp * uLampPower * (bulb(uBulbA, vWorld, n1) + bulb(uBulbB, vWorld, n1)) + dusk(vWorld, n1) * uSkyPower);
+          reflectedLight.directDiffuse *= 0.1; reflectedLight.directSpecular *= 0.0; reflectedLight.indirectDiffuse *= 0.6;
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * (uLamp * uLampPower * (bulb(uBulbA, vWorld, n1) + bulb(uBulbB, vWorld, n1)) + dusk(vWorld, n1) * uSkyPower * 2.0);
           vec3 r1 = reflect(-v1, n1);
           totalEmissiveRadiance += mix(uLow * 0.6, uMid * 0.6, smoothstep(0.0, 0.5, r1.y)) * smoothstep(0.1, 0.7, -dot(r1, uIn)) * pow(1.0 - max(dot(n1, v1), 0.0), 3.0) * ${polish.toFixed(2)} * (0.4 + diffuseColor.r);`);
     }, { key: `home-${key}` }),

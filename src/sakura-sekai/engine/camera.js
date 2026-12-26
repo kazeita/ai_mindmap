@@ -110,6 +110,9 @@ export function createCamera(ctx) {
     foot.x = at0(g.x); foot.y = at0(g.y); foot.z = at0(g.z); swing.x = goal = 0; swing.v = 0; close.x = 1; close.v = 0; wait = 0;
   }
   const lag = (s, to, w, dt, max) => { spring(s, to, w, dt); s.x = clamp(s.x, to - max, to + max); };
+  // How far away she likes the camera: the wheel or two fingers. Left alone for a while it comes closer by itself.
+  let nearer = 1, still = 0;
+  const cosy = at0(1);
   const SWAY = 0.55; // share of the swing that also turns the picture; the rest moves her to the side
   function behind(x, y, z, turn, d, fov, out) {
     const up = smooth(0.05, 0.75, view.pitch);
@@ -120,9 +123,13 @@ export function createCamera(ctx) {
     const top = g.mode === "top";
     lag(foot.x, g.x, 13, dt, 1.7); lag(foot.z, g.z, 13, dt, 1.7); lag(foot.y, g.y, g.mode === "air" ? 8 : 11, dt, g.vy < -9 ? 2.6 : 1.5);
     spring(fast, clamp(g.chain * 0.7 + (g.speed + Math.max(0, -g.vy) * 0.6) / 30, 0, 1), 3.2, dt);
-    spring(lining, state.wolves.some((w) => w.mode === "aim" || w.mode === "dive") ? 1 : 0, 4, dt);
+    const hunted = state.wolves.some((w) => w.mode === "aim" || w.mode === "dive");
+    spring(lining, hunted ? 1 : 0, 4, dt);
+    still = hunted || idle < 1 || g.mode === "air" || g.speed > 0.2 ? 0 : still + dt;
+    spring(cosy, still > 3 ? 0.80 : 1, still > 3 ? 0.9 : 4, dt);
     const base = lens(), fov = base + (reducedMotion ? 0 : fast.x * 9 + lining.x * 6);
-    spring(dist, (top ? 7.4 : aspect < 1 ? 5.9 : 5.4) + fast.x * 1.7 + lining.x * 1.1, 4, dt);
+    // Close behind her while she walks or stands; back again when she is fast or hunted and must see where to go.
+    spring(dist, (top ? 6.4 : aspect < 1 ? 4.7 : 3.9) * nearer * cosy.x + fast.x * 2.8 + lining.x * 1.7, 4, dt);
 
     // Trunks and branches in the way: move to whichever side is clear, now and where she will be in a moment.
     if ((wait -= dt) <= 0) {
@@ -306,6 +313,7 @@ export function createCamera(ctx) {
       idle = input.look.x || input.look.y ? 0 : idle + dt;
       linger -= dt;
       if (state.phase === "play") {
+        if (input.zoom) nearer = clamp(nearer * Math.exp(-input.zoom), 0.55, 1.9);
         view.yaw = wrap(view.yaw - input.look.x);
         view.pitch = clamp(view.pitch - input.look.y, -1.15, 0.95);
         // Nobody is steering the view: let it drift round behind her as she jumps on.

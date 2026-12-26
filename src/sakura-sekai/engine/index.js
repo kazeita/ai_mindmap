@@ -16,6 +16,7 @@ import { createGirl } from "./girl.js";
 import { createStage } from "./stage.js";
 import { createCamera } from "./camera.js";
 import { createPetals } from "./petals.js";
+import { createTrail } from "./trail.js";
 import { createLake } from "./lake.js";
 import { createSound } from "./sound.js";
 import { createPost } from "./post.js";
@@ -95,6 +96,7 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   add("girl", createGirl);
   add("follow", createCamera); // ctx.camera is the three.js camera itself
   add("petals", createPetals);
+  add("trail", createTrail);
   add("lake", createLake);
   add("sound", createSound);
   add("post", createPost);

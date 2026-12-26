@@ -36,8 +36,8 @@ const beats = [
     moon: 0xffdcc0, disc: 0xffe8ca, skyLight: 0xc0b0f2, bounce: 0xdcacc8, lamp: 0xffbc78,
     bloomLit: 0xffe6ea, bloomMid: 0xf8acc0, bloomShade: 0xdeaacc, glowThrough: 0xff9cb8, petal: 0xffecf0, petalBack: 0xf8b4c6,
     eye: 0xe6f2ff, shadowTint: 0x38286c,
-    moonPower: 1.6, skyPower: 1.0, lampPower: 3.8, cityPower: 0.85, exposure: 1.0, contrast: 1.04, saturation: 1.08,
-    bloom: 0.68, shafts: 0.5, fog: 0.012, haze: 0.0017, stars: 0.25, petals: 0.8, moonSize: 34, moonUp: 15.5, lift: 0, aurora: 0, galaxy: 0,
+    moonPower: 2.6, skyPower: 0.5, lampPower: 3.8, cityPower: 0.85, exposure: 1.0, contrast: 1.12, saturation: 1.08,
+    bloom: 1.05, shafts: 1.4, fog: 0.012, haze: 0.0017, stars: 0.25, petals: 0.8, moonSize: 34, moonUp: 15.5, lift: 0, aurora: 0, galaxy: 0,
   },
   { // Everything turns to deep clear blue under an ice-white moon.
     name: "sapphire",
@@ -45,8 +45,8 @@ const beats = [
     moon: 0xcadeff, disc: 0xc2deff, skyLight: 0x94b2ff, bounce: 0x8c9cec, lamp: 0xffb468,
     bloomLit: 0xf4f0ff, bloomMid: 0xdcaeea, bloomShade: 0x8496ee, glowThrough: 0xff9ae0, petal: 0xf4f2ff, petalBack: 0xccb4f2,
     eye: 0xe6f2ff, shadowTint: 0x0c1c6c,
-    moonPower: 1.95, skyPower: 0.98, lampPower: 3.7, cityPower: 1.05, exposure: 1.02, contrast: 1.07, saturation: 1.12,
-    bloom: 0.74, shafts: 0.75, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.88, moonSize: 35, moonUp: 16, lift: 0.25, aurora: 0, galaxy: 0,
+    moonPower: 3.0, skyPower: 0.5, lampPower: 3.7, cityPower: 1.05, exposure: 1.02, contrast: 1.13, saturation: 1.12,
+    bloom: 1.08, shafts: 1.6, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.88, moonSize: 35, moonUp: 16, lift: 0.25, aurora: 0, galaxy: 0,
   },
   { // Northern lights over the city, and again in the lake.
     name: "aurora",
@@ -54,8 +54,8 @@ const beats = [
     moon: 0xccffec, disc: 0xccffe6, skyLight: 0x7cdcd6, bounce: 0x86b4c8, lamp: 0xffbe78,
     bloomLit: 0xfff2f6, bloomMid: 0xf4a8c8, bloomShade: 0x78b0cc, glowThrough: 0xff98c8, petal: 0xfff4f8, petalBack: 0xeeaeca,
     eye: 0xe6f2ff, shadowTint: 0x04303c,
-    moonPower: 1.75, skyPower: 0.95, lampPower: 3.4, cityPower: 0.95, exposure: 1.02, contrast: 1.07, saturation: 1.12,
-    bloom: 0.76, shafts: 0.6, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.9, moonSize: 35, moonUp: 16, lift: 0.5, aurora: 1, galaxy: 0,
+    moonPower: 2.8, skyPower: 0.5, lampPower: 3.4, cityPower: 0.95, exposure: 1.02, contrast: 1.13, saturation: 1.12,
+    bloom: 1.08, shafts: 1.5, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.9, moonSize: 35, moonUp: 16, lift: 0.5, aurora: 1, galaxy: 0,
   },
   { // A harvest moon: the whole lake is gold.
     name: "gold",
@@ -63,8 +63,8 @@ const beats = [
     moon: 0xffd8a0, disc: 0xffc868, skyLight: 0xd8b0d0, bounce: 0xe8b498, lamp: 0xffac50,
     bloomLit: 0xfff2dc, bloomMid: 0xffc6b6, bloomShade: 0xc894b4, glowThrough: 0xffb88c, petal: 0xfff2d4, petalBack: 0xf8bc88,
     eye: 0xe6f2ff, shadowTint: 0x3c1c4c,
-    moonPower: 1.95, skyPower: 0.98, lampPower: 3.4, cityPower: 1.0, exposure: 1.02, contrast: 1.08, saturation: 1.1,
-    bloom: 0.8, shafts: 0.95, fog: 0.012, haze: 0.0019, stars: 0.5, petals: 0.94, moonSize: 37, moonUp: 16.5, lift: 0.7, aurora: 0, galaxy: 0,
+    moonPower: 2.9, skyPower: 0.52, lampPower: 3.4, cityPower: 1.0, exposure: 1.02, contrast: 1.13, saturation: 1.1,
+    bloom: 1.08, shafts: 1.7, fog: 0.012, haze: 0.0019, stars: 0.5, petals: 0.94, moonSize: 37, moonUp: 16.5, lift: 0.7, aurora: 0, galaxy: 0,
   },
   { // The river of stars comes down to the horizon.
     name: "galaxy",
@@ -72,8 +72,8 @@ const beats = [
     moon: 0xeed4ff, disc: 0xf6d6ff, skyLight: 0xb89cff, bounce: 0xc47edc, lamp: 0xffbe80,
     bloomLit: 0xffeafc, bloomMid: 0xf48cdc, bloomShade: 0x9c7cea, glowThrough: 0xff7cdc, petal: 0xfff0fc, petalBack: 0xee9ee0,
     eye: 0xe6f2ff, shadowTint: 0x2a0c60,
-    moonPower: 1.8, skyPower: 0.96, lampPower: 3.0, cityPower: 0.95, exposure: 1.02, contrast: 1.08, saturation: 1.12,
-    bloom: 0.8, shafts: 0.7, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.97, moonSize: 38, moonUp: 17, lift: 0.9, aurora: 0, galaxy: 1,
+    moonPower: 2.9, skyPower: 0.52, lampPower: 3.0, cityPower: 0.95, exposure: 1.02, contrast: 1.13, saturation: 1.12,
+    bloom: 1.1, shafts: 1.5, fog: 0.012, haze: 0.0016, stars: 1, petals: 0.97, moonSize: 38, moonUp: 17, lift: 0.9, aurora: 0, galaxy: 1,
   },
   { // First light: white blossom, pale sky, and a moon that won't leave.
     name: "dawn",
@@ -81,8 +81,8 @@ const beats = [
     moon: 0xfff0ea, disc: 0xfff0da, skyLight: 0xdce4ff, bounce: 0xf4d2e4, lamp: 0xffca98,
     bloomLit: 0xfffafc, bloomMid: 0xffccde, bloomShade: 0xc6b4f0, glowThrough: 0xffb4d4, petal: 0xfffafc, petalBack: 0xfcccde,
     eye: 0xe6f2ff, shadowTint: 0x4a4c94,
-    moonPower: 2.1, skyPower: 1.05, lampPower: 2.2, cityPower: 0.35, exposure: 1.04, contrast: 1.04, saturation: 1.08,
-    bloom: 0.72, shafts: 0.8, fog: 0.012, haze: 0.0016, stars: 0.1, petals: 1, moonSize: 39, moonUp: 17, lift: 1, aurora: 0, galaxy: 0,
+    moonPower: 3.0, skyPower: 0.66, lampPower: 2.2, cityPower: 0.35, exposure: 1.04, contrast: 1.09, saturation: 1.08,
+    bloom: 0.95, shafts: 1.5, fog: 0.012, haze: 0.0016, stars: 0.1, petals: 1, moonSize: 39, moonUp: 17, lift: 1, aurora: 0, galaxy: 0,
   },
 ];
 

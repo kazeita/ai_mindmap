@@ -33,15 +33,16 @@ export function createLook(ctx) {
   // ---------- lights ----------
   // The moon hangs over the city; its light falls from a little higher, or every shadow would be endless.
   const toward = new THREE.Vector3(0.32, Math.sin(0.62), -Math.cos(0.62)).normalize(), canopy = createCanopy(ctx, toward);
-  // The trees' shadows are printed once in canopy.js. This light only draws what moves: the girl and the wolves.
+  // The trees' shadows are printed once in canopy.js. This light only draws what moves, so it looks at the girl and
+  // at nothing else: 6 mm to a pixel, or her legs would be lost on a branch. A wolf that comes close is in it too.
   const key = new THREE.DirectionalLight(0xffffff, 1);
   key.color = color.moon;
   key.castShadow = !low;
   if (key.castShadow) {
     key.shadow.mapSize.setScalar(quality === "high" ? 2048 : 1024);
-    const s = key.shadow.camera, half = quality === "high" ? 18 : 15;
+    const s = key.shadow.camera, half = 3.2;
     s.left = s.bottom = -half; s.right = s.top = half; s.near = 1; s.far = 130;
-    key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05; key.shadow.radius = 3;
+    key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; key.shadow.radius = quality === "high" ? 3 : 2;
   }
   const soft = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
   soft.color = color.skyLight; soft.groundColor = color.bounce;
@@ -56,6 +57,7 @@ export function createLook(ctx) {
     uKeyDir: { value: toward.clone() },              // where moonlight falls from, a little higher
     uMoon: { value: color.moon }, uMoonPower: { value: 1 },
     uSky: { value: color.skyLight }, uBounce: { value: color.bounce }, uSkyPower: { value: 1 },
+    uHers: { value: new THREE.Vector3() },           // how much of the moon's light and of the sky's Ten-chan takes; 1: that light comes from the moon, 0: from a lamp
     uLamp: { value: color.lamp }, uLampPower: { value: 1 },
     uAir: { value: color.air }, uMist: { value: color.mist },
     uFog: { value: new THREE.Vector4() },            // mist density, ground height, falloff, far haze
@@ -202,7 +204,7 @@ export function createLook(ctx) {
   // Adds lantern light, dapples and the shared air to a built-in lit material.
   // baked: the geometry went through bake(). extra(shader): your own additions. moon: how much brighter
   // moonlight is than the shade beside it; high out of doors, so that shadows have clear shapes.
-  function patch(mat, { baked = true, extra, moon = 3.5 } = {}) {
+  function patch(mat, { baked = true, extra, moon = 2.5 } = {}) {
     mat.fog = false;
     if (low) mat.defines = { ...mat.defines, LOW_LIGHT: "" };
     mat.onBeforeCompile = (s) => {
@@ -228,8 +230,14 @@ export function createLook(ctx) {
           #endif
           reflectedLight.indirectDiffuse += diffuseColor.rgb * uLamp * lantern * uLampPower;
           // Where the girl stands: a soft shade under her feet, wider and paler as she rises, and a little light from her stone.
-          vec3 feet = vWorld - uGirl; float drop = max(-feet.y, 0.0), wide = 0.24 + 0.09 * drop;
-          float under = 0.68 * exp(-drop * 0.7) * smoothstep(0.16, 0.0, feet.y) * exp(-dot(feet.xz, feet.xz) / (wide * wide));
+          vec3 feet = vWorld - uGirl; float drop = max(-feet.y, 0.0), wide = 0.30 + 0.10 * drop;
+          float under = 0.82 * exp(-drop * 0.7) * smoothstep(0.16, 0.0, feet.y) * exp(-dot(feet.xz, feet.xz) / (wide * wide));
+          // Her shadow, and a wolf's. It takes some of the sky's light away as well, or it would drown in all the petals.
+          float own = 1.0;
+          #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+            if (receiveShadow) own = mix(1.0, getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowIntensity, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]), broken);
+          #endif
+          reflectedLight.indirectDiffuse *= mix(vec3(0.46, 0.40, 0.66), vec3(1.0), own); own *= 1.0 - under;
           reflectedLight.directDiffuse *= 1.0 - under; reflectedLight.indirectDiffuse *= 1.0 - under; reflectedLight.directSpecular *= 1.0 - under;
           vec3 toStone = feet - vec3(0.0, 1.1, 0.0);
           reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.88, 0.66) * 0.10 / (0.5 + dot(toStone, toStone) * 1.4) * (1.0 - under);`)
@@ -352,6 +360,7 @@ export function createLook(ctx) {
     if (changed) lifeMap.needsUpdate = true;
     uniforms.uMoonPower.value = num.moonPower;
     uniforms.uSkyPower.value = num.skyPower;
+    uniforms.uHers.value.set(0.68, 1.5, 1);             // the trees may glow and sink into shade, she keeps the colours she was drawn with
     uniforms.uLampPower.value = num.lampPower;
     uniforms.uFog.value.set(num.fog, -1.5, 0.17, num.haze);
     const up = (num.moonUp * Math.PI) / 180;
@@ -359,8 +368,8 @@ export function createLook(ctx) {
     key.intensity = num.moonPower * 1.25;
     soft.intensity = num.skyPower * 1.5;
     if (key.castShadow) {
-      const g = ctx.state.girl, near = ctx.state.phase === "play" || ctx.state.phase === "stolen";
-      flat.set(near ? g.x : 0, near ? g.y : 8, near ? g.z : 0);
+      const g = ctx.state.girl; key.shadow.intensity = 1;
+      flat.set(g.x, g.y + 0.8, g.z);
       // Move in whole steps, or the edges of shadows crawl.
       const step = (key.shadow.camera.right * 2) / key.shadow.mapSize.x * 4;
       flat.set(Math.round(flat.x / step) * step, Math.round(flat.y / step) * step, Math.round(flat.z / step) * step);

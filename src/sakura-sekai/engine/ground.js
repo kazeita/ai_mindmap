@@ -119,16 +119,16 @@ export function createGround(ctx) {
             float moss = smoothstep(0.18, 0.55, max(green, 0.62 * smoothstep(0.40, 0.66, b1.b + 0.5 * (a1.g - 0.5)) * (1.0 - way)) + (c1.r - 0.5) * 0.7 + 0.35 * L.a) * (1.0 - 0.75 * loose);
             e = mix(e, uMoss * (0.34 + 1.05 * c1.g) * mix(vec3(0.86, 1.0, 1.0), vec3(1.15, 1.08, 0.80), c1.r), moss * 0.9);
             float blade = smoothstep(0.0, 0.10, green * 1.15 + T.b - 1.0) * T.a;
-            e = mix(e, uGrass * mix(0.46, 1.36, T.r) * mix(vec3(0.80, 1.0, 1.02), vec3(1.22, 1.08, 0.70), T.g), blade);
+            e = mix(e, uGrass * mix(0.40, 1.16, T.r) * mix(vec3(0.72, 0.94, 1.10), vec3(0.98, 0.98, 0.86), T.g), blade);
             tall = mix(tall, 0.3 + 0.5 * T.b, blade);
             // Meadow: broad patches of light and dark grass, and beyond the real blades the round tops of tufts.
             sward = blade * green;
             vec4 m1 = texture2D(uNoise, q * 0.014 + 0.6), top1 = texture2D(uNoise, q * 0.105), top2 = texture2D(uNoise, q * 0.061 + 0.4); float puff = 1.0 - min(top1.b * 1.05, top2.b * 1.2);
-            vec3 sweep = mix(vec3(0.52, 0.80, 0.98), vec3(1.55, 1.42, 0.86), smoothstep(0.34, 0.66, m1.r * 0.7 + b1.r * 0.3));
+            vec3 sweep = mix(vec3(0.46, 0.78, 1.06), vec3(0.98, 1.10, 0.96), smoothstep(0.34, 0.66, m1.r * 0.7 + b1.r * 0.3));
             e *= mix(vec3(1.0), sweep * mix(1.0, 0.35 + 1.35 * puff * puff, far), blade);
             damp = L.a * (1.0 - blade); e *= 1.0 - 0.5 * damp;
             // Petals on top of everything, in drifts.
-            float heap = a1.g * 0.30 + a1.r * 0.60 + (b1.r - 0.5) * 0.50 + 0.17 * H.a + 0.10 * way * (1.0 - way) * 4.0, drift = smoothstep(0.42, 0.70, heap) * (1.0 - 0.45 * way);
+            float heap = 0.05 + a1.g * 0.30 + a1.r * 0.60 + (b1.r - 0.5) * 0.50 + 0.17 * H.a + 0.10 * way * (1.0 - way) * 4.0, drift = smoothstep(0.42, 0.70, heap) * (1.0 - 0.45 * way);
             vec4 f1 = texture2D(uScatter, q * 0.42), f2 = texture2D(uScatter, vec2(q.y, -q.x) * 0.23 + 0.37);
             float lie1 = smoothstep(0.02, 0.10, drift * 0.95 + 0.10 - f1.b) * f1.a, lie2 = smoothstep(0.02, 0.10, drift * 0.75 + 0.04 - f2.b) * f2.a;
             e = mix(e * (1.0 - 0.25 * drift), uFallen * (0.45 + 0.7 * f2.r), lie2); e = mix(e, uFallen * (0.5 + 0.75 * f1.r), lie1);
@@ -141,14 +141,14 @@ export function createGround(ctx) {
         .replace("#include <opaque_fragment>", `
           { vec2 q = vWorld.xz; float far = smoothstep(5.0, 24.0, length(vViewPosition)), gust = ${GUST};
             outgoingLight *= mix(1.0, 0.70 + 0.30 * broken, far);
-            outgoingLight += diffuseColor.rgb * uMoon * uMoonPower * broken * (0.10 + 0.30 * far + sward * gust * (0.10 + 0.9 * uWind.w));
+            outgoingLight += diffuseColor.rgb * uMoon * uMoonPower * broken * own * (0.06 + 0.16 * far + sward * gust * (0.10 + 0.6 * uWind.w));
             outgoingLight += diffuseColor.rgb * uLamp * uLampPower * lantern * 0.45 * far; }
           #include <opaque_fragment>`)
         // The same layers as bumps, for as far as you could see them.
         .replace("#include <normal_fragment_maps>", level ? /* glsl */ `#include <normal_fragment_maps>
           { float near = 1.0 - smoothstep(7.0, 22.0, length(vViewPosition)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
             vec2 dh = vec2(dFdx(tall), dFdy(tall)) * 0.013 * near; normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }` : "#include <normal_fragment_maps>");
-    }, { key: "soil4" }),
+    }, { key: "soil5" }),
   });
   const floor = new THREE.Mesh(ground, soil);
   floor.receiveShadow = true;
@@ -230,9 +230,9 @@ export function createGround(ctx) {
         .replace("#include <opaque_fragment>", /* glsl */ `
           { vec3 V = normalize(vWorld - cameraPosition); float through = pow(max(dot(V, uMoonDir), 0.0), 3.0);
             // Moonlight comes through the blades, and runs over them with the wind.
-            outgoingLight += diffuseColor.rgb * uMoon * uMoonPower * t * broken * (0.45 * through + 0.42 * vBlade.z * step(vBlade.w, 1.5) + 0.10); }
+            outgoingLight += diffuseColor.rgb * uMoon * uMoonPower * t * broken * own * (0.32 * through + 0.30 * vBlade.z * step(vBlade.w, 1.5) + 0.06); }
           #include <opaque_fragment>`);
-    }, { key: "grass2" }),
+    }, { key: "grass3" }),
   });
   const grass = new THREE.Mesh(tuft, green);
   grass.receiveShadow = true; grass.frustumCulled = false;

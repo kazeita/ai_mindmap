@@ -3,7 +3,7 @@
 export function createPetals(ctx) {
   const { THREE, scene, palette, shared, quality, look } = ctx;
   const { color, num } = palette, { uniforms } = look;
-  const COUNT = { low: 3000, mid: 7000, high: 11000 }[quality], BOX = 26, SPARKS = 1300, NEAR = { low: 6, mid: 10, high: 14 }[quality];
+  const COUNT = { low: 3000, mid: 7000, high: 11000 }[quality], BOX = 26, SPARKS = 1500, CLOSE = { low: 420, mid: 1300, high: 2100 }[quality], NEAR = { low: 6, mid: 10, high: 14 }[quality];
   const shape = (n) => {
     const g = new THREE.InstancedBufferGeometry();
     // Two triangles; the outline with its notch is cut out by the shader.
@@ -41,25 +41,28 @@ export function createPetals(ctx) {
     vec3 spin(vec3 p, vec3 a) { float c = cos(a.x), s = sin(a.x); p.yz = mat2(c, s, -s, c) * p.yz; c = cos(a.y); s = sin(a.y); p.xz = mat2(c, s, -s, c) * p.xz; c = cos(a.z); s = sin(a.z); p.xy = mat2(c, s, -s, c) * p.xy; return p; }`;
   const tints = { uFace: { value: color.petal }, uBack: { value: color.petalBack }, uThrough: { value: color.glowThrough } };
   const drift = { value: new THREE.Vector3() }, share = { value: 1 }, dry = { value: new THREE.Vector4(0, 0, 0, 1) }; // dry: no petal falls behind this plane, which is Grandma's room
-  const fall = new THREE.Mesh(shape(COUNT), new THREE.ShaderMaterial({
+  // box: they fill a cube that reaches this far from the camera; small, large: from half a petal's length to this.
+  const rain = (count, box, small, large) => new THREE.Mesh(shape(count), new THREE.ShaderMaterial({
     side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...uniforms, ...tints, uDrift: drift, uShare: share, uDry: dry },
     vertexShader: /* glsl */ `
       attribute vec4 aSeed; uniform float uTime, uShare; uniform vec3 uDrift; uniform vec4 uDry; varying vec3 vN, vWorld; varying float vFade, vGlow, vTint, vMoon; varying vec2 vP; ${look.canopy.glsl} ${turn}
       void main() {
-        const float B = ${BOX.toFixed(1)}; vec4 s = aSeed; float t = uTime * (0.7 + 0.6 * s.w) + s.x * 40.0;
+        const float B = ${box.toFixed(1)}; vec4 s = aSeed; float t = uTime * (0.7 + 0.6 * s.w) + s.x * 40.0;
         vec3 p = s.xyz * 2.0 * B; p.y -= uTime * (0.55 + 0.5 * s.w); p += uDrift * (0.7 + 0.6 * s.w);
         p += vec3(sin(t * 1.1) + 0.4 * sin(t * 2.7), 0.25 * sin(t * 1.9), cos(t * 0.9) + 0.4 * cos(t * 2.3)) * 0.55;
+        p.xz += 0.9 * sin(p.zx * 0.42 + vec2(uTime * 0.37, uTime * 0.29) + p.y * 0.3); // currents in the air gather them into streams
         p = mod(p - cameraPosition + B, 2.0 * B) - B; float d = length(p);
         vec3 a = vec3(t * (0.8 + 1.8 * s.y), t * (1.6 - 1.2 * s.z) + s.y * 6.0, s.z * 6.0 + sin(t) * 0.8); // some tumble, some only sway round
-        vP = position.xy; vTint = fract(s.x * 13.7); float size = mix(0.030, 0.066, s.w * s.w); size = max(size, d * 0.0013);
+        vP = position.xy; vTint = fract(s.x * 13.7); float size = mix(${small.toFixed(3)}, ${large.toFixed(3)}, s.w * s.w); size = max(size, d * 0.0013);
         vN = spin(vec3(-position.x * 0.8, 0.0, 1.0), a); vWorld = cameraPosition + p + spin(position, a) * size;
         vFade = step(fract(s.w * 7.31) * 0.999, uShare) * smoothstep(B, B * 0.8, d) * smoothstep(0.35, 0.8, d) * step(0.0, dot(vec4(vWorld, 1.0), uDry)); vGlow = 0.10 + 0.25 * s.y * smoothstep(16.0, 4.0, vWorld.y); vMoon = 0.12 + 1.05 * moonLeft(cameraPosition + p);
         gl_Position = vFade < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: paint,
   }));
-  fall.frustumCulled = false; fall.layers.set(1); // not in the lake's mirror
-  scene.add(fall);
+  // One shower that fills the whole view, and a thick one close by, where a petal is large enough to see it turn.
+  const fall = rain(COUNT, BOX, 0.030, 0.066), shower = rain(CLOSE, 8.5, 0.034, 0.074);
+  for (const m of [fall, shower]) { m.frustumCulled = false; m.layers.set(1); scene.add(m); } // not in the lake's mirror
 
   // A few that pass close to the camera, large and out of focus. They cover little and never lie on the girl.
   const close = new THREE.Mesh(shape(NEAR), new THREE.ShaderMaterial({
@@ -103,11 +106,12 @@ export function createPetals(ctx) {
   }));
   thrown.frustumCulled = false; thrown.layers.set(1);
   scene.add(thrown);
-  let next = 0, detail = 1, swept = 0; // detail drops below 1 on a slow device
+  let next = 0, detail = 1, swept = 0, owed = 0; // detail drops below 1 on a slow device
   ctx.events.on("detail", (v) => { detail = v; });
   const wind = shared.uWind.value;
   ctx.events.on("land", ({ mode, x, y, z }) => petals.burst(x, y + 0.1, z, mode === "top" ? 1 : 0.35));
   ctx.events.on("jump", ({ leap, x, y, z }) => petals.burst(x, y + 0.1, z, leap ? 1 : 0.25, 0, leap ? 5 : 0, 0));
+  const throwOne = (x, y, z, vx, vy, vz) => { from[next * 4] = x; from[next * 4 + 1] = y; from[next * 4 + 2] = z; from[next * 4 + 3] = ctx.state.time; vel[next * 4] = vx; vel[next * 4 + 1] = vy; vel[next * 4 + 2] = vz; next = (next + 1) % SPARKS; };
   const petals = {
     dry,
     // strength 1 is about a hundred petals; dx, dy, dz push them one way.
@@ -125,11 +129,18 @@ export function createPetals(ctx) {
       wind.set(0.8, 0.02, 0.6, 0.3 + 0.14 * Math.sin(t * 0.31) + 0.1 * Math.sin(t * 0.83 + 2));
       drift.value.addScaledVector(wind, dt * wind.w * 3.2);
       share.value = num.petals * detail;
+      // A ribbon of petals follows her through the air.
+      const g = ctx.state.girl;
+      if (g.mode === "air" && ctx.state.phase === "play") {
+        const r = ctx.rng; owed += dt * (g.leap ? 190 : 120) * detail;
+        for (; owed > 1; owed--) { const a = r() * 6.283, w = 0.10 + 0.22 * r(); throwOne(g.x + Math.cos(a) * w, g.y + 0.25 + 0.9 * r(), g.z + Math.sin(a) * w, Math.cos(a) * 0.9, (g.vy || 0) * 0.16 + r() - 0.3, Math.sin(a) * 0.9); }
+        geo.attributes.aFrom.needsUpdate = geo.attributes.aVel.needsUpdate = true;
+      }
       // The wave of a caught moon throws petals out of every tree it passes.
       const w = shared.uWave.value;
       for (const { crown: c } of ctx.grove.trees) { const d = Math.hypot(c.x - w.x, c.y - w.y, c.z - w.z); if (d > swept && d <= w.w) petals.burst(c.x, c.y + 0.5, c.z, 0.5 * detail, 0, 7, 0, 4.5); }
       swept = Math.max(0, w.w);
-      fall.geometry.instanceCount = Math.ceil(COUNT * detail);
+      fall.geometry.instanceCount = Math.ceil(COUNT * detail); shower.geometry.instanceCount = Math.ceil(CLOSE * detail);
     },
   };
   return petals;

@@ -150,7 +150,7 @@ export function createStrata(ctx) {
       compile.call(mat, s, r);
       Object.assign(s.uniforms, look.uniforms, uniforms);
       const swap = (from, to) => { if (!s.fragmentShader.includes(from)) console.warn("Ten-chan's light: missing", from); s.fragmentShader = s.fragmentShader.replace(from, () => to); };
-      swap("#include <common>", `#include <common>\n${look.low ? "#define LOW_LIGHT\n" : ""}${look.glsl.pars}\n${on ? reading : ""}\nfloat herMoon = 1.0;`);
+      swap("#include <common>", `#include <common>\n${look.low ? "#define LOW_LIGHT\n" : ""}${look.glsl.pars}\n${on ? reading : ""}\nuniform vec3 uHers; float herMoon = 1.0;`);
       swap("getShading( dotNL, shadow, material.shadingShift )", "getShading( dotNL, shadow * herMoon, material.shadingShift )");
       swap("IncidentLight directLight;\n", /* glsl */ `IncidentLight directLight;
         vec3 herAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, herN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), herV = normalize(herAt - cameraPosition);
@@ -161,25 +161,26 @@ export function createStrata(ctx) {
           ${hair ? "herMoon *= through(herAt + uKeyDir * 0.022 + herN * 0.008, 0.42);" : `// What faces away from the moon is in her own shade anyway; only where the moon can reach her do the layers matter.
           float turn = dot(herN, uKeyDir); herMoon *= mix(0.15, through(herAt + uKeyDir * 0.015 + herN * (0.008 + 0.018 * (1.0 - max(turn, 0.0))), 0.42), smoothstep(-0.25, 0.15, turn));`}` : ""}
         #endif
+        herMoon = mix(1.0, herMoon, uHers.z); core = mix(1.0, core, uHers.z);
         // Where her own layers keep the sky away, shade is warm on skin and violet on hair and cloth. Behind her, away from the moon, the middle of her is darker than the rim.
         vec3 herSky = mix(${skin ? "vec3(0.62, 0.34, 0.42)" : "vec3(0.30, 0.20, 0.46)"}, vec3(1.0), open * open) * mix(0.78, 1.08, above) * mix(${skin ? "vec3(0.84, 0.74, 0.86)" : "vec3(0.56, 0.45, 0.74)"}, vec3(1.0), core);\n`);
-      swap("#include <lights_fragment_maps>", `irradiance *= herSky; reflectedLight.directDiffuse *= mix(${skin ? "vec3(0.84, 0.64, 0.72)" : "vec3(0.62, 0.50, 0.78)"}, vec3(1.0), herMoon) * mix(vec3(1.0), herSky, 0.6);\n#include <lights_fragment_maps>`);
+      swap("#include <lights_fragment_maps>", `irradiance *= herSky * uHers.y; reflectedLight.directDiffuse *= uHers.x * mix(${skin ? "vec3(0.84, 0.64, 0.72)" : "vec3(0.62, 0.50, 0.78)"}, vec3(1.0), herMoon) * mix(vec3(1.0), herSky, 0.6);\n#include <lights_fragment_maps>`);
       swap("col += rimMix * rim;", /* glsl */ `col += rimMix * rim;
         vec3 moonDir = normalize((viewMatrix * vec4(uKeyDir, 0.0)).xyz);
         // Moonlight along her edges.
         float turned = 1.0 - saturate(dot(viewDir, normal)), upward = saturate((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz.y * normal.y + 0.35);
         float reached = max(dot(normal, moonDir), 0.0) + 0.45 * max(-dot(viewDir, moonDir), 0.0) * upward;
-        col += mix(uMoon, vec3(0.62, 0.80, 1.0), 0.6) * uMoonPower * smoothstep(0.32, 0.88, turned) * reached * (0.24 + 1.5 * diffuseColor.rgb) * mix(0.45, 1.0, fallen);
+        col += mix(uMoon, vec3(0.62, 0.80, 1.0), 0.6) * uMoonPower * smoothstep(0.32, 0.88, turned) * reached * (0.24 + 1.5 * diffuseColor.rgb) * mix(0.45, 1.0, fallen) * 0.62;
         #ifndef LOW_LIGHT
           ${hair && on ? `
           // Through the thin parts of her hair, when the moon is behind it.
           float behind = pow(max(dot(herV, uKeyDir), 0.0), 2.0) * 0.8 + pow(max(dot(herV, uMoonDir), 0.0), 6.0) * 0.6;
-          col += diffuseColor.rgb * mix(diffuseColor.rgb, vec3(1.0), 0.25) * uMoon * uMoonPower * core * behind * mix(0.4, 1.0, fallen) * 1.5;
+          col += diffuseColor.rgb * mix(diffuseColor.rgb, vec3(1.0), 0.25) * uMoon * uMoonPower * core * behind * mix(0.4, 1.0, fallen) * 0.62;
           // A ring of gloss that wanders with the moon and the sky, broken up by the strands that are drawn on it.
           float strand = dot(diffuseColor.rgb, vec3(0.5, 1.0, 0.3)) * 1.6 - 0.35;
           vec3 along = normalize(vec3(0.0, 1.0, 0.0) - herN * herN.y + herN * strand * 0.45), h1 = normalize(uKeyDir - herV), h2 = normalize(vec3(0.0, 0.8, 0.0) - herV);
           float r1 = pow(max(1.0 - dot(along, h1) * dot(along, h1), 0.0), 60.0) * smoothstep(-0.1, 0.5, dot(herN, uKeyDir)) * herMoon, r2 = pow(max(1.0 - dot(along, h2) * dot(along, h2), 0.0), 44.0) * smoothstep(0.0, 0.5, herN.y) * open;
-          col += mix(diffuseColor.rgb * 2.0, vec3(1.0), 0.35) * (uMoon * uMoonPower * r1 * 0.26 + uSky * uSkyPower * r2 * 0.16);` : ""}
+          col += mix(diffuseColor.rgb * 2.0, vec3(1.0), 0.35) * (uMoon * uMoonPower * r1 * 0.20 + uSky * uSkyPower * r2 * 0.30);` : ""}
           ${!hair && !skin ? "vec3 half1 = normalize(uKeyDir - herV); col += uMoon * uMoonPower * pow(max(dot(herN, half1), 0.0), 14.0) * herMoon * 0.055; // satin" : ""}
           // The nearest lanterns, with the shadow of whatever part of her is in the way.
           vec4 lamps = lampsAt(herAt); vec3 lampAt = lamps.xyz / max(lamps.w, 1e-3); float warm = lamps.w * 4.0 / (6.0 + 3.0 * lamps.w) * smoothstep(-0.30, 0.80, dot(herN, lampAt));

@@ -62,7 +62,8 @@ export function createStage(ctx) {
     home.world(EYE[0] + calm * 0.006 * Math.sin(t * 0.7), EYE[1] + calm * 0.007 * Math.sin(t * 1.1) + lean * 0.03, EYE[2] + lean * 0.12, eye);
     cam.pos.copy(eye);
     // Lamplight on Ten-chan, from behind Grandma. look.js puts the moonlight back by itself.
-    const { key, soft } = ctx.look.lights; key.intensity = 1.9; soft.intensity *= 1.15; key.position.copy(key.target.position).addScaledVector(fromLamp, 60);
+    const { key, soft } = ctx.look.lights; key.intensity = 1.9; soft.intensity *= 1.15; ctx.look.uniforms.uHers.value.set(1, 2, 0);
+    key.shadow.intensity = 0; // or the roof would darken her face key.position.copy(key.target.position).addScaledVector(fromLamp, 60);
   }
   const room = {
     begin() {
