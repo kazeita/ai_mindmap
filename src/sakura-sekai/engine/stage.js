@@ -119,7 +119,7 @@ export function createStage(ctx) {
         },
         frame(u) {
           const rise = calm ? ease(0.2, 2.0, u) : 1;
-          hers(0, mix(1.16, 1.38, rise), mix(0.16, 0.40, rise), stoneAt); ten.look.copy(stoneAt).addScaledVector(moon, 0.35);
+          hers(0, mix(1.16, 1.46, rise), mix(0.16, 0.56, rise), stoneAt); ten.look.copy(stoneAt).addScaledVector(moon, 0.35);
           ten.glow = 0.4 + 0.5 * rise - 0.7 * fits(u); // the moon stays the brighter one
         },
         // The camera comes closer until the stone is right in front of the hole, and a little smaller.

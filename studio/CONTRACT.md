@@ -86,10 +86,10 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `post.freeze(x, y, z)`: keeps the picture on screen, and a wave of light from there wipes it away; `palette.js` calls it on "moon" and then changes the night at once. `shared.uWave` is the wave's middle and how far it has come (below 0: none).
 - `world.frame(by)`: the two boughs in the corners of the title, null hides them.
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
-- `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
-- `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
+- `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole. `sky.hole {x, y, size, tilt}`: where the gap is on the moon, in half widths of the moon and degrees; the stone fits it in the story.
+- `girl.act({ pose, left, right, look, face, talk, tilt, bare, lift, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
-- `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
+- `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. A picture's `place(u)` runs after Ten-chan has moved, for a camera that has to line up with her. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
 - `sound.play(name, options)`: one-off sounds. `sound.mute(boolean)`.
 
 ## Events
