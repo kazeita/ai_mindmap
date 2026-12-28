@@ -41,6 +41,14 @@
       "destination": "/anime-guess/index.html"
     },
     {
+      "source": "/legacy/anime-guess",
+      "destination": "/legacy/anime-guess/index.html"
+    },
+    {
+      "source": "/legacy/anime-guess/((?!.*\\..*).*)",
+      "destination": "/legacy/anime-guess/index.html"
+    },
+    {
       "source": "/nomikai-serifu",
       "destination": "/nomikai-serifu/index.html"
     },

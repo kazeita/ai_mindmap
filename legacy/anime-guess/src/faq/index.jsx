@@ -1,3 +1,4 @@
+// Promes: the picture lives under /legacy/anime-guess.
 import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
 
@@ -18,7 +19,7 @@ export default function FAQ() {
                 <br/>
                 <div><b>Q: </b> I think I saw these descriptions somewhere.</div>
                 <div style={{marginTop: 5, marginBottom: 5}}><b>A: </b> AnimeGuess is actually inspired by my meme on Reddit.</div>
-                <img style={{marginBottom: 5}} width={700} src="/original.jpg" href="https://www.reddit.com/r/Animemes/comments/qa6y6w/your_personality_based_on_your_most_favorite/"></img>
+                <img style={{marginBottom: 5}} width={700} src="/legacy/anime-guess/original.jpg" href="https://www.reddit.com/r/Animemes/comments/qa6y6w/your_personality_based_on_your_most_favorite/"></img>
 
                 <div>Thanks, top comment posters! You helped me realize that my descriptions has some potential.</div>
                 <br/>

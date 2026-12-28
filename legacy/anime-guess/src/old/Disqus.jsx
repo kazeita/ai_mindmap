@@ -1,3 +1,4 @@
+// Promes: the AdSense <script> tag is removed; React never ran it, so nothing shows differently.
 import React, { useRef, useState, useEffect } from 'react';
 import Modal from '@mui/material/Modal';
 import Backdrop from '@mui/material/Backdrop';
@@ -29,8 +30,6 @@ function Disqus(props) {
         <p style={{ fontFamily: 'Hahmlet', textAlign: "center" }}>{id}</p>
       </Typography>
       {/* <div id="disqus_thread"></div> */}
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1621207050229211"
-        crossorigin="anonymous"></script>
       <noscript>Please enable JavaScript to view the <a href="https://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
       <div id="disqus_thread"></div>
     </div>

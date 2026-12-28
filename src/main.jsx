@@ -11,7 +11,6 @@ const YoasobiSpace = lazy(() => import('./yoasobi/YoasobiSpace.jsx'))
 const FibLab = lazy(() => import('./fib-lab/FibLab.jsx'))
 const Today = lazy(() => import('./today/Today.jsx'))
 const SakuraWolves = lazy(() => import('./sakura-sekai/SakuraWolves.jsx'))
-const AnimeGuess = lazy(() => import('./anime-guess/AnimeGuess.jsx'))
 const NomikaiSerifu = lazy(() => import('./nomikai-serifu/NomikaiSerifu.jsx'))
 
 const path = window.location.pathname
@@ -113,11 +112,11 @@ function Site() {
           </Suspense>
         )}
       </div>
-      <div className="site-view" hidden={active !== 'anime-guess'}>
+      {/* The original animeguess.com app, kept as it was on its own page (legacy/anime-guess). */}
+      <div className="site-view is-game" hidden={active !== 'anime-guess'}>
         {visited.has('anime-guess') && (
-          <Suspense fallback={<p className="site-loading">…</p>}>
-            <AnimeGuess />
-          </Suspense>
+          // white like the old page; a frame is otherwise see-through to the site's background
+          <iframe className="site-story-frame" src="/legacy/anime-guess/" title="Anime Guess" style={{ background: '#fff' }} />
         )}
       </div>
       <div className="site-view" hidden={active !== 'nomikai-serifu'}>

@@ -1,3 +1,7 @@
+// Promes: the animeguess.com front page as it was, changed only to run inside
+// the Anime Guess tab: files live under /legacy/anime-guess, the share and home
+// links point at the new address, and a like is no longer posted to the old
+// animeguess.com:6789 API (that server is gone); the count still goes up on the page.
 import React, { useRef, useState, useEffect } from 'react';
 import { pens } from '../personalities';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -21,9 +25,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import ThumbUpIcon from '@mui/icons-material/ThumbUp';
 import ThumbUpAltOutlinedIcon from '@mui/icons-material/ThumbUpAltOutlined';
 import IconButton from '@mui/material/IconButton';
-import axios from 'axios';
 
-const api_url = 'http://animeguess.com:6789/api'
 
 const RedSwitch = styled(SSwitch)(({ theme }) => ({
   '& .MuiSwitch-switchBase.Mui-checked': {
@@ -81,7 +83,9 @@ function Main() {
   const is_mobile = CheckMobile();
 
 
-  useEffect(async () => {
+  // Promes: React 18 calls whatever an effect returns when the page unmounts, and an async
+  // effect returns a Promise (React 17 skipped it), so the body now runs in an async function.
+  useEffect(() => { (async () => {
     await getPens();    
     var url_string = window.location.href
     var url = new URL(url_string);
@@ -92,7 +96,7 @@ function Main() {
       setLang("en");
     document.addEventListener('scroll', onScroll);    
     handlePens();
-  }, [])
+  })() }, [])
 
   useEffect(() => {
     handlePens();
@@ -238,15 +242,6 @@ function Main() {
     var grid_pens = stateRef.current;
     var pen = grid_pens.find(x => x.name == name);
 
-      axios.post(api_url + '/changeLikedCount', {name: name, amount: number})
-      .then(function (response) {
-        console.log(response);
-        setMasterPens(response.data);
-      })
-      .catch(function (error) {
-        console.log(error);
-      });
-
     if (pen.liked_count == null)
       pen.liked_count = 0;
 
@@ -369,19 +364,19 @@ function Main() {
                     <Grid item style={{ marginRight: 10 }}>
                       {pen.liked_count}
                     </Grid>
-                    <a onClick={() => changeTitle('Facebook Share')} href="https://www.facebook.com/sharer/sharer.php?u=https://animeguess.com" target="_blank" rel="noopener">
-                      <img src="/facebook.png" width="50px" height="22px" alt="Share on Facebook"></img>
+                    <a onClick={() => changeTitle('Facebook Share')} href="https://www.facebook.com/sharer/sharer.php?u=https://promes.vercel.app/anime-guess" target="_blank" rel="noopener">
+                      <img src="/legacy/anime-guess/facebook.png" width="50px" height="22px" alt="Share on Facebook"></img>
                     </a>
-                    <a onClick={() => changeTitle('Twitter Share')} style={{ marginLeft: 10 }} href="https://twitter.com/share?url=https://animeguess.com" target="_blank" rel="noopener">
-                      <img src="/twitter.png" width="50px" height="22px" alt="Share on Twitter"></img>
+                    <a onClick={() => changeTitle('Twitter Share')} style={{ marginLeft: 10 }} href="https://twitter.com/share?url=https://promes.vercel.app/anime-guess" target="_blank" rel="noopener">
+                      <img src="/legacy/anime-guess/twitter.png" width="50px" height="22px" alt="Share on Twitter"></img>
                     </a>
-                    <a href={'https://' + domain + '/index.html?sub=disqus&id=' + pen_id} target="_blank" rel="noopener noreferrer" >
+                    <a href={'/legacy/anime-guess/index.html?sub=disqus&id=' + pen_id} target="_blank" rel="noopener noreferrer" >
 
                       {/* <a style={{ marginLeft: 10 }} href={'/disqus?id=' + pen_id} target="_blank" rel="noopener"> */}
-                      <img style={{ marginLeft: 10 }} src="/comment.png" width="50px" height="22px" alt="Disqus comment"></img>
+                      <img style={{ marginLeft: 10 }} src="/legacy/anime-guess/comment.png" width="50px" height="22px" alt="Disqus comment"></img>
                       {/* </a> */}
                     </a>
-                    <img alt="close" style={{ position: 'absolute', right: 5 }} onClick={() => setOpen(false)} src="/close.png" width="50px" height="22px" alt="Close"></img>
+                    <img style={{ position: 'absolute', right: 5 }} onClick={() => setOpen(false)} src="/legacy/anime-guess/close.png" width="50px" height="22px" alt="Close"></img>
 
                   </Grid>
                 </div>
@@ -448,7 +443,7 @@ function Main() {
 
       <Container>
         <div style={{ fontFamily: 'Hahmlet', textAlign: "center", marginTop: 10, fontSize: 22 }}>
-          <div>Welcome to <a href="https://animeguess.com">animeguess.com</a></div>
+          <div>Welcome to <a href="/legacy/anime-guess/">animeguess.com</a></div>
         </div>
         <div style={{ textAlign: "center", marginTop: 10 }}>
           {lang == "vi" ?

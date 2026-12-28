@@ -1,3 +1,4 @@
+// Promes: the covers live under /legacy/anime-guess/squares.
 import React, {useEffect, useState} from "react";
 
 const CheckMobile = () => {
@@ -18,7 +19,7 @@ const CheckMobile = () => {
 
 
 const handleImageSrc = (name) => {
-    return `/squares/` + name.replaceAll('/', '').replaceAll(';', '').replaceAll(':', '').replaceAll('?', '').replaceAll('!', '').replaceAll(' ½', '').replaceAll('é', 'e') + ".jpg"
+    return `/legacy/anime-guess/squares/` + name.replaceAll('/', '').replaceAll(';', '').replaceAll(':', '').replaceAll('?', '').replaceAll('!', '').replaceAll(' ½', '').replaceAll('é', 'e') + ".jpg"
   }
 
 

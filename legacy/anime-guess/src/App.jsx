@@ -1,3 +1,4 @@
+// Promes: the old /new page, changed like old/App.jsx (file paths, share links).
 import React, { useState, useEffect } from 'react';
 import { pens } from './personalities';
 import SearchIcon from '@mui/icons-material/Search';
@@ -26,7 +27,6 @@ import {
 } from "react-router-dom";
 import {CheckMobile} from './tools/swissknife'
 import {handleImageSrc} from './tools/swissknife'
-import axios from 'axios';
 
 const modalStyle = {
   position: 'absolute',
@@ -228,19 +228,19 @@ function Main() {
                 </Typography>
                 <hr style={{ borderTop: "0.5px solid #bbb", marginTop: 15 }} />
                 <div style={{ marginTop: 20 }}>
-                  <a href="https://www.facebook.com/sharer/sharer.php?u=https://animeguess.com" target="_blank" rel="noopener">
-                    <img src="/facebook.png" width="70px" height="22px" alt="Share on Facebook"></img>
+                  <a href="https://www.facebook.com/sharer/sharer.php?u=https://promes.vercel.app/anime-guess" target="_blank" rel="noopener">
+                    <img src="/legacy/anime-guess/facebook.png" width="70px" height="22px" alt="Share on Facebook"></img>
                   </a>
-                  <a style={{ marginLeft: 10 }} href="https://twitter.com/share?url=https://animeguess.com" target="_blank" rel="noopener">
-                    <img src="/twitter.png" width="65px" height="22px" alt="Share on Twitter"></img>
+                  <a style={{ marginLeft: 10 }} href="https://twitter.com/share?url=https://promes.vercel.app/anime-guess" target="_blank" rel="noopener">
+                    <img src="/legacy/anime-guess/twitter.png" width="65px" height="22px" alt="Share on Twitter"></img>
                   </a>
-                  <a href={'https://' + domain + '/index.html?sub=disqus&id=' + pen_id} target="_blank" rel="noopener noreferrer" >
+                  <a href={'/legacy/anime-guess/index.html?sub=disqus&id=' + pen_id} target="_blank" rel="noopener noreferrer" >
 
                   {/* <a style={{ marginLeft: 10 }} href={'/disqus?id=' + pen_id} target="_blank" rel="noopener"> */}
-                    <img style={{ marginLeft: 10 }} src="/comment.png" width="65px" height="22px" alt="Disqus comment"></img>
+                    <img style={{ marginLeft: 10 }} src="/legacy/anime-guess/comment.png" width="65px" height="22px" alt="Disqus comment"></img>
                   {/* </a> */}
                   </a>
-                  <img alt="close" style={{ position: 'absolute', right: 5 }} onClick={() => setOpen(false)} src="/close.png" width="65px" height="22px" alt="Close"></img>
+                  <img style={{ position: 'absolute', right: 5 }} onClick={() => setOpen(false)} src="/legacy/anime-guess/close.png" width="65px" height="22px" alt="Close"></img>
                 </div>
                 {/* <Typography id="transition-modal-note" sx={{ position: "absolute", left: 10, bottom: 10, fontSize: 10 }}>
             『Description is only accurate when {pen.name} is your most favorite anime <b>of all time</b>!』

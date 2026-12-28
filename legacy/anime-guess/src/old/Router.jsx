@@ -1,3 +1,5 @@
+// Promes: served at /legacy/anime-guess/ and shown in the Anime Guess tab. The APK button is
+// hidden: the app only opens animeguess.com, which no longer runs Anime Guess.
 import React, { useRef, useState, useEffect } from 'react';
 import {
     BrowserRouter as Router,
@@ -55,7 +57,7 @@ function Routing() {
                 <MenuIcon></MenuIcon>
             </Button>
 
-            <Router ref={router} >
+            <Router ref={router} basename="/legacy/anime-guess">
                 <Menu
                     id="demo-positioned-menu"
                     aria-labelledby="demo-positioned-button"
@@ -83,7 +85,7 @@ function Routing() {
                         </Link>
                     </div>
                 </Menu>
-                <img onClick={downloadAPK} style={{position: 'absolute', left: 70, top: 10}} src="/apk.png" width="80px" height="30px" alt="Install AnimeGuess on your phone"></img>
+                {/* <img onClick={downloadAPK} style={{position: 'absolute', left: 70, top: 10}} src="/apk.png" width="80px" height="30px" alt="Install AnimeGuess on your phone"></img> */}
                 <Switch>
                     <Route path="/new">
                         <NewApp />
