@@ -11,6 +11,8 @@ const YoasobiSpace = lazy(() => import('./yoasobi/YoasobiSpace.jsx'))
 const FibLab = lazy(() => import('./fib-lab/FibLab.jsx'))
 const Today = lazy(() => import('./today/Today.jsx'))
 const SakuraWolves = lazy(() => import('./sakura-sekai/SakuraWolves.jsx'))
+const AnimeGuess = lazy(() => import('./anime-guess/AnimeGuess.jsx'))
+const NomikaiSerifu = lazy(() => import('./nomikai-serifu/NomikaiSerifu.jsx'))
 
 const path = window.location.pathname
 const isV1 = path === '/v1' || path.startsWith('/v1/')
@@ -108,6 +110,20 @@ function Site() {
         {visited.has('sakura-sekai') && (
           <Suspense fallback={<p className="site-loading">…</p>}>
             <SakuraWolves active={active === 'sakura-sekai'} />
+          </Suspense>
+        )}
+      </div>
+      <div className="site-view" hidden={active !== 'anime-guess'}>
+        {visited.has('anime-guess') && (
+          <Suspense fallback={<p className="site-loading">…</p>}>
+            <AnimeGuess />
+          </Suspense>
+        )}
+      </div>
+      <div className="site-view" hidden={active !== 'nomikai-serifu'}>
+        {visited.has('nomikai-serifu') && (
+          <Suspense fallback={<p className="site-loading">…</p>}>
+            <NomikaiSerifu />
           </Suspense>
         )}
       </div>

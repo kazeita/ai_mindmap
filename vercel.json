@@ -37,6 +37,14 @@
       "destination": "/sakura-sekai/index.html"
     },
     {
+      "source": "/anime-guess",
+      "destination": "/anime-guess/index.html"
+    },
+    {
+      "source": "/nomikai-serifu",
+      "destination": "/nomikai-serifu/index.html"
+    },
+    {
       "source": "/((?!api/|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
