@@ -111,6 +111,10 @@ Progress is stored in the browser only.
 - **Graphics:** drawn to look like anime. Our shells burn blue and theirs crimson, with a star at the tip and a long tail; hits get rings, speed lines and a black-and-white impact frame (never more than one a second), and the last kill plays in slow motion. Devices that ask for reduced motion get no impact frames, speed lines or slow motion. The sky and its clouds are painted once per battle into a map, and the sea, ships and smoke all take their light from it. There are five levels of detail. On Automatic the game drops a level when frames come too slowly and remembers what the device can manage; Graphics under Menu can hold it at Best or Fastest. Weather looks are set in `SKIES`, ship paint in `LOOKS` and the two sides' colours in `SIDE`.
 - The game pauses and goes quiet when you switch to another tab. Settings, records and the current patrol are kept in the browser.
 
+## Camera filter (prototype, not in the tabs)
+
+`/camera-filter.html` applies bloom and colour grading to the live camera picture, full screen, in [`src/camera-filter/`](src/camera-filter/). A corner readout shows how many pictures per second are drawn, how many the camera delivers, the drawn size, and how often quality was lowered to keep up. Looks are rows in `filters.js`. The picture stays on the device: nothing is recorded, the page has no analytics, and its headers in `vercel.json` forbid it to make network requests. A browser only gives a page the camera over https or on `localhost`, so to try it on a phone, open a deployed preview.
+
 ## Search engines and AI assistants (GEO)
 
 The site is a single-page app, so without help every route would serve the same empty page to crawlers that don't run JavaScript, which includes most AI assistants. At build time [`scripts/seo.js`](scripts/seo.js) fixes that:

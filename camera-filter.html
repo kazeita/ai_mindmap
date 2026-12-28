@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Camera filter (prototype)</title>
+    <link rel="stylesheet" href="/src/camera-filter/camera-filter.css" />
+    <!-- No analytics here on purpose. vercel.json also forbids this page to send anything anywhere. -->
+  </head>
+  <body>
+    <video id="feed" muted playsinline aria-hidden="true"></video>
+    <canvas id="view" role="img" aria-label="Live camera picture with a filter"></canvas>
+
+    <dl id="stats" hidden>
+      <div><dt>Filter</dt><dd id="s-drawn">–</dd></div>
+      <div><dt>Camera</dt><dd id="s-camera">–</dd></div>
+      <div><dt>Picture</dt><dd id="s-size">–</dd></div>
+      <div><dt>Slowed</dt><dd id="s-level">no</dd></div>
+    </dl>
+
+    <main id="intro">
+      <h1>Camera filter</h1>
+      <p>Your camera picture is filtered on this device. Nothing is recorded or sent.</p>
+      <p id="problem" role="alert"></p>
+      <button id="start" type="button">Start camera</button>
+    </main>
+
+    <div id="controls" hidden>
+      <div id="filters" role="group" aria-label="Filter"></div>
+      <div class="row">
+        <button id="flip" type="button">Flip camera</button>
+        <button id="stop" type="button">Stop</button>
+      </div>
+    </div>
+    <script type="module" src="/src/camera-filter/main.js"></script>
+  </body>
+</html>
