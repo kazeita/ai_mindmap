@@ -231,18 +231,19 @@ export const PAGES = [
     name: "Anime Guess",
     title: "Anime Guess · pick your favourite anime, get a personality reading",
     description:
-      "Pick your favourite anime of all time from 70 series, from Re:Zero and Steins;Gate to Doraemon, and Anime Guess tells you what it says about your personality. Free, in your browser.",
+      "Pick your favourite anime of all time from a wall of covers, from Steins;Gate to Doraemon, and Anime Guess tells you what it says about your personality. The original 2021 site, free in your browser.",
     type: "WebApplication",
     category: "EntertainmentApplication",
+    textUrl: "/legacy/anime-guess/",
     summary: [
-      "Anime Guess is a light-hearted personality reading. Search or browse a list of 70 anime series and pick the one that is your favourite of all time; a short paragraph then describes the kind of person whose favourite it is.",
-      "It first ran as animeguess.com in 2021. Some readings are also available in Japanese.",
+      "Anime Guess is a light-hearted personality reading. Browse a wall of anime covers, or search by English or Japanese title, and click the one that is your favourite of all time; a pop-up then describes the kind of person whose favourite it is.",
+      "This is the original animeguess.com site from 2021, kept as it was, with its News and FAQ pages.",
     ],
     facts: [
-      "70 anime series, with the most popular picks listed first.",
-      "A “Surprise me” button opens a reading at random.",
-      "It is for fun, not a psychological test.",
-      "No account, and nothing you pick leaves your browser.",
+      "70 anime series; more covers load as you scroll.",
+      "A switch next to the Japanese title shows a blunter “secret” version of many readings.",
+      "Each reading has share buttons and a link to a comments page.",
+      "It is for fun, not a psychological test. There is no account.",
     ],
   },
   {

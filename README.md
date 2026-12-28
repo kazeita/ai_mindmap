@@ -111,6 +111,13 @@ Progress is stored in the browser only.
 - **Graphics:** drawn to look like anime. Our shells burn blue and theirs crimson, with a star at the tip and a long tail; hits get rings, speed lines and a black-and-white impact frame (never more than one a second), and the last kill plays in slow motion. Devices that ask for reduced motion get no impact frames, speed lines or slow motion. The sky and its clouds are painted once per battle into a map, and the sea, ships and smoke all take their light from it. There are five levels of detail. On Automatic the game drops a level when frames come too slowly and remembers what the device can manage; Graphics under Menu can hold it at Best or Fastest. Weather looks are set in `SKIES`, ship paint in `LOOKS` and the two sides' colours in `SIDE`.
 - The game pauses and goes quiet when you switch to another tab. Settings, records and the current patrol are kept in the browser.
 
+## Anime Guess
+
+`/anime-guess` shows the original animeguess.com app from 2021, kept as it was: a wall of anime covers, a search box, a pop-up personality reading with a "secret" switch, likes, share buttons, and the News and FAQ pages behind the menu button.
+
+- The code lives in [`legacy/anime-guess`](legacy/anime-guess) with its old libraries (MUI 5, React Router 5, flatlist-react) and runs as a page of its own, at `/legacy/anime-guess/`, which the tab shows in a frame. That keeps the site's styles from changing how it looks. Its images are in `public/legacy/anime-guess`.
+- Keep it as the old code. Every change from the original is marked with a `Promes:` comment; the commit that copied it over unchanged is the baseline to diff against.
+
 ## Search engines and AI assistants (GEO)
 
 The site is a single-page app, so without help every route would serve the same empty page to crawlers that don't run JavaScript, which includes most AI assistants. At build time [`scripts/seo.js`](scripts/seo.js) fixes that:
