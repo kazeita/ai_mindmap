@@ -1,0 +1,752 @@
+AWSTATS DATA FILE 7.6 (build 20161204)
+# If you remove this file, all statistics for date 202304 will be lost/reset.
+# Last config file used to build this data file was /etc/awstats/awstats.nomikaiserifu.com.conf.
+
+# Position (offset in bytes) in this file for beginning of each section for
+# direct I/O access. If you made changes somewhere in this file, you should
+# also remove completely the MAP section (AWStats will rewrite it at next
+# update).
+BEGIN_MAP 30
+POS_GENERAL 2070                
+POS_TIME 2748                
+POS_VISITOR 10277               
+POS_DAY 24246               
+POS_DOMAIN 3556                
+POS_LOGIN 4053                
+POS_ROBOT 4208                
+POS_WORMS 5143                
+POS_EMAILSENDER 5274                
+POS_EMAILRECEIVER 5417                
+POS_SESSION 25020               
+POS_SIDER 25221               
+POS_FILETYPES 5552                
+POS_DOWNLOADS 5801                
+POS_OS 5962                
+POS_BROWSER 6221                
+POS_SCREENSIZE 7923                
+POS_UNKNOWNREFERER 7997                
+POS_UNKNOWNREFERERBROWSER 8621                
+POS_ORIGIN 8897                
+POS_SEREFERRALS 9037                
+POS_PAGEREFS 9256                
+POS_SEARCHWORDS 9431                
+POS_KEYWORDS 9612                
+POS_MISC 2411                
+POS_ERRORS 9702                
+POS_CLUSTER 3909                
+POS_SIDER_400 9804                
+POS_SIDER_404 9886                
+POS_SIDER_403 9968                
+END_MAP
+
+# LastLine    = Date of last record processed - Last record line number in last log - Last record offset in last log - Last record signature value
+# FirstTime   = Date of first visit for history file
+# LastTime    = Date of last visit for history file
+# LastUpdate  = Date of last update - Nb of parsed records - Nb of parsed old records - Nb of parsed new records - Nb of parsed corrupted - Nb of parsed dropped
+# TotalVisits = Number of visits
+# TotalUnique = Number of unique visitors
+# MonthHostsKnown   = Number of hosts known
+# MonthHostsUnKnown = Number of hosts unknown
+BEGIN_GENERAL 8
+LastLine 20230501014435 35 6960 8827463744324
+FirstTime 20230401000802
+LastTime 20230430145333
+LastUpdate 20230501051703 35 1 33 0 0
+TotalVisits 248                 
+TotalUnique 230                 
+MonthHostsKnown 172                 
+MonthHostsUnknown 77                  
+END_GENERAL
+
+# Misc ID - Pages - Hits - Bandwidth
+BEGIN_MISC 10
+JavaEnabled 0 0 0
+JavascriptDisabled 0 0 0
+AddToFavourites 0 54 0
+PDFSupport 0 0 0
+TotalMisc 0 0 0
+DirectorSupport 0 0 0
+WindowsMediaPlayerSupport 0 0 0
+RealPlayerSupport 0 0 0
+FlashSupport 0 0 0
+QuickTimeSupport 0 0 0
+END_MISC
+
+# Hour - Pages - Hits - Bandwidth - Not viewed Pages - Not viewed Hits - Not viewed Bandwidth
+BEGIN_TIME 24
+0 15 23 272263 17 26 211369
+1 16 51 643037 21 38 584533
+2 20 83 815443 11 13 28960
+3 8 30 370283 9 12 61138
+4 66 77 965053 70 84 615286
+5 12 25 675067 16 25 550081
+6 54 78 940767 50 85 225013
+7 12 18 245414 10 16 211762
+8 11 27 696376 16 24 275737
+9 6 11 189878 14 30 575138
+10 22 51 1672915 7 15 66639
+11 10 25 550961 17 42 886421
+12 11 31 733051 18 38 449098
+13 11 25 548677 20 52 489404
+14 21 51 1517628 9 20 232895
+15 13 27 841920 16 30 280021
+16 12 42 449324 13 24 215659
+17 15 50 901804 13 48 1720624
+18 17 34 866825 11 30 423439
+19 22 43 1197483 12 21 367006
+20 10 30 248366 31 49 750803
+21 25 57 1990627 24 40 1005099
+22 14 31 97886 22 41 610860
+23 7 16 233042 16 25 91489
+END_TIME
+
+# Domain - Pages - Hits - Bandwidth
+# The 10 first Pages must be first (order not required for others)
+BEGIN_DOMAIN 19
+ip 122 374 5128738
+com 114 167 3174197
+net 84 150 2293989
+jp 70 182 5630533
+de 7 9 188639
+gr 5 12 318265
+eu 5 5 31724
+tc 4 4 25556
+ca 4 9 324913
+org 3 3 6939
+ru 1 3 150918
+vn 2 2 12774
+cn 1 2 149031
+be 0 2 14636
+arpa 1 1 6350
+cloud 2 3 20335
+edu 2 4 161752
+plus 2 2 11808
+us 1 2 12993
+END_DOMAIN
+
+# Cluster ID - Pages - Hits - Bandwidth
+BEGIN_CLUSTER 0
+END_CLUSTER
+
+# Login - Pages - Hits - Bandwidth - Last visit
+# The 10 first Pages must be first (order not required for others)
+BEGIN_LOGIN 0
+END_LOGIN
+
+# Robot ID - Hits - Bandwidth - Last visit - Hits on robots.txt
+# The 10 first Hits must be first (order not required for others)
+BEGIN_ROBOT 22
+AhrefsBot/ 218 5172610 20230430214412 52
+Googlebot/ 118 2714968 20230430201503 24
+bingbot/ 50 1756045 20230429174321 10
+facebookexternalhit/ 14 158919 20230425033719 0
+unknown 13 70077 20230427180854 13
+CFNetwork 12 44512 20230427181644 0
+Googlebot\-Image/ 10 25707 20230427014728 0
+dataprovider\.com 9 167091 20230422132951 1
+SeznamBot/ 9 47329 20230421180512 5
+python 5 34553 20230413121638 0
+no_user_agent 1 7222 20230430133423 0
+ips\-agent 2 6724 20230429234056 1
+favicon 4 13204 20230426162645 0
+MSIE[\x20]6 3 20214 20230418044228 0
+twitterbot 4 12280 20230428154639 2
+blog 2 11158 20230424045829 0
+YandexBot/ 3 16931 20230425182613 3
+yandex 3 22323 20230425182614 0
+crawl 3 12964 20230425061349 1
+netcraft 3 21188 20230408042249 0
+Applebot/ 5 164486 20230423114603 1
+curl 1 5694 20230427065313 0
+END_ROBOT
+
+# Worm ID - Hits - Bandwidth - Last visit
+# The 5 first Hits must be first (order not required for others)
+BEGIN_WORMS 0
+END_WORMS
+
+# EMail - Hits - Bandwidth - Last visit
+# The 20 first Hits must be first (order not required for others)
+BEGIN_EMAILSENDER 0
+END_EMAILSENDER
+
+# EMail - Hits - Bandwidth - Last visit
+# The 20 first hits must be first (order not required for others)
+BEGIN_EMAILRECEIVER 0
+END_EMAILRECEIVER
+
+# Files type - Hits - Bandwidth - Bandwidth without compression - Bandwidth after compression
+BEGIN_FILETYPES 10
+php 268 1486309 0 0
+txt 9 50906 0 0
+html 1 6305 0 0
+xml 165 334458 0 0
+css 99 482409 0 0
+json 69 257454 0 0
+png 135 621688 0 0
+Unknown 90 241062 0 0
+js 98 14170721 0 0
+env 2 12778 0 0
+END_FILETYPES
+
+# Downloads - Hits - Bandwidth
+BEGIN_DOWNLOADS 5
+/ads.txt 7 0 34409
+/sitemap.txt 4 0 25892
+/sitemap.xml.gz 4 0 25892
+/humans.txt 4 0 20986
+/security.txt 1 0 1988
+END_DOWNLOADS
+
+# OS ID - Hits
+BEGIN_OS ID - Hits - Pages 15
+macosx9 1 1
+linux 87 57
+win7 10 8
+macosx 47 30
+win10 395 164
+macosx6 3 2
+ios_ipad 5 2
+Unknown 35 21
+macosx10 1 1
+ios_iphone 204 85
+macosx8 2 2
+linuxandroid 132 48
+winxp 4 3
+unix 6 2
+win8.1 4 4
+END_OS
+
+# Browser ID - Hits - Pages
+BEGIN_BROWSER 82
+chrome79.0.3945.79 3 1
+opera31.0.1889.174 1 1
+safari15.0 6 2
+chrome92.0.4515.107 10 8
+firefox67.0 1 1
+firefox110.0 4 3
+chrome84.0.4147.135 2 2
+firefox18.0 1 1
+firefox104.0 5 2
+chrome111.0.5563.146 1 1
+chrome31.0.1650.16 1 1
+chrome111.0.3770.0 1 1
+chrome80.0.3987.162 1 1
+chrome83.0.4103.61 2 1
+mozilla 23 13
+chrome85.0.4183.121 28 9
+chrome111.0.0.0 35 14
+chrome101.0.4951.54 1 1
+firefox98.0 1 1
+chrome103.0.0.0 1 1
+chrome78.0.3904.87 3 1
+chrome83.0.4103.97 32 32
+safari16.4 45 20
+chrome12.0.704.0 3 2
+chrome105.0.0.0 28 13
+firefox47.0 1 1
+chrome66.0.3359.181 24 24
+chrome79.0.3945.130 1 1
+safari16.0 10 4
+android 2 0
+safari13.0.3 3 3
+safari15.6.4 9 4
+chrome100.0.4896.127 3 1
+chrome107.0.0.0 1 1
+firefox59.0 1 0
+safari16.3 63 27
+firefox112.0 2 2
+netscape5.0 2 2
+safari15.5 9 4
+chrome108.0.0.0 10 6
+firefox44.0 1 1
+chrome112.0.0.0 73 23
+firefox28.0 2 2
+chrome111.0.5563.116 4 1
+edge17 1 1
+chrome112.0.5615.121 6 2
+firefox111.0 17 7
+chrome68.0.3440.106 9 3
+firefox52.0 1 1
+chrome87.0.4280.88 36 16
+opera89.0.4447.51 2 2
+safari 11 5
+firefox45.0 1 1
+safari11.0 2 1
+chrome106.0.0.0 5 2
+firefox107.0 1 1
+chrome102.0.0.0 3 3
+chrome99.0.4844.0 3 1
+chrome70.0.3538.77 1 1
+chrome11.0.696.71 3 2
+safari16.2 5 2
+Unknown 10 6
+chrome95.0.4638.69 15 3
+firefox23.0 1 0
+chrome35.0.1916.47 1 1
+chrome26.0.1410.65 1 1
+safari16.1 56 20
+chrome45.0.2454.85 1 1
+chrome40.0.2214.115 1 1
+firefox77.0 4 4
+chrome91.0.4472.114 9 6
+opera96.0.0.0 14 4
+chrome74.0.3729.169 52 52
+opera97.0.0.0 12 5
+chrome61.0.3163.100 1 1
+chrome95.0.4638.54 2 2
+chrome109.0.0.0 1 1
+chrome78.0.3904.108 160 24
+safari15.6.1 5 2
+chrome104.0.5112.79 3 1
+chrome91.0.4472.101 1 1
+chrome88.0.4240.193 19 3
+END_BROWSER
+
+# Screen size - Hits
+BEGIN_SCREENSIZE 0
+END_SCREENSIZE
+
+# Unknown referer OS - Last visit date
+BEGIN_UNKNOWNREFERER 9
+IDG/EU_(http://spaziodati.eu/) 20230405171602
+Mozilla/5.0_(compatible;_Let's_Encrypt_validation_server;__https://www.letsencrypt.org) 20230421045120
+Hatena::Scissors/0.01 20230426162646
+got_(https://github.com/sindresorhus/got) 20230422195300
+Mozilla/5.0_(compatible;_CensysInspect/1.1;__https://about.censys.io/) 20230423085511
+Mozilla/5.0_researchscan.comsys.rwth-aachen.de 20230427141602
+Ruby 20230422184245
+Go-http-client/1.1 20230411192850
+Mozilla/5.0_(compatible;_Domains_Project/1.3.7;__https://domainsproject.org) 20230421045413
+END_UNKNOWNREFERER
+
+# Unknown referer Browser - Last visit date
+BEGIN_UNKNOWNREFERERBROWSER 5
+IDG/EU_(http://spaziodati.eu/) 20230405171602
+got_(https://github.com/sindresorhus/got) 20230422195300
+Ruby 20230422184245
+Go-http-client/1.1 20230411192850
+Hatena::Scissors/0.01 20230426162646
+END_UNKNOWNREFERERBROWSER
+
+# Origin - Pages - Hits 
+BEGIN_ORIGIN 6
+From0 258 478
+From1 0 0
+From2 26 27
+From3 1 1
+From4 145 430
+From5 0 0
+END_ORIGIN
+
+# Search engine referers ID - Pages - Hits
+BEGIN_SEREFERRALS 4
+www_google_com 13 13
+www_google_co_jp 8 9
+baidu 4 4
+search_yahoo_co_jp 1 1
+END_SEREFERRALS
+
+# External page referers - Pages - Hits
+# The 10 first Pages must be first (order not required for others)
+BEGIN_PAGEREFS 1
+https://www.reddit.com 1 1
+END_PAGEREFS
+
+# Search keyphrases - Number of search
+# The 10 first number of search must be first (order not required for others)
+BEGIN_SEARCHWORDS 1
+https+//nomikaiserifu.com/ 1
+END_SEARCHWORDS
+
+# Search keywords - Number of search
+# The 10 first number of search must be first (order not required for others)
+BEGIN_KEYWORDS 2
+//nomikaiserifu.com/ 1
+https 1
+END_KEYWORDS
+
+# Errors - Hits - Bandwidth
+BEGIN_ERRORS 2
+301 281 163261
+206 1 6365
+END_ERRORS
+
+# URL with 400 errors - Hits - Last URL referrer
+BEGIN_SIDER_400 0
+END_SIDER_400
+
+# URL with 404 errors - Hits - Last URL referrer
+BEGIN_SIDER_404 0
+END_SIDER_404
+
+# URL with 403 errors - Hits - Last URL referrer
+BEGIN_SIDER_403 0
+END_SIDER_403
+
+# Host - Pages - Hits - Bandwidth - Last visit date - [Start date of last visit] - [Last page of last visit]
+# [Start date of last visit] and [Last page of last visit] are saved only if session is not finished
+# The 10 first Hits must be first (order not required for others)
+BEGIN_VISITOR 249
+vmi558179.contaboserver.net 48 48 17695 20230418045133
+27.115.124.53 9 20 886997 20230426213530
+95.168.169.131 7 22 108566 20230411005300
+kd106154134052.au-net.ne.jp 6 12 490558 20230422103013
+ec2-3-145-129-145.us-east-2.compute.amazonaws.com 5 8 183174 20230414025135
+ppp089210024110.access.hol.gr 5 12 318265 20230425125259
+223.229.232.184 4 7 175913 20230403050417
+ns3365455.ip-37-187-76.eu 4 4 25348 20230422004226
+scanner-08.ch1.censys-scanner.com 4 12 87240 20230416134125
+softbank126219007075.bbtec.net 4 7 164597 20230422090204
+38.122.112.147 2 2 11808 20230408012714
+ec2-34-220-43-203.us-west-2.compute.amazonaws.com 1 1 6331 20230428003448
+m014012133225.v4.enabler.ne.jp 2 5 163239 20230430145333
+ec2-35-162-19-157.us-west-2.compute.amazonaws.com 1 1 6331 20230428003538
+ec2-3-219-237-5.compute-1.amazonaws.com 2 4 157275 20230428140924
+89.116.229.192 1 1 6324 20230401205721
+ptr-94-109-119-156.dyn.orange.be 0 2 14636 
+outbound2j.letsencrypt.org 2 2 584 20230421045120
+23.105.110.233 3 19 42705 20230408065054
+static.204.106.9.5.clients.your-server.de 1 3 150944 20230426152124
+93.158.90.137 1 1 6350 20230426160034
+65.154.226.168 1 3 150944 20230422010027
+104.192.108.10 0 1 143157 
+173.174.0.96 2 5 163161 20230403022950
+ec2-34-209-234-250.us-west-2.compute.amazonaws.com 1 1 6305 20230417063112
+119-170-255-5.rev.home.ne.jp 3 6 169641 20230427182225
+ec2-18-237-78-7.us-west-2.compute.amazonaws.com 2 2 12752 20230405063348
+flh2-133-207-198-192.osk.mesh.ad.jp 2 5 163161 20230405055559
+crawl-149-56-150-244.dataproviderbot.com 1 1 1988 20230422132927
+ec2-35-90-42-130.us-west-2.compute.amazonaws.com 1 1 6331 20230426061406
+167.100.110.8 1 1 5904 20230402180322
+ec2-35-156-252-79.eu-central-1.compute.amazonaws.com 1 1 5750 20230421190114
+ec2-54-173-30-174.compute-1.amazonaws.com 2 3 149915 20230421045419
+ec2-18-216-7-104.us-east-2.compute.amazonaws.com 2 4 161976 20230413133219
+1083093-cl24819.tmweb.ru 1 3 150918 20230414033713
+ec2-44-227-127-2.us-west-2.compute.amazonaws.com 1 3 150918 20230421042056
+206.189.116.216 3 20 44700 20230406025407
+27.115.124.109 0 1 142700 
+212.58.119.170 1 1 6350 20230428131422
+47.220.149.151 2 6 177361 20230404041430
+119.12.206.188 0 1 1945 
+193.235.141.11 1 2 12922 20230419151927
+mail-166-90.rch003.net 0 1 6324 
+ec2-18-195-11-49.eu-central-1.compute.amazonaws.com 1 1 6402 20230422022113
+ec2-52-24-134-231.us-west-2.compute.amazonaws.com 1 1 6305 20230415062759
+140.99.79.223 1 1 6324 20230418220850
+ec2-18-117-192-134.us-east-2.compute.amazonaws.com 1 1 292 20230421045119
+70.44.68.194.in-addr.arpa 1 1 6350 20230423002459
+198.244.154.200 1 2 12662 20230428235902
+ec2-18-116-64-42.us-east-2.compute.amazonaws.com 1 1 292 20230421045120
+ns5014722.ip-15-235-160.net 2 2 12804 20230424195858
+44.129.178.217.shared.user.transix.jp 2 4 161830 20230426100946
+hwsrv-1052305.hostwindsdns.com 1 1 7215 20230415181713
+m106072197129.v4.enabler.ne.jp 2 6 166803 20230419025035
+80-167-114-42-cable.dk.customer.tdc.net 2 4 161752 20230404155457
+free.hostglobal.plus 2 2 11808 20230409013735
+mail-166-69.rch003.net 1 2 12648 20230408113901
+ec2-54-187-13-132.us-west-2.compute.amazonaws.com 1 1 6376 20230407062608
+ec2-34-200-242-137.compute-1.amazonaws.com 1 1 6305 20230414083258
+softbank060088210124.bbtec.net 2 5 163161 20230414180316
+206.189.27.210 3 20 44700 20230403164431
+ec2-35-89-123-24.us-west-2.compute.amazonaws.com 1 1 6331 20230429223229
+unn-169-150-201-10.datapacket.com 1 1 6339 20230407051921
+p2065006-ipoe.ipoe.ocn.ne.jp 2 4 161854 20230422143001
+ec2-54-149-192-102.us-west-2.compute.amazonaws.com 1 1 6376 20230418071027
+5ad67d3c.bb.sky.com 2 6 185058 20230402105230
+ec2-35-90-179-225.us-west-2.compute.amazonaws.com 1 1 6305 20230415062800
+ec2-54-187-196-139.us-west-2.compute.amazonaws.com 1 1 6402 20230426062945
+pkhk006-094.kcn.ne.jp 0 1 14411 
+193.235.141.153 2 4 25896 20230422071613
+45.139.212.144 2 6 172186 20230423082835
+ec2-52-25-108-238.us-west-2.compute.amazonaws.com 1 1 6331 20230421062423
+23.129.64.227 1 1 6329 20230407215221
+ec2-54-149-197-114.us-west-2.compute.amazonaws.com 1 1 6305 20230407062129
+sp1-75-226-213.msc.spmode.ne.jp 2 6 162136 20230429140711
+208.91.55.130 2 8 186722 20230407122019
+ec2-35-92-216-75.us-west-2.compute.amazonaws.com 1 1 6376 20230406063310
+130.255.166.121 0 1 6324 
+ec2-54-161-73-254.compute-1.amazonaws.com 2 3 149915 20230421045421
+ec2-54-185-114-134.us-west-2.compute.amazonaws.com 1 1 6376 20230416064835
+ec2-34-213-103-242.us-west-2.compute.amazonaws.com 1 3 149851 20230422063553
+42.83.147.53 2 2 11722 20230426030608
+vps-6e08a840.vps.ovh.net 1 1 6376 20230415224604
+p6530129-ipoe.ipoe.ocn.ne.jp 3 6 169641 20230427181643
+cpe64777db05b63-cm64777db05b60.cpe.net.cable.rogers.com 1 4 157046 20230407013420
+193.235.141.60 1 2 12974 20230424234805
+205.169.39.134 2 5 299977 20230421045422
+60.126.100.155 3 6 169537 20230412182308
+ec2-35-89-61-83.us-west-2.compute.amazonaws.com 1 1 6305 20230408063636
+ec2-34-212-56-232.us-west-2.compute.amazonaws.com 1 1 6305 20230405061423
+193.235.141.3 1 2 12922 20230406074334
+ec2-35-162-144-8.us-west-2.compute.amazonaws.com 1 1 6324 20230418142729
+static.107.114.9.176.clients.your-server.de 1 1 6376 20230416005203
+ec2-35-162-196-110.us-west-2.compute.amazonaws.com 1 1 6331 20230422062400
+ec2-34-218-77-120.us-west-2.compute.amazonaws.com 1 1 6305 20230413063401
+softbank060104025150.bbtec.net 2 5 163161 20230415140401
+93.158.90.169 0 1 6350 
+113.142.131.55 1 1 6324 20230406043308
+ec2-18-236-66-242.us-west-2.compute.amazonaws.com 1 1 6376 20230417073500
+kd106146051219.au-net.ne.jp 2 5 163239 20230427191633
+softbank060116131044.bbtec.net 2 5 163161 20230415140359
+193.235.141.162 1 2 12922 20230403162133
+ec2-34-222-227-68.us-west-2.compute.amazonaws.com 1 1 6331 20230426061232
+static.vnpt.vn 2 2 12774 20230424164415
+106.55.27.76 1 1 6376 20230419142334
+kd106136231142.ppp-bb.dion.ne.jp 3 11 311157 20230419212916
+130.255.166.120 1 1 6324 20230417130846
+ec2-54-250-227-185.ap-northeast-1.compute.amazonaws.com 0 1 5920 
+193.235.141.142 1 2 12922 20230401000802
+vc210.net219096046.thn.ne.jp 2 7 191746 20230415140417
+42.83.147.54 2 2 11696 20230406060525
+hwsrv-1056374.hostwindsdns.com 1 1 7215 20230415174908
+27.115.124.45 0 1 6204 
+ec2-18-202-79-90.eu-west-1.compute.amazonaws.com 1 1 5676 20230405123538
+hwsrv-1056371.hostwindsdns.com 1 1 7215 20230416072639
+ec2-35-84-1-132.us-west-2.compute.amazonaws.com 1 3 149825 20230404061945
+180.195.200.160 0 2 154540 
+10.80.62.130.static.user.transix.jp 2 5 163161 20230408133311
+student99.training.edgecloud.com 1 1 6305 20230415194538
+ec2-35-90-159-116.us-west-2.compute.amazonaws.com 1 1 6305 20230412062512
+dhcp-129-59-122-76.n1.vanderbilt.edu 2 4 161752 20230401174330
+185.181.60.189 1 1 6320 20230415153715
+ec2-52-34-38-58.us-west-2.compute.amazonaws.com 1 1 6305 20230413063410
+ec2-54-71-62-222.us-west-2.compute.amazonaws.com 1 1 6305 20230405061348
+ns5006551.ip-51-79-229.net 3 20 44726 20230422024918
+ec2-54-202-11-215.us-west-2.compute.amazonaws.com 1 1 6305 20230402063513
+206.41.175.100 1 1 6324 20230414201805
+pdcd31791.tubecm00.ap.so-net.ne.jp 2 5 163161 20230404100104
+global133-87-049.aitai.ne.jp 2 5 163161 20230409172839
+ec2-35-91-207-229.us-west-2.compute.amazonaws.com 2 2 12804 20230422063548
+ec2-54-214-117-41.us-west-2.compute.amazonaws.com 1 1 6305 20230413063446
+168.151.119.16 1 2 148999 20230426191123
+185.77.217.27 3 15 34725 20230414014130
+165.22.255.77 3 20 44700 20230417032102
+142.93.49.33 2 2 11196 20230421045413
+sky-78-17-34-230.bas512.cwt.btireland.net 1 6 172343 20230402171715
+ec2-35-166-6-234.us-west-2.compute.amazonaws.com 1 1 6376 20230419062806
+ec2-34-208-87-30.us-west-2.compute.amazonaws.com 1 3 149825 20230415062723
+27.115.124.70 2 5 152480 20230426213644
+servicetools.cloud 1 1 6320 20230407115210
+42.116.127.94 2 6 162084 20230403121728
+164.90.184.41 1 1 5653 20230420232857
+softbank126107122207.bbtec.net 2 6 166803 20230416071348
+sp49-98-156-188.msd.spmode.ne.jp 2 5 163161 20230410161008
+20.208.136.127 1 1 6376 20230415065417
+155.94.240.91.static.quadranet.com 1 1 6387 20230422210233
+ec2-18-134-243-249.eu-west-2.compute.amazonaws.com 1 1 4969 20230418054552
+643e1389-3c0c-440d-a119-9d72e5e3f7fe.fr-par-2.baremetal.scw.cloud 1 2 14015 20230421174043
+206.189.124.35 3 20 44700 20230408220935
+hwsrv-1052300.hostwindsdns.com 2 2 14430 20230407200347
+softbank060119054209.bbtec.net 3 7 177700 20230404134333
+27.115.124.6 2 4 151096 20230426213629
+ec2-35-162-2-93.us-west-2.compute.amazonaws.com 1 1 6331 20230422062441
+user36-88.rcn.ne.jp 2 5 163161 20230416105308
+ip2.ip-135-148-195.us 0 1 6688 
+kd106130053157.au-net.ne.jp 2 6 166803 20230413101631
+42-150-231-28.rev.home.ne.jp 2 6 166881 20230423103207
+sp1-75-252-208.msb.spmode.ne.jp 0 1 6690 
+223.92.0.1.megaegg.ne.jp 2 5 163161 20230417164903
+ec2-54-244-189-9.us-west-2.compute.amazonaws.com 1 1 6305 20230407062157
+tor-exit-160.relayon.org 1 1 6355 20230426121807
+hwsrv-1056372.hostwindsdns.com 2 2 14430 20230415192248
+ec2-54-202-153-176.us-west-2.compute.amazonaws.com 1 1 6331 20230428003522
+unn-138-199-19-153.datapacket.com 0 1 7278 
+36.40.66.38 1 1 6324 20230403210110
+sp49-105-91-109.tck01.spmode.ne.jp 2 5 163239 20230427105620
+69.160.160.61 1 3 150944 20230425061351
+13.171.broad.ha.dynamic.163data.com.cn 1 2 149031 20230429081128
+ec2-54-244-11-240.us-west-2.compute.amazonaws.com 1 1 6305 20230417063114
+kd106146017005.au-net.ne.jp 2 5 163161 20230408115938
+93.158.90.163 0 1 6350 
+141.98.255.210 1 1 6402 20230421070225
+194.36.25.59 1 1 6371 20230411192850
+m014010048096.v4.enabler.ne.jp 2 6 166803 20230408133005
+ec2-54-245-16-235.us-west-2.compute.amazonaws.com 1 1 6331 20230426061315
+ec2-35-91-194-151.us-west-2.compute.amazonaws.com 2 2 12804 20230424063852
+193.235.141.133 1 2 12974 20230430092824
+61-23-71-46.rev.home.ne.jp 2 6 166881 20230429110230
+ec2-3-66-166-112.eu-central-1.compute.amazonaws.com 1 1 5630 20230424031216
+ec2-34-216-199-142.us-west-2.compute.amazonaws.com 1 1 6305 20230405061359
+bras-base-cctmpq0345w-grc-07-184-144-178-151.dsl.bell.ca 4 9 324913 20230408000303
+ec2-35-86-138-41.us-west-2.compute.amazonaws.com 1 1 6376 20230408063557
+ec2-34-220-100-82.us-west-2.compute.amazonaws.com 1 1 6305 20230408063708
+141.98.255.143 1 1 6387 20230428092900
+ns5011537.ip-51-222-249.net 1 1 6318 20230422184245
+micronisation.housewebegg.com 1 1 6361 20230414221058
+ec2-34-219-186-18.us-west-2.compute.amazonaws.com 1 1 6331 20230429223241
+flh3-220-144-110-252.tky.mesh.ad.jp 2 5 163161 20230420190607
+ec2-35-90-105-120.us-west-2.compute.amazonaws.com 1 1 6376 20230404061942
+206.189.122.234 3 20 44700 20230409173555
+130.255.166.142 0 1 6324 
+193.235.141.135 1 2 12922 20230416233938
+cpc80693-stap13-2-0-cust746.12-2.cable.virginm.net 2 7 175909 20230402232912
+193.235.141.150 1 2 12974 20230427162521
+ec2-35-166-23-82.us-west-2.compute.amazonaws.com 1 1 6402 20230428004625
+191.102.130.163 1 1 6361 20230407074930
+178.62.2.170 3 20 44700 20230403020342
+46.48.13.161-fttb.planeta.tc 4 4 25556 20230428215721
+99-68-180-95.lightspeed.wepbfl.sbcglobal.net 2 8 186722 20230403014307
+148.72.164.216 2 6 161524 20230403050510
+180.149.6.138 1 2 148999 20230426191045
+ns3022161.ip-51-254-199.eu 1 1 6376 20230412003551
+tor-exit-85.cccs.de 1 1 6355 20230423154112
+ec2-3-21-76-175.us-east-2.compute.amazonaws.com 2 4 157257 20230413150005
+217.119.124.94 2 7 175909 20230402190426
+ec2-52-38-152-20.us-west-2.compute.amazonaws.com 1 1 6402 20230428224214
+164.92.152.210 1 1 6331 20230428073532
+45.128.163.88 1 1 7237 20230427023414
+85.239.37.135 1 1 6376 20230412152358
+ec2-52-39-219-192.us-west-2.compute.amazonaws.com 1 1 6402 20230423072436
+ec2-34-222-231-173.us-west-2.compute.amazonaws.com 1 1 292 20230421045119
+ec2-54-214-182-235.us-west-2.compute.amazonaws.com 1 1 292 20230421045120
+ec2-18-246-24-129.us-west-2.compute.amazonaws.com 1 1 6305 20230407062123
+rrcs-98-101-27-35.midsouth.biz.rr.com 2 6 166803 20230404150735
+scanner-26.ch1.censys-scanner.com 1 3 21888 20230423085510
+178.128.113.144 3 20 44700 20230412202757
+ec2-63-34-8-145.eu-west-1.compute.amazonaws.com 1 1 5676 20230405171602
+104.192.108.9 1 2 8347 20230429081240
+193.235.141.147 1 2 12922 20230411150620
+ec2-54-92-97-59.ap-northeast-1.compute.amazonaws.com 0 1 5946 
+206.204.47.33 0 1 1945 
+104-180-254-95.lightspeed.sntcca.sbcglobal.net 2 5 163161 20230403091547
+ec2-107-22-46-53.compute-1.amazonaws.com 0 2 6579 
+113x42x21x1.ap113.ftth.ucom.ne.jp 2 5 163161 20230415055032
+171.13.14.76 2 5 22328 20230429081316
+180-196-99-92.area51a.commufa.jp 2 6 166881 20230422214440
+101.cache.google.com 1 3 160760 20230404150734
+researchscan36.comsys.rwth-aachen.de 2 2 11362 20230427141602
+ec2-54-203-8-228.us-west-2.compute.amazonaws.com 1 1 6331 20230426062343
+kd175134124198.ppp-bb.dion.ne.jp 2 5 163161 20230403181809
+ec2-34-221-128-16.us-west-2.compute.amazonaws.com 1 1 6305 20230412062506
+ec2-35-92-72-120.us-west-2.compute.amazonaws.com 2 2 12804 20230425063317
+fch176046.fch.ne.jp 2 6 167441 20230426111058
+27.115.124.38 3 5 147670 20230426213644
+static.38.214.181.135.clients.your-server.de 1 1 7252 20230403073855
+ec2-54-245-20-178.us-west-2.compute.amazonaws.com 1 1 6376 20230415062717
+ec2-35-88-219-76.us-west-2.compute.amazonaws.com 1 1 6331 20230422062401
+ip12.ip-135-148-195.us 1 1 6305 20230416122220
+096-041-095-026.res.spectrum.com 2 4 161752 20230411172228
+cpe-173-95-139-27.nc.res.rr.com 2 6 166803 20230413142826
+243-37-142-46.pool.kielnet.net 2 5 163161 20230411033113
+ec2-54-218-66-27.us-west-2.compute.amazonaws.com 1 1 6305 20230402063741
+59-171-96-17.rev.home.ne.jp 2 6 166803 20230419080436
+104.249.29.90 1 1 6324 20230418220628
+194-99-91-16.cgn.fra.german-local.net 2 5 165467 20230402195255
+ec2-35-166-217-202.us-west-2.compute.amazonaws.com 2 2 12752 20230420064309
+static.219.165.21.65.clients.your-server.de 1 1 6350 20230422195300
+ec2-18-237-227-57.us-west-2.compute.amazonaws.com 1 1 6402 20230429224238
+p4745131-ipoe.ipoe.ocn.ne.jp 3 6 171085 20230402220148
+END_VISITOR
+
+# Date - Pages - Hits - Bandwidth - Visits
+BEGIN_DAY 30
+20230401 4 8 186918 3
+20230402 21 61 1302199 12
+20230403 26 87 1297472 13
+20230404 14 35 1163738 9
+20230405 10 15 227990 8
+20230406 8 28 96474 6
+20230407 14 25 430648 12
+20230408 24 74 839532 14
+20230409 7 27 219669 3
+20230410 2 5 163161 1
+20230411 9 20 384598 5
+20230412 12 32 252247 7
+20230413 11 23 671754 7
+20230414 14 34 550968 7
+20230415 22 41 1067438 16
+20230416 10 21 397656 8
+20230417 10 32 251667 7
+20230418 53 55 202552 6
+20230419 14 36 843063 8
+20230420 5 8 181566 3
+20230421 19 27 796171 14
+20230422 30 65 1257856 18
+20230423 8 18 380062 6
+20230424 8 9 56986 5
+20230425 4 8 309387 3
+20230426 31 67 2352612 17
+20230427 13 26 691665 7
+20230428 13 17 240884 13
+20230429 11 25 670944 8
+20230430 3 7 176213 2
+END_DAY
+
+# Session range - Number of visits
+BEGIN_SESSION 6
+5mn-15mn 1
+30s-2mn 5
+30mn-1h 1
+0s-30s 236
+15mn-30mn 2
+2mn-5mn 3
+END_SESSION
+
+# URL - Pages - Bandwidth - Entry - Exit
+# The 10 first Pages must be first (order not required for others)
+BEGIN_SIDER 63
+/ 251 1455610 204 164
+/manifest.json 65 228594 0 58
+/en 30 190708 26 6
+//xmlrpc.php 10 19950 0 1
+/el/ 5 2255 4 2
+/.well-known/acme-challenge/naCE0sCst0Gp9DL-0LUZbxq5bQcDXUq9ouoAL0FKokI 3 876 2 3
+/.well-known/acme-challenge/D9Fqf04ld7Cmh-rB-jaciyRuWPVM2aEmd7nw3mU-eXg 3 876 3 2
+/sftp-config.json 3 21645 2 2
+/.ftpconfig 3 21645 2 2
+/.env 2 12778 2 2
+/bac 1 259 0 0
+/Www 1 259 0 0
+/SITE 1 259 0 0
+/wp-old 1 259 0 0
+/main 1 259 0 0
+/2020 1 259 0 0
+/.vscode/sftp.json 1 7215 1 1
+/+n),new%20URL(n,t)%7Dnull==d&&(d=0,u.replaceState(_(%7B%7D,u.state,%7Bidx:d%7D), 2 2084 0 2
+/new 1 259 0 0
+/test 1 259 0 0
+/old-site 1 259 0 0
+/Test 1 259 0 0
+/blog 1 259 0 0
+/Wp 1 259 0 0
+/WP 1 259 0 0
+/bk 1 259 0 0
+/SHOP 1 259 0 0
+/Blog 1 259 0 1
+/filemanager/dialog.php 1 6402 1 0
+/WordPress 1 259 0 0
+/WORDPRESS 1 259 0 0
+/NEW 1 259 0 0
+/shop 1 259 0 0
+/www 1 259 0 0
+/bc 1 259 0 0
+/wp 1 259 0 0
+/Wordpress 1 259 0 0
+/assets/filemanager/dialog.php 1 6402 0 1
+/BACKUP 1 259 0 0
+/sito 1 259 0 0
+/backup 1 259 0 0
+/Shop 1 259 0 0
+/Old 1 259 0 0
+//feed/ 1 1995 0 0
+/BLOG 1 259 0 0
+/2022 1 259 0 0
+/oldsite 1 259 0 0
+/OLD 1 259 0 0
+/wordpress 1 259 0 0
+/New 1 259 0 0
+/Site 1 259 0 0
+/2019 1 259 0 0
+/WWW 1 259 0 0
+/cart 2 12700 1 1
+/bak 1 259 0 0
+/TEST 1 259 0 0
+/2018 1 259 0 0
+/site 1 259 0 0
+/2021 1 259 0 0
+/sitio 1 259 0 0
+/demo 1 259 0 0
+/Backup 1 259 0 0
+/old 1 259 0 0
+END_SIDER

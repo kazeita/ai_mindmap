@@ -1,0 +1,1429 @@
+# Webalizer V2.23-08 Incremental Data - 05/16/2023 02:01:54
+2023 5 16 2 1 54
+880 730 305 60 19 108 15181235 378 272 0 0 0
+8 2 26 1 16
+39 31 611233 24 20 17 0 0
+77 68 1468336 25 27 19 0 0
+32 27 856135 19 16 13 0 0
+86 70 1508385 24 38 28 0 0
+95 77 1826705 43 41 26 0 0
+125 111 1424473 29 40 24 0 0
+45 40 656523 16 17 12 0 0
+53 40 958138 23 24 20 0 0
+29 22 549970 20 17 13 0 0
+42 34 614345 19 24 14 0 0
+44 39 768309 17 17 15 0 0
+57 45 1860492 24 31 20 0 0
+53 40 933212 26 26 20 0 0
+41 38 785421 17 12 11 0 0
+52 40 309396 21 23 16 0 0
+10 8 50162 8 5 4 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+44 38 764651 19 0 0
+34 29 704621 14 0 0
+24 16 255020 15 0 0
+13 13 78563 6 0 0
+50 42 691303 22 0 0
+8 6 43941 6 0 0
+20 14 231749 8 0 0
+29 18 538633 20 0 0
+27 24 398207 9 0 0
+29 27 707079 11 0 0
+53 49 1037958 17 0 0
+54 46 771038 21 0 0
+49 45 613509 13 0 0
+30 27 545330 12 0 0
+43 41 867693 11 0 0
+16 10 211804 10 0 0
+16 14 348481 7 0 0
+35 32 867154 12 0 0
+36 26 1204547 19 0 0
+53 47 962671 22 0 0
+62 55 1278019 22 0 0
+41 35 626295 16 0 0
+50 33 749918 27 0 0
+64 43 683051 39 0 0
+0
+0
+0
+730
+0
+0
+0
+0
+0
+0
+0
+135
+0
+0
+15
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+# -urls- 
+/wordpress/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/web/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/wp1/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/el/
+0 8 0 13249 1 0 0 0
+/favicon.png
+1 72 0 219941 0 0 0 0
+/2020/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/archivarix.cms.php
+0 1 0 6402 0 0 0 0
+/manifest.json
+0 51 0 132100 0 0 0 0
+/2021/wp-includes/wlwmanifest.xml
+0 3 0 5985 0 0 0 0
+/jp.png
+1 3 0 20433 0 0 0 0
+/ads.txt
+0 2 0 13572 0 0 0 0
+/wp-json/wp/v2/users
+0 1 0 6402 1 0 0 0
+/discord.png
+1 3 0 24727 0 0 0 0
+/logo192.png
+1 30 0 158003 0 0 0 0
+/wp-includes/wlwmanifest.xml
+0 2 0 8345 0 0 0 0
+/apple-touch-icon-120x120.png
+1 6 0 6582 0 0 0 0
+/news/wp-includes/wlwmanifest.xml
+0 1 0 1995 0 0 0 0
+/.git/config
+0 1 0 6350 0 0 0 0
+/_ignition/health-check/
+0 1 0 6350 0 0 0 0
+/favicon.ico
+0 18 0 103678 0 0 0 0
+/static/js/main.96745e78.js
+0 76 0 11727647 0 0 0 0
+/.env
+0 1 0 6331 0 0 0 0
+/public/_ignition/health-check/
+0 1 0 6350 0 0 0 0
+/wp-admin/install.php
+0 1 0 1104 0 0 0 0
+/wp/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/wp2/wp-includes/wlwmanifest.xml
+0 1 0 1995 0 0 0 0
+/admin/
+0 1 0 6570 0 0 0 0
+/website/wp-includes/wlwmanifest.xml
+0 1 0 1995 0 0 0 0
+/test/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/blog/wp-json/wp/v2/users
+0 1 7600509697815355440 6402 1 0 0 0
+/admin/content/sitetree/
+0 1 0 6570 0 0 0 0
+/site/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/2019/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/humans.txt
+0 1 0 6350 0 0 0 0
+/assets/plugins/filemanager/dialog.php
+0 1 0 6402 0 0 0 0
+/sito/wp-includes/wlwmanifest.xml
+0 1 0 1995 0 0 0 0
+/xmlrpc.php
+0 4 0 7980 0 2 0 0
+/static/css/main.ac045b6c.css
+0 76 0 462909 0 0 0 0
+/apple-touch-icon-152x152-precomposed.png
+1 1 0 6402 0 0 0 0
+/cms/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/
+0 239 0 1497403 254 42 0 0
+/.vscode/sftp.json
+0 1 0 7241 0 0 0 0
+/meta.json
+0 1 0 6365 0 0 0 0
+/apple-touch-icon-120x120-precomposed.png
+1 6 0 38412 0 0 0 0
+/shop/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/blog/wp-includes/wlwmanifest.xml
+0 4 0 7980 0 0 0 0
+/wp-admin/setup-config.php
+0 1 0 1104 0 0 0 0
+/plugins/filemanager/dialog.php
+0 1 0 6402 0 0 0 0
+/license.txt
+0 1 0 1104 0 0 0 0
+/uk.png
+1 3 0 15707 0 0 0 0
+/robots.txt
+0 58 0 322217 0 0 0 0
+/feed/
+0 3 0 5985 0 0 0 0
+/apple-touch-icon-152x152.png
+1 1 0 1097 0 0 0 0
+/manager/
+0 1 0 6570 0 0 0 0
+/en
+0 5 0 28291 5 3 0 0
+/readme.html
+0 1 0 5750 0 0 0 0
+/js/mage/cookies.js
+0 1 0 6570 0 0 0 0
+/logo512.png
+1 2 0 19228 0 0 0 0
+/templates/system/css/system.css
+0 2 0 12774 0 0 0 0
+/wp-includes/ID3/license.txt
+0 3 0 20463 0 0 0 0
+# End Of Table - urls
+# -sites- (monthly)
+47.243.15.50
+0 2 2 12993 1 1683228402 0 0
+/
+66.249.68.11
+0 1 1 6675 0 0 0 0
+-
+66.249.64.137
+0 9 6 190219 6 1683605990 0 0
+/
+60.116.160.160
+0 7 7 176043 1 1683314037 0 0
+/
+66.249.73.46
+0 1 1 6387 1 1682977789 0 0
+/
+54.36.149.37
+0 1 1 6378 1 1683395258 0 0
+/
+185.39.144.147
+0 2 1 6849 1 1684001784 0 0
+/
+59.136.66.60
+0 9 9 180782 1 1683318841 0 0
+/
+23.22.35.162
+0 5 3 16532 1 1683403288 0 0
+/
+54.36.148.174
+0 1 0 425 1 1683824301 0 0
+/
+54.36.148.209
+0 1 0 425 1 1683338059 0 0
+/
+106.130.130.243
+0 5 5 163239 1 1684022787 0 0
+/
+54.36.148.55
+0 1 1 5605 0 0 0 0
+-
+137.184.90.233
+0 2 1 6756 1 1683742389 0 0
+/
+14.13.225.224
+0 9 8 176132 2 1683683759 0 0
+/el/
+54.36.148.192
+0 2 2 13268 0 0 0 0
+-
+51.222.253.7
+0 2 2 11210 0 0 0 0
+-
+18.246.21.16
+0 3 1 7203 1 1684016825 0 0
+/
+54.36.148.21
+0 2 1 6050 0 0 0 0
+-
+213.180.203.193
+0 1 1 5661 0 0 0 0
+-
+54.36.148.179
+0 1 1 147878 0 0 0 0
+-
+108.2.98.167
+0 6 6 166881 1 1682989567 0 0
+/
+35.91.112.39
+0 1 1 6331 1 1684196296 0 0
+/
+66.249.72.92
+0 2 2 13062 1 1682912017 0 0
+/
+54.36.149.10
+0 1 1 5637 0 0 0 0
+-
+66.249.71.144
+0 1 0 489 1 1684008140 0 0
+/
+126.95.184.129
+0 7 6 169391 2 1683791444 0 0
+/el/
+60.118.115.222
+0 6 6 166881 1 1683391626 0 0
+/
+35.88.65.153
+0 1 1 6331 1 1684016675 0 0
+/
+54.36.148.66
+0 1 1 6378 1 1683271520 0 0
+/
+14.10.48.96
+0 6 6 166881 1 1683984472 0 0
+/
+54.36.148.117
+0 1 1 6634 0 0 0 0
+-
+180.16.12.142
+0 5 5 163239 1 1683806996 0 0
+/
+126.157.53.108
+0 5 5 163239 1 1684028610 0 0
+/
+133.106.62.73
+0 2 1 6152 1 1683253283 0 0
+/el/
+54.36.149.18
+0 1 1 5605 0 0 0 0
+-
+45.128.163.88
+0 2 1 7662 1 1683229053 0 0
+/
+5.255.231.170
+0 1 1 8947 0 0 0 0
+-
+54.36.148.233
+0 1 1 5605 0 0 0 0
+-
+66.249.66.7
+0 2 2 12033 1 1684094669 0 0
+/
+54.36.148.115
+0 1 1 6634 0 0 0 0
+-
+123.198.167.194
+0 12 11 188031 2 1683636591 0 0
+/el/
+54.36.148.143
+0 1 1 5605 0 0 0 0
+-
+18.246.22.69
+0 3 2 13285 1 1683501400 0 0
+/
+54.36.148.50
+0 2 1 6090 0 0 0 0
+-
+44.204.115.49
+0 6 4 158181 2 1683902174 0 0
+/
+108.35.45.217
+0 1 1 6387 1 1683358305 0 0
+/
+54.36.149.53
+0 1 1 6378 1 1683750133 0 0
+/
+54.36.148.230
+0 1 1 5605 0 0 0 0
+-
+54.36.148.169
+0 1 1 6346 1 1682964017 0 0
+/
+40.77.167.106
+0 1 0 5571 1 1683827734 0 0
+/el/
+54.36.148.6
+0 1 1 5605 0 0 0 0
+-
+54.36.148.85
+0 1 1 5637 0 0 0 0
+-
+54.36.149.77
+0 1 1 6378 1 1683129567 0 0
+/
+162.142.125.217
+0 5 4 28671 1 1684038147 0 0
+/
+126.157.180.190
+0 5 5 163239 1 1683313713 0 0
+/
+35.89.29.103
+0 2 1 6756 1 1683676472 0 0
+/
+52.38.242.210
+0 2 1 6778 0 0 0 0
+-
+119.229.195.33
+0 5 5 163239 1 1683319297 0 0
+/
+192.133.77.15
+0 2 2 6153 1 1683305305 0 0
+/
+54.245.218.113
+0 1 1 6331 0 0 0 0
+-
+93.158.90.151
+0 1 0 464 0 0 0 0
+-
+35.92.19.160
+0 1 1 6331 1 1682978912 0 0
+/
+66.249.71.172
+0 2 2 12033 1 1682905475 0 0
+/
+54.36.148.57
+0 1 1 6346 1 1683693876 0 0
+/
+54.70.198.108
+0 2 1 6883 1 1683678314 0 0
+/
+34.254.238.156
+0 1 1 7241 1 1683798556 0 0
+/
+65.154.226.167
+0 4 3 151425 1 1683890104 0 0
+/
+107.178.234.85
+0 1 1 6331 1 1683368000 0 0
+/
+223.135.215.65
+0 5 5 163239 1 1683196559 0 0
+/
+194.104.11.66
+0 1 1 6402 1 1684182530 0 0
+/blog/wp-json/wp/v2/users
+54.185.198.255
+0 1 1 6331 0 0 0 0
+-
+54.36.148.123
+0 1 1 5605 0 0 0 0
+-
+54.36.149.61
+0 1 1 5637 0 0 0 0
+-
+104.168.198.9
+0 1 1 7241 0 0 0 0
+-
+193.169.255.191
+0 1 1 6331 0 0 0 0
+-
+144.76.68.76
+0 4 2 11719 2 1683961082 0 0
+/
+52.39.8.242
+0 1 1 6331 1 1683063994 0 0
+/
+54.36.148.25
+0 1 1 147846 0 0 0 0
+-
+133.106.212.55
+0 5 5 163239 1 1683022312 0 0
+/
+133.106.57.37
+0 9 9 180782 1 1683194357 0 0
+/
+106.75.164.143
+0 3 3 469194 1 1683914458 0 0
+/
+54.36.148.52
+0 1 1 6378 1 1683571682 0 0
+/
+54.36.149.87
+0 1 1 6378 1 1683513090 0 0
+/
+118.243.73.228
+0 6 6 177491 1 1683268028 0 0
+/
+54.36.148.168
+0 1 1 6378 1 1684197410 0 0
+/
+54.36.149.39
+0 2 2 154512 0 0 0 0
+-
+193.235.141.127
+0 4 4 25948 2 1683783481 0 0
+/
+54.149.183.31
+0 3 2 13285 1 1684189821 0 0
+/
+54.189.190.56
+0 2 1 6883 1 1683153762 0 0
+/
+54.36.148.212
+0 1 1 5605 0 0 0 0
+-
+118.105.95.1
+0 5 5 163239 1 1684160794 0 0
+/
+54.36.148.12
+0 2 2 12724 2 1683808881 0 0
+/
+45.42.229.219
+0 1 1 6365 0 0 0 0
+-
+54.36.149.29
+0 1 1 6378 1 1683204382 0 0
+/
+14.116.184.240
+0 1 0 444 1 1683132477 0 0
+/
+35.160.203.249
+0 1 1 6331 0 0 0 0
+-
+54.36.148.78
+0 1 1 6346 1 1683519999 0 0
+/
+54.36.148.182
+0 1 1 5605 0 0 0 0
+-
+106.133.112.226
+0 5 5 163239 1 1683232355 0 0
+/
+52.68.0.227
+0 1 1 5946 0 0 0 0
+-
+54.36.148.104
+0 2 1 6090 0 0 0 0
+-
+35.89.188.137
+0 2 1 6794 1 1683733542 0 0
+/
+63.35.171.168
+0 6 4 22250 1 1683723485 0 0
+/
+8.210.8.100
+0 3 2 13445 1 1683228223 0 0
+/
+52.37.99.43
+0 2 1 6756 1 1684016756 0 0
+/
+34.216.91.249
+0 4 3 150332 1 1683153766 0 0
+/
+106.75.132.214
+0 2 0 910 1 1683914457 0 0
+/
+93.158.91.204
+0 1 1 5609 0 0 0 0
+-
+66.249.64.150
+0 3 1 7349 3 1683532551 0 0
+/
+147.78.47.249
+0 6 3 20542 1 1683284408 0 0
+/_ignition/health-check/
+34.208.56.83
+0 1 1 6331 0 0 0 0
+-
+106.146.98.137
+0 9 9 180782 1 1683349010 0 0
+/
+135.148.195.15
+0 2 1 7139 1 1683126427 0 0
+/
+51.222.253.19
+0 1 1 5637 0 0 0 0
+-
+164.90.184.41
+0 1 1 5679 1 1683358578 0 0
+/
+34.216.141.209
+0 3 2 13285 1 1683759632 0 0
+/
+89.187.163.198
+0 20 19 43212 1 1684146238 0 0
+/
+54.218.178.157
+0 3 1 7203 1 1684016784 0 0
+/
+61.26.157.245
+0 5 5 163239 1 1683210495 0 0
+/
+93.158.91.207
+0 1 1 6350 0 0 0 0
+-
+211.135.159.130
+0 6 6 166881 1 1683466259 0 0
+/
+93.158.91.205
+0 1 1 6350 0 0 0 0
+-
+66.249.64.156
+0 14 10 65440 4 1683531651 0 0
+/en
+46.137.28.240
+0 1 1 7241 1 1683783717 0 0
+/
+54.36.148.249
+0 1 1 6346 1 1683396832 0 0
+/
+66.249.66.10
+0 1 0 481 1 1684094668 0 0
+/
+106.146.14.7
+0 7 7 167978 1 1682987126 0 0
+/
+34.222.3.81
+0 1 1 6331 0 0 0 0
+-
+188.166.212.122
+0 1 0 481 1 1683329806 0 0
+/
+123.218.83.0
+0 5 5 163239 1 1683314240 0 0
+/
+122.130.104.64
+0 5 5 163239 1 1683185232 0 0
+/
+135.148.195.16
+0 1 1 6331 1 1683010125 0 0
+/
+126.35.148.210
+0 8 8 186878 1 1683575928 0 0
+/
+54.36.148.88
+0 1 1 147878 0 0 0 0
+-
+109.237.98.235
+0 6 4 26518 1 1683166166 0 0
+/
+167.94.138.52
+0 4 4 28238 1 1683451673 0 0
+/
+54.36.148.84
+0 1 1 5637 0 0 0 0
+-
+18.236.245.226
+0 2 1 6756 1 1684016773 0 0
+/
+54.36.149.44
+0 1 1 5637 0 0 0 0
+-
+66.249.73.150
+0 1 0 481 1 1684186363 0 0
+/
+160.237.121.30
+0 9 9 180782 1 1683048743 0 0
+/
+113.156.130.102
+0 11 10 186934 2 1683022581 0 0
+/el/
+18.246.59.239
+0 1 1 6331 1 1683328712 0 0
+/
+192.133.77.14
+0 2 2 6153 1 1683919348 0 0
+/
+35.91.71.85
+0 1 1 6331 0 0 0 0
+-
+109.235.74.132
+0 2 1 6883 1 1682931936 0 0
+/
+177.124.229.11
+0 2 1 7273 1 1683934969 0 0
+/
+54.36.148.54
+0 1 1 147878 0 0 0 0
+-
+34.219.247.163
+0 3 1 7203 1 1683416253 0 0
+/
+54.36.148.170
+0 1 1 5637 0 0 0 0
+-
+54.36.148.91
+0 1 1 5637 0 0 0 0
+-
+182.43.148.98
+0 1 0 444 1 1682991701 0 0
+/
+54.36.149.84
+0 1 0 433 1 1683828203 0 0
+/
+178.254.29.124
+0 2 1 6771 1 1683593812 0 0
+/
+66.249.66.79
+0 2 0 982 1 1684118271 0 0
+/
+211.249.40.25
+0 1 1 13751 0 0 0 0
+-
+135.148.6.226
+0 4 2 13900 1 1683891149 0 0
+/assets/plugins/filemanager/dialog.php
+35.93.27.64
+0 2 1 6883 1 1683587584 0 0
+/
+54.36.148.72
+0 1 1 6378 1 1683690448 0 0
+/
+46.48.13.161
+0 3 3 19094 3 1683648473 0 0
+/
+66.249.71.142
+0 2 2 154562 0 0 0 0
+-
+54.36.148.42
+0 1 1 6346 1 1683633223 0 0
+/
+193.235.141.3
+0 2 2 12974 1 1684022395 0 0
+/
+209.170.91.201
+0 1 0 481 1 1683654293 0 0
+/
+54.36.148.49
+0 1 1 6346 1 1682915291 0 0
+/
+93.158.91.193
+0 1 0 464 0 0 0 0
+-
+54.36.148.95
+0 1 1 147878 0 0 0 0
+-
+18.236.95.89
+0 2 1 6883 1 1684184714 0 0
+/
+35.86.214.73
+0 1 0 444 1 1682964877 0 0
+/
+54.36.148.119
+0 1 1 6346 1 1683976675 0 0
+/
+51.222.253.5
+0 1 1 6378 1 1684123588 0 0
+/
+54.36.148.228
+0 1 1 6666 0 0 0 0
+-
+54.36.149.78
+0 1 1 147878 0 0 0 0
+-
+66.249.73.42
+0 4 4 156015 1 1682983188 0 0
+/
+124.150.210.26
+0 7 6 169391 2 1683248156 0 0
+/el/
+18.246.40.198
+0 2 1 6756 1 1683063993 0 0
+/
+54.36.148.80
+0 2 2 12980 1 1683343110 0 0
+/
+125.205.82.62
+0 6 6 166881 1 1683928642 0 0
+/
+120.138.163.138
+0 5 5 163239 1 1683016860 0 0
+/
+34.212.9.235
+0 2 1 6756 1 1683328713 0 0
+/
+54.36.149.91
+0 1 1 6378 1 1684024881 0 0
+/
+34.72.176.129
+0 3 2 149480 1 1683270200 0 0
+/
+106.75.156.249
+0 3 3 469194 1 1683914459 0 0
+/
+51.222.253.13
+0 1 1 6378 1 1684165579 0 0
+/
+167.248.133.35
+0 4 4 28238 1 1684040141 0 0
+/
+54.36.148.197
+0 1 0 433 1 1684178447 0 0
+/
+54.36.148.111
+0 1 1 6346 1 1683811385 0 0
+/
+35.157.26.59
+0 1 1 6350 0 0 0 0
+-
+54.36.148.232
+0 1 1 6378 1 1682931653 0 0
+/
+66.249.65.220
+0 1 1 5646 0 0 0 0
+-
+54.36.148.139
+0 1 1 5605 0 0 0 0
+-
+51.222.253.1
+0 3 3 18329 2 1684202514 0 0
+/
+54.36.148.106
+0 1 1 6346 1 1683225956 0 0
+/
+66.249.73.130
+0 2 2 12774 2 1684191762 0 0
+/en
+54.36.148.76
+0 1 1 147878 0 0 0 0
+-
+54.191.17.221
+0 3 1 7203 1 1683586999 0 0
+/
+66.249.71.204
+0 3 2 18827 0 0 0 0
+-
+109.248.138.37
+0 2 1 6919 1 1683392446 0 0
+/archivarix.cms.php
+93.158.91.232
+0 1 0 444 1 1683330882 0 0
+/
+66.249.64.136
+0 2 2 12033 1 1683173823 0 0
+/
+1.75.239.247
+0 5 5 163239 1 1683470972 0 0
+/
+54.36.148.246
+0 1 1 5637 0 0 0 0
+-
+3.216.3.74
+0 1 1 7222 0 0 0 0
+-
+52.34.119.102
+0 2 1 6883 1 1683330254 0 0
+/
+54.36.148.152
+0 1 1 5637 0 0 0 0
+-
+54.185.128.173
+0 2 0 872 1 1682978963 0 0
+/
+138.246.253.24
+0 2 2 11180 0 0 0 0
+-
+54.36.149.82
+0 2 2 12724 2 1683971500 0 0
+/
+54.202.244.113
+0 3 2 13285 1 1683241762 0 0
+/
+54.36.149.33
+0 1 1 6378 1 1682976219 0 0
+/
+158.199.106.248
+0 5 5 163239 1 1683413076 0 0
+/
+93.158.91.214
+0 1 0 458 0 0 0 0
+-
+93.158.91.203
+0 1 0 464 0 0 0 0
+-
+47.243.9.61
+0 3 2 13437 1 1683228332 0 0
+/
+60.95.168.98
+0 4 4 161830 1 1683478147 0 0
+/
+54.36.149.35
+0 1 1 5605 0 0 0 0
+-
+34.247.244.163
+0 2 1 7236 1 1683152928 0 0
+/
+195.154.123.24
+0 2 2 154592 0 0 0 0
+-
+34.122.147.229
+0 1 1 1945 0 0 0 0
+-
+54.36.148.171
+0 1 1 6378 1 1683865625 0 0
+/
+54.36.148.1
+0 1 1 6378 1 1683454592 0 0
+/
+54.36.148.242
+0 1 1 6346 1 1683573228 0 0
+/
+61.22.180.60
+0 6 6 166881 1 1683414463 0 0
+/
+135.148.195.9
+0 1 1 6331 1 1683010071 0 0
+/
+34.217.37.0
+0 2 1 6778 0 0 0 0
+-
+35.86.232.12
+0 2 1 6794 1 1683714414 0 0
+/
+219.113.100.133
+0 5 5 163239 1 1683553279 0 0
+/
+167.71.67.203
+0 2 1 6756 1 1683962132 0 0
+/
+42.83.147.53
+0 6 3 18897 3 1684127704 0 0
+/
+222.253.89.4
+0 3 2 13255 1 1683000295 0 0
+/
+66.249.71.146
+0 2 2 12774 2 1684013540 0 0
+/
+133.159.117.92
+0 6 6 166881 1 1682941109 0 0
+/
+107.189.14.43
+0 2 1 6836 1 1683586570 0 0
+/
+185.181.60.12
+0 2 1 6771 1 1682924799 0 0
+/
+59.171.96.17
+0 5 2 160455 0 0 0 0
+-
+119.240.45.130
+0 6 6 166881 1 1683577228 0 0
+/
+61.26.255.195
+0 5 5 163239 1 1683114804 0 0
+/
+35.85.35.25
+0 1 1 6331 1 1683676474 0 0
+/
+54.36.149.67
+0 1 1 6634 0 0 0 0
+-
+54.36.148.0
+0 1 1 147878 0 0 0 0
+-
+122.213.145.33
+0 6 6 169641 2 1683691216 0 0
+/
+126.255.52.175
+0 5 4 162311 1 1683315764 0 0
+/
+54.36.149.34
+0 1 1 6378 1 1683629384 0 0
+/
+34.222.23.222
+0 1 1 6331 1 1683416230 0 0
+/
+66.249.73.156
+0 2 2 12033 1 1684186413 0 0
+/
+209.170.91.200
+0 1 1 1945 0 0 0 0
+-
+135.148.195.14
+0 1 1 6331 1 1683126464 0 0
+/
+66.249.71.206
+0 2 1 11863 2 1683900312 0 0
+/
+54.36.148.193
+0 1 1 147878 0 0 0 0
+-
+106.75.134.172
+0 2 0 926 1 1683914459 0 0
+/
+52.25.104.227
+0 2 1 6756 1 1683416232 0 0
+/
+93.158.91.228
+0 1 1 6350 1 1683330883 0 0
+/
+66.249.73.144
+0 1 0 501 0 0 0 0
+-
+35.163.143.203
+0 3 2 13285 1 1683419348 0 0
+/
+15.204.194.30
+0 1 1 6746 0 0 0 0
+-
+106.72.198.32
+0 8 8 186878 1 1684022745 0 0
+/
+65.154.226.169
+0 6 4 162998 2 1683889013 0 0
+/
+66.249.68.7
+0 1 1 5646 0 0 0 0
+-
+54.184.236.248
+0 2 1 6756 1 1683586974 0 0
+/
+87.64.180.169
+0 2 2 14688 0 0 0 0
+-
+107.150.33.43
+0 3 1 7349 2 1683250075 0 0
+/
+193.235.141.135
+0 2 2 12974 1 1683551531 0 0
+/
+20.24.134.50
+0 48 45 105696 3 1683383003 0 0
+/xmlrpc.php
+121.102.37.127
+0 7 7 318092 2 1683107573 0 0
+/
+133.242.243.6
+0 1 1 7241 1 1683379850 0 0
+/
+128.90.136.126
+0 6 5 15293 1 1683379809 0 0
+/readme.html
+167.248.133.33
+0 5 4 28663 1 1683460377 0 0
+/
+54.36.149.99
+0 3 3 18617 1 1683869553 0 0
+/
+54.36.149.0
+0 1 0 425 1 1684158270 0 0
+/
+66.249.64.130
+0 14 10 227884 8 1683603289 0 0
+/
+193.235.141.134
+0 2 2 12974 1 1683313654 0 0
+/
+35.89.22.64
+0 2 1 6778 0 0 0 0
+-
+106.146.108.37
+0 5 5 163239 1 1683839646 0 0
+/
+66.249.68.31
+0 1 0 509 0 0 0 0
+-
+54.36.148.195
+0 1 1 6346 1 1683752875 0 0
+/
+37.44.196.146
+0 1 1 6402 1 1684007651 0 0
+/wp-json/wp/v2/users
+207.46.13.230
+0 1 1 5742 0 0 0 0
+-
+54.36.148.45
+0 1 1 6378 1 1683922067 0 0
+/
+35.176.67.85
+0 1 1 4995 1 1683767253 0 0
+/
+54.36.149.19
+0 3 2 12396 1 1683146190 0 0
+/
+66.249.65.222
+0 2 2 154274 1 1682982230 0 0
+/
+50.112.86.151
+0 2 1 6778 0 0 0 0
+-
+54.36.148.5
+0 1 0 433 1 1683348176 0 0
+/
+125.167.146.34
+0 6 6 162136 1 1683191029 0 0
+/
+54.36.148.218
+0 1 1 6346 1 1683925807 0 0
+/
+135.148.195.10
+0 2 1 7139 1 1683010107 0 0
+/
+34.209.213.52
+0 2 1 6756 1 1684196295 0 0
+/
+85.17.14.46
+0 8 7 34616 1 1683016900 0 0
+/
+135.148.195.4
+0 1 0 433 1 1683010047 0 0
+/
+47.242.182.173
+0 2 2 12993 1 1683227829 0 0
+/
+222.227.245.245
+0 5 5 163239 1 1683952530 0 0
+/
+106.154.148.11
+0 5 5 163239 1 1683195208 0 0
+/
+60.88.211.214
+0 5 5 163239 1 1683972839 0 0
+/
+66.249.71.148
+0 1 0 489 1 1684013539 0 0
+/
+185.195.24.62
+0 5 5 32850 1 1683924841 0 0
+/admin/content/sitetree/
+126.205.202.96
+0 9 9 180470 1 1683807466 0 0
+/
+54.36.149.94
+0 1 1 6378 1 1683330521 0 0
+/
+51.222.253.15
+0 2 2 12692 2 1684079655 0 0
+/
+52.32.6.91
+0 2 1 6756 1 1682978918 0 0
+/
+126.89.158.205
+0 9 9 180782 1 1683824611 0 0
+/
+209.170.91.202
+0 2 2 148999 1 1683654294 0 0
+/
+66.249.64.240
+0 4 2 23307 3 1683905712 0 0
+/
+54.36.148.153
+0 1 1 6378 1 1684075906 0 0
+/
+66.249.64.144
+0 7 2 14473 5 1683530751 0 0
+/
+# End Of Table - sites (monthly)
+# -sites- (daily)
+54.36.148.55
+0 1 1 5605 0 0 0 0
+-
+35.91.112.39
+0 1 1 6331 1 1684196296 0 0
+/
+54.36.148.168
+0 1 1 6378 1 1684197410 0 0
+/
+51.222.253.19
+0 1 1 5637 0 0 0 0
+-
+35.91.71.85
+0 1 1 6331 0 0 0 0
+-
+51.222.253.1
+0 1 1 6346 1 1684202514 0 0
+/
+34.217.37.0
+0 2 1 6778 0 0 0 0
+-
+34.209.213.52
+0 2 1 6756 1 1684196295 0 0
+/
+# End Of Table - sites (daily)
+# -referrers- 
+https://nomikaiserifu.com/el
+0 1
+https://nomikaiserifu.com/
+0 243
+http://nomikaiserifu.com/favicon.ico
+0 4
+http://nomikaiserifu.com/public/_ignition/health-check/
+0 1
+https://www.google.co.jp/
+0 7
+http://nomikaiserifu.com
+0 8
+https://www.google.com/
+0 2
+- (Direct Request)
+0 596
+http://nomikaiserifu.com/_ignition/health-check/
+0 1
+http://nomikaiserifu.com/ads.txt
+0 1
+https://www.nomikaiserifu.com/
+0 7
+http://nomikaiserifu.com/humans.txt
+0 1
+https://nomikaiserifu.com/favicon.png
+0 1
+https://www.google.com/url
+0 1
+https://search.yahoo.co.jp/
+0 1
+http://nomikaiserifu.com/
+0 1
+http://nomikaiserifu.com/robots.txt
+0 1
+http://nomikaiserifu.com/wp-includes/wlwmanifest.xml
+0 1
+https://nomikaiserifu.com/el/
+0 2
+# End Of Table - referrers
+# -agents- 
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/262.0.527316235 Mobile/15
+0 5
+Mozilla/5.0 (compatible; YandexFavicons/1.0; +http://yandex.com/bots)
+0 1
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.107 Safari/537.36
+0 1
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Mobile/15E148 Sa
+0 6
+Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.1; WOW64; Trident/5.0; KTXN)
+0 2
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36 Vivaldi/5.3.2
+0 3
+Hatena-Favicon/2 (https://www.hatena.ne.jp/faq/)
+0 1
+Mozilla/5.0 (Linux; Android 12; XIG02) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36
+0 6
+Twitterbot/1.0
+0 4
+Mozilla/5.0 (iPhone; CPU iPhone OS 15_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Mobile/15E148 Sa
+0 5
+MobileSafari/8614.4.6.0.6 CFNetwork/1404.0.5 Darwin/22.3.0
+0 6
+fasthttp
+0 4
+Mozilla/5.0 (compatible; NetcraftSurveyAgent/1.0; +info@netcraft.com)
+0 4
+Hatena::Scissors/0.01
+0 1
+Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0.4844.84 Mobile S
+0 1
+Embarcadero URI Client/1.0
+0 2
+Mozilla/5.0 (Windows NT 10.0; Win64; x64)AppleWebKit/537.36 (KHTML, like Gecko) Chrome/66.0.3359.181 Safari/537.36
+0 25
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.54 Safari/537.36
+0 2
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.3 Mobile/15E148 Sa
+0 6
+Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/49.0.2623.112 Safari/537.36
+0 10
+IDG/EU (http://spaziodati.eu/)
+0 6
+webprosbot/2.0 (+mailto:abuse-6337@webpros.com)
+0 1
+Mozilla/5.0 (Android 13; Mobile; rv:109.0) Gecko/112.0 Firefox/112.0
+0 2
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36
+0 1
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36
+0 48
+Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)
+0 48
+Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36
+0 7
+Mozilla/5.0 (compatible; CensysInspect/1.1; +https://about.censys.io/)
+0 18
+Opera/9.80 (Windows NT 6.1; U; MRA 5.9 (build 4953); ru) Presto/2.10.229 Version/11.61
+0 1
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.3 Safari/605.1.15
+0 5
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36
+0 6
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.4 Mobile/15E148 
+0 86
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/76.0.3809.132 Safari/537.36
+0 1
+Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.5672.63 Mobile 
+0 2
+Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.5615.142 Mobile
+0 24
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/68.0.3440.106 Safari/537.36
+0 4
+Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.0; Trident/4.0)
+0 2
+Mozilla/5.0 (Linux; Android 11; ONEPLUS A6000) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.131 Mobile Safari/537.
+0 1
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/99.0.4844.0 Safari/537.36
+0 4
+Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)
+0 103
+Mozilla/5.0 (Linux; Android 13; SO-52C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Mobile Safari/537.36
+0 5
+Googlebot-Image/1.0
+0 6
+Mozilla/5.0 (X11; Ubuntu; Linux i686; rv:28.0) Gecko/20100101 Firefox/28.0
+0 6
+Mozilla/5.0 (Windows NT 6.1; WOW64; rv:21.0) Gecko/20130330 Firefox/21.0
+0 1
+HatenaBookmark/4.0 (Hatena::Bookmark; Analyzer)
+0 1
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4240.193 Safari/537.36
+0 20
+python-requests/2.25.0
+0 2
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_1) AppleWebKit/600.2.5 (KHTML, like Gecko) Version/8.0.2 Safari/600.2.5 (Amazonb
+0 5
+Mozilla/5.0 (iPhone; CPU iPhone OS 15_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Mobile/15E148 
+0 5
+Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/113.0.5
+0 2
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:77.0) Gecko/20100101 Firefox/77.0
+0 4
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/112.0.5615.167 Mobile/1
+0 6
+Mozilla/5.0 (Linux; Android 12; Pixel 3a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36
+0 6
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/83.0.4103.97 Safari/537.36
+0 53
+Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/106.0.0.0 Safari/537.36
+0 2
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 
+0 20
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:98.0) Gecko/20100101 Firefox/98.0
+0 2
+Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/112.0.5
+0 7
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.5060.134 Safari/537.36
+0 2
+Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/103.0.50
+0 2
+Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 5.1; Trident/4.0; MRSPUTNIK 2, 4, 0, 491; GTB7.2; InfoPath.2)
+0 1
+MobileSafari/8615.1.26.10.24 CFNetwork/1406.0.4 Darwin/22.4.0
+0 9
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:103.0) Gecko/20100101 Firefox/103.0
+0 8
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.4896.75 Safari/537.36
+0 4
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_8_3) AppleWebKit/537.31 (KHTML, like Gecko) Chrome/26.0.1410.65 Safari/537.31
+0 1
+Mozilla/5.0 (iPhone; CPU iPhone OS 13_2_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0.3 Mobile/15E14
+0 2
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Mobile Safari/537.36
+0 9
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/112.0.5615.121 Safari/537.36
+0 8
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36
+0 6
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36
+0 18
+Mozilla/5.0 (iPhone; CPU iPhone OS 15_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.5 Mobile/15E148 Sa
+0 5
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_2)
+0 2
+Mozilla/5.0 (iPad; CPU OS 15_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.3 Mobile/15E148 Safari/60
+0 7
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:108.0) Gecko/20100101 Firefox/108.0
+0 6
+Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.1; Trident/5.0
+0 3
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.5060.134 Safari/537.36 Edg/103.
+0 1
+Mozilla/5.0 (Macintosh; Intel Mac OS X 13_3_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36
+0 4
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)  Mobile/15E148 Safari/604.1
+0 4
+Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)
+0 1
+newspaper/0.2.8
+0 1
+Mozilla/5.0 (Windows; U; Windows NT 6.1; tr-TR) AppleWebKit/533.20.25 (KHTML, like Gecko) Version/5.0.4 Safari/533.20.27
+0 2
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/92.0.4515.159 Safari/537.36
+0 4
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Safari/537.36 Edg/91.0.
+0 4
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_1_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 
+0 5
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.5615.137 Safari/537.36
+0 2
+Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/35.0.3319.102 Safari/537.36
+0 1
+MobileSafari/8614.4.6.0.5 CFNetwork/1404.0.5 Darwin/22.3.0
+0 3
+Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/35.0.2309.372 Safari/537.36
+0 2
+Mozilla/5.0 (Linux; Android 11; MP06) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.85 Mobile Safari/537.36
+0 6
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.5563.146 Safari/537.36
+0 2
+Mozilla/5.0 (iPhone; CPU iPhone OS 16_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.3 Mobile/15E148 
+0 62
+MobileSafari/8614.3.7.0.6 CFNetwork/1402.0.8 Darwin/22.2.0
+0 3
+Opera/9.80 (Windows NT 5.1; U; MRA 5.7 (build 03757); ru) Presto/2.9.168 Version/11.51
+0 1
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.130 Safari/537.36
+0 1
+Mozilla/5.0 (Linux; Android 10; SC-02K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36
+0 6
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/112.0
+0 3
+scalaj-http/2.4.2
+0 1
+Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/35.0.2117.157 Safari/537.36
+0 1
+serpstatbot/2.1 (advanced backlink tracking bot; https://serpstatbot.com/; abuse@serpstatbot.com)
+0 4
+Mozilla/5.0 (Linux; Android 11; P780) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Mobile Safari/537.36
+0 6
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_14_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/76.0.3809.132 Safari/537.36
+0 6
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
+0 1
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/85.0.4183.121 Safari/537.36
+0 8
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36
+0 10
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.3 Mobile/15E148 Safari/60
+0 1
+Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)Chrome/74.0.3729.169 Safari/537.36
+0 6
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36
+0 4
+Mozilla/5.0 (Windows NT 6.1; WOW64; rv:23.0) Gecko/20130406 Firefox/23.0
+0 2
+# End Of Table - agents
+# -search strings- 
+https://nomikaiserifu.com/
+1
+# End Of Table - search strings
+# -usernames- 
+# End Of Table - usernames

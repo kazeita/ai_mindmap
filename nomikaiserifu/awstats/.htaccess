@@ -1,0 +1,4 @@
+AuthName "nomikaiserifu.com statistics"
+AuthType Basic
+AuthUserFile /home/nomikaiserifu/.awstats-htpasswd
+require valid-user
