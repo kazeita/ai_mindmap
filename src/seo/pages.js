@@ -10,7 +10,7 @@ export const SITE = {
   name: "Promes",
   url: "https://promes.vercel.app",
   description:
-    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a 3D treetop chase, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
+    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a 3D treetop chase, an anime personality quiz, a Japanese party game of embarrassing lines, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
 };
 
 export const PAGES = [
@@ -223,6 +223,46 @@ export const PAGES = [
       ["Is Sakura Sekai scary?", "A little. Wolves burst out of the blossom and chase you, but there is no blood and nobody is hurt."],
       ["Does Sakura Sekai work on a phone?", "Yes. It is made to be played with two thumbs on a phone held upright, as well as with keyboard and mouse."],
       ["Is Sakura Sekai free?", "Yes. It runs in the browser with no sign-up."],
+    ],
+  },
+  {
+    id: "anime-guess",
+    path: "/anime-guess",
+    name: "Anime Guess",
+    title: "Anime Guess · pick your favourite anime, get a personality reading",
+    description:
+      "Pick your favourite anime of all time from 70 series, from Re:Zero and Steins;Gate to Doraemon, and Anime Guess tells you what it says about your personality. Free, in your browser.",
+    type: "WebApplication",
+    category: "EntertainmentApplication",
+    summary: [
+      "Anime Guess is a light-hearted personality reading. Search or browse a list of 70 anime series and pick the one that is your favourite of all time; a short paragraph then describes the kind of person whose favourite it is.",
+      "It first ran as animeguess.com in 2021. Some readings are also available in Japanese.",
+    ],
+    facts: [
+      "70 anime series, with the most popular picks listed first.",
+      "A “Surprise me” button opens a reading at random.",
+      "It is for fun, not a psychological test.",
+      "No account, and nothing you pick leaves your browser.",
+    ],
+  },
+  {
+    id: "nomikai-serifu",
+    path: "/nomikai-serifu",
+    name: "飲み会で彼氏・彼女に言わせたい恥ずかしい台詞 (Nomikai Serifu)",
+    title: "飲み会の台詞 · 彼氏・彼女に言わせたい恥ずかしい台詞",
+    description:
+      "飲み会・罰ゲーム・王様ゲームで、彼氏や彼女に言わせたい恥ずかしい台詞をランダムに表示。甘い・ロマンチック・ホラーなど6つのトピック。A Japanese party game of embarrassing lines for your partner to say, in Japanese and English.",
+    type: "WebApplication",
+    category: "GameApplication",
+    lang: "ja",
+    summary: [
+      "飲み会で彼氏・彼女に言わせたい恥ずかしい台詞は、飲み会や罰ゲーム、王様ゲームで遊ぶためのサイトです。ボタンを押すと、恋人に言わせたい恥ずかしい台詞がランダムに出てきます。甘い、ロマンチック、日常、ホラー、質問、ファンタジーの6つのトピックから選ぶこともできます。",
+      "Nomikai Serifu is a party game from Japan: tap a button and it shows an embarrassing line for your boyfriend or girlfriend to say out loud, in Japanese or English. It first ran as nomikaiserifu.com in 2023.",
+    ],
+    facts: [
+      "39 lines in six topics: sweet, romantic, daily words, horror, questions and fantasy.",
+      "Japanese and English.",
+      "Share the current line on X.",
     ],
   },
 ];

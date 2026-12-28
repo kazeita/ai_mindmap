@@ -13,6 +13,8 @@ export const TABS = [
   { id: "today", path: "/today", label: "Today", title: pageById.today.title, badge: "New" },
   { id: "ships", path: "/two-thousand-metres", label: "Warships", title: pageById.ships.title, badge: "New" },
   { id: "sakura-sekai", path: "/sakura-sekai", label: "Sakura Sekai", title: pageById["sakura-sekai"].title, badge: "New" },
+  { id: "anime-guess", path: "/anime-guess", label: "Anime Guess", title: pageById["anime-guess"].title, badge: "New" },
+  { id: "nomikai-serifu", path: "/nomikai-serifu", label: "飲み会の台詞", title: pageById["nomikai-serifu"].title, badge: "New" },
 ];
 
 export const tabForPath = (path) =>

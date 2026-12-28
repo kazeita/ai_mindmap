@@ -113,7 +113,7 @@ function head(page) {
     `<meta property="og:title" content="${esc(page.title)}" />`,
     `<meta property="og:description" content="${esc(page.description)}" />`,
     `<meta property="og:url" content="${url(page.path)}" />`,
-    page.lang === "vi" ? `<meta property="og:locale" content="vi_VN" />` : `<meta property="og:locale" content="en_US" />`,
+    `<meta property="og:locale" content="${{ vi: "vi_VN", ja: "ja_JP" }[page.lang] || "en_US"}" />`,
     image && `<meta property="og:image" content="${image}" />`,
     `<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}" />`,
     `<meta name="twitter:title" content="${esc(page.title)}" />`,
