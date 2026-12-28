@@ -22,10 +22,30 @@ export const tabForPath = (path) =>
 
 export default function SiteTabs({ active, onNavigate }) {
   const inner = useRef(null);
-  // On narrow screens the bar scrolls sideways; keep the current tab in view.
+  // When the tabs don't fit, the bar scrolls sideways; keep the current tab in view.
+  // Once the web font arrives the tabs get wider, so look again then.
   useEffect(() => {
-    inner.current?.querySelector(".is-active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const show = () => inner.current?.querySelector(".is-active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    show();
+    document.fonts?.ready.then(show);
   }, [active]);
+  // The bar has no scrollbar, so a mouse wheel over it scrolls it sideways. Sideways
+  // trackpad swipes already work; at either end the wheel scrolls the page as usual.
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      const max = el.scrollWidth - el.clientWidth;
+      const step = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1);
+      const left = Math.max(0, Math.min(max, el.scrollLeft + step));
+      if (Math.abs(left - el.scrollLeft) < 1) return;
+      e.preventDefault();
+      el.scrollLeft = left;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
   return (
     <nav className="site-tabs" aria-label="Site sections">
       <div className="site-tabs-inner" ref={inner}>
