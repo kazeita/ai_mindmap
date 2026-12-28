@@ -1,0 +1,14 @@
+{
+  "id": "006",
+  "kind": "story",
+  "by": "game-designer",
+  "title": "The stone fills with light as Mio jumps",
+  "body": "After each leap the stone is dark. Every time Mio lands on a branch it takes up a third of its light. After three landings it is full and she can leap to a treetop. It is always three, for everyone. You see it on the stone itself and as three lights around the leap button, and you hear a note for each and a chime when it is full.\nWhy: without it the best way to play is from treetop to treetop with the wolves always resting, and the branches are only scenery.\nGrandma's line stays true: with the necklace Mio can jump to the top of any tree. The narrator already has her jump from branch to branch first, and the hint \"Now jump to the very top.\" appears when the stone is full.\nWords: one new line beside the leap button when it is pressed too early, so that a press never does nothing. My proposal for hints: notYet: { one: \"One more branch first.\", many: \"{n} more branches first.\" }. Please word it your way.\nIf you return the line: the missing lights blink and there are no words.",
+  "files": [
+    "engine/rules.js",
+    "engine/story.js",
+    "Hud.jsx"
+  ],
+  "status": "pending",
+  "trail": []
+}

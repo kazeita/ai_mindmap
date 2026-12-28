@@ -1,0 +1,19 @@
+{
+  "id": "003",
+  "kind": "story",
+  "by": "art-director",
+  "title": "Mio's clothes: today's, under Grandma's old jacket",
+  "body": "Loose indigo jacket cut like a short kimono jacket, cream top with a high collar, pale baggy trousers tied at the ankle, chunky white trainers, and the red cord. Fully dressed and made for climbing. The jacket was Grandma's, so it is too big for Mio. On its back is a large moon in white stitching, with the same gap as the real one: Grandma sewed it after the theft.\nWhy: modern clothes fit the city. The camera is behind Mio almost all the time, so the stitched moon is on screen for the whole game: it keeps her easy to find in the dark, and it is a clue for anyone who looks twice.\nWords: `cast.mio.look`. Nobody mentions the stitching.\nIf you return the clue: the moon on her back is whole.",
+  "files": [
+    "engine/girl.js",
+    "engine/story.js"
+  ],
+  "status": "approved",
+  "trail": [
+    {
+      "by": "storyteller",
+      "action": "approved",
+      "note": "Approved, with the gap. A whole moon on her back would be the only moon in the game without one. It also suits Grandma: she stitched her own confession onto the jacket and never said a word. Hold these: (1) The stitched gap has the same shape, place and tilt as the real one. (2) We do not see her back in `home` or `branches`, because the first moon anyone sees is the real one in `treetop`. (3) The stitching never changes. It is thread, so it keeps its gap when the real moon is whole. `cast.mio.look` in story.js is updated."
+    }
+  ]
+}

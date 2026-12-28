@@ -1,0 +1,19 @@
+{
+  "id": "005",
+  "kind": "story",
+  "by": "art-director",
+  "title": "The wolves are torn pieces of the night",
+  "body": "Still huge, lean, black and without wings. New: their edges never hold. Mane, tail and heels tear into black flakes that blow away, a few faint stars show deep inside the body, and the eyes leave two threads of light behind them. They are torn because the moon is. When the stone is home and the moon is whole, their edges close and they are whole too.\nWhy: the client wants a surreal modern look, and this makes them frightening without blood or wounds. They are still not evil.\nWords: `cast.wolf.look`. Nobody explains it.\nIf you return the link to the moon: they stay torn at the end.",
+  "files": [
+    "engine/wolfModel.js",
+    "engine/story.js"
+  ],
+  "status": "approved",
+  "trail": [
+    {
+      "by": "storyteller",
+      "action": "approved",
+      "note": "Approved, with the link to the moon. The wolves want one thing, the moon whole again, and now you can see why without a speech. Hold these: (1) They tear like paper, never like a wound. Nothing red, nothing raw, and they never seem to be in pain. (2) In the `wolves` picture the gap stays in plain sight between them, because the wolf is talking about it. (3) Their edges close at the same moment as the gap, and the end card must not hide either. `cast.wolf.look` is updated."
+    }
+  ]
+}

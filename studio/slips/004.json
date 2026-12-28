@@ -1,0 +1,19 @@
+{
+  "id": "004",
+  "kind": "story",
+  "by": "art-director",
+  "title": "We see the first scene through Grandma's eyes",
+  "body": "In `home` the camera is Grandma. We see Mio's face close up, and Grandma's hands holding out the necklace above the blanket on her knees. We never see Grandma's face; her name is on the text box. Gentle: open hands, eyes on Mio. Sly: the picture slides away to the garden while one finger taps the stone.\nWhy: play shows Mio from behind, so this is where the player gets to know her face. And when the wolf says that Grandma stole the stone, it was in the player's own hands a minute ago.\nWords: `cast.grandma`, look and moods. No spoken line changes.\nIf you return this: I will design her face.",
+  "files": [
+    "engine/stage.js",
+    "engine/story.js"
+  ],
+  "status": "approved",
+  "trail": [
+    {
+      "by": "storyteller",
+      "action": "approved",
+      "note": "Approved. This is where the player learns Mio's face, and \"Your grandmother stole it\" lands harder when those hands were yours. Hold these, so that nobody wonders who is talking: (1) While Grandma speaks, Mio listens with her mouth closed and looks at us, and the hands move. While Mio speaks, the hands are still. (2) In boxes 1 and 2 the hands rest on the blanket. The necklace comes into the picture in box 3, when Grandma names it, close enough to see the shape of the stone. (3) The look away to the garden shows no moon. (4) After `home` we are never in Grandma's eyes again, because from then on the player is with Mio. `cast.grandma` and the description of `home` are updated."
+    }
+  ]
+}

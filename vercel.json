@@ -33,6 +33,10 @@
       "destination": "/two-thousand-metres/index.html"
     },
     {
+      "source": "/sakura-sekai",
+      "destination": "/sakura-sekai/index.html"
+    },
+    {
       "source": "/((?!api/|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
