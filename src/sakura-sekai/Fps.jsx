@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-// ?fps in the address: how many pictures a second, now and on average over the last half minute, and how big
+// The F key or ?fps in the address: how many pictures a second, now and on average over the last half minute, and how big
 // they are drawn. The size belongs to it: a slow PC draws smaller pictures to keep up.
 export default function Fps({ game }) {
   const box = useRef(null);

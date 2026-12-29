@@ -54,6 +54,21 @@ export default function SakuraWolves({ active = true }) {
     return () => document.removeEventListener("visibilitychange", sync);
   }, [game, active]);
 
+  // M: sound on or off. F: the frame counter, also there from the start with ?fps in the address.
+  const [muted, setMuted] = useState(false), [fps, setFps] = useState(() => new URLSearchParams(window.location.search).has("fps"));
+  useEffect(() => { if (game) setMuted(game.ctx.sound.muted); }, [game]);
+  const hush = () => { const yes = !game.ctx.sound.muted; game.ctx.sound.mute(yes); setMuted(yes); };
+  useEffect(() => {
+    if (!game || !active) return undefined;
+    const key = (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.code === "KeyM") hush();
+      if (e.code === "KeyF") setFps((on) => !on);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [game, active]);
+
   const pick = (q) => { try { localStorage.setItem(CHOICE, q); } catch { /* storage is off */ } setReady(false); setPhase("title"); setLevel(q); };
   const levels = <Graphics level={game ? game.ctx.quality : level} onPick={pick} />;
 
@@ -70,7 +85,8 @@ export default function SakuraWolves({ active = true }) {
       )}
       {game && phase === "story" && <Novel game={game} onDone={() => game.begin()} />}
       {game && (phase === "play" || phase === "stolen") && <Hud game={game} phase={phase} levels={levels} />}
-      {game && new URLSearchParams(window.location.search).has("fps") && <Fps game={game} />}
+      {game && phase !== "title" && <button className="sakura-sound" aria-pressed={!muted} aria-label={STORY.controls.mute.does} title={`${STORY.controls.mute.does} (${STORY.controls.mute.desktop})`} onClick={(e) => { e.currentTarget.blur(); hush(); }}>♪</button>}
+      {game && fps && <Fps game={game} />}
     </div>
   );
 }

@@ -115,6 +115,8 @@ Dark violet glass, at least 75% solid, slanted ends, a hairline of light. White 
 
 ## Sound
 
+Music: plucked strings over soft chords in D, dreamy and never hurried. Every moon adds a voice: drum and shaker, flute, bells, choir. At a treetop only the chord is left while the circle closes; without the necklace it sounds as if behind a door. Everything is written for this game: a song from a video app may only be used there.
+
 Below: wind, creaking wood, a far city hum. Above: near silence and one chord; each moon adds a voice. A wolf is breath and a low note on its side.
 
 ## Never

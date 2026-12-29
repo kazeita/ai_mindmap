@@ -19,7 +19,7 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, …) |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
 | game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
-| petal-and-sound | `petals.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
+| petal-and-sound | `petals.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, `music.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
 
 Only edit your own files. If you need something from someone else's, tell the producer in your report. Everyone works in the same folder at the same time: save files that load, and if the page breaks in a file that isn't yours, wait a minute and try again. A new file also goes into `domains.json`.
 
@@ -93,7 +93,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
 - `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
-- `sound.play(name, options)`: one-off sounds. `sound.mute(boolean)`.
+- `sound.js` starts with the first click on Start and follows the run by itself; `sound.mute(boolean)` and `sound.muted` are the player's choice (`sakura.sound` in localStorage). `music.js` plans the notes of the music half a second ahead on the clock of the sound card, from `update`. One-off sounds don't exist yet.
 
 ## Events
 
@@ -101,7 +101,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 ## Graphics level and version
 
-The player picks Low, Medium or High on the title and the end card (`sakura.graphics` in localStorage). Another level makes the whole world again. Without a pick, `index.js` guesses from the graphics card and may go down by itself (`sakura.auto`); it never goes below what the player picked. `?quality=` wins over both. `?fps` shows how many pictures a second there are and how big they are drawn. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
+The player picks Low, Medium or High on the title and the end card (`sakura.graphics` in localStorage). Another level makes the whole world again. Without a pick, `index.js` guesses from the graphics card and may go down by itself (`sakura.auto`); it never goes below what the player picked. `?quality=` wins over both. `?fps` or the F key shows how many pictures a second there are and how big they are drawn. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
 
 ## Budgets
 
