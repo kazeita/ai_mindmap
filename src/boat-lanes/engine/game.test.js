@@ -342,10 +342,11 @@ test("a locked lane can be held, but its speed stays and it costs no drag", () =
   assert.equal(game.view().drags, 0);
 });
 
-test("stars: par, par + 2, then any line", () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 9].map((d) => starsFor(d, 2)), [3, 3, 2, 2, 1, 1]);
+test("stars: up to par + 2, up to par + 10, then any line", () => {
+  assert.deepEqual([1, 3, 4, 9, 11, 12].map((d) => starsFor(d, 1)), [3, 3, 2, 2, 2, 1]);
+  assert.deepEqual([6, 8, 9, 16, 17].map((d) => starsFor(d, 6)), [3, 3, 2, 2, 1]);
   const l = makeLevel(1);
-  for (const [extra, stars] of [[0, 3], [2, 2], [4, 1]]) {
+  for (const [extra, stars] of [[0, 3], [2, 3], [8, 2], [12, 1]]) {
     const game = createGame({ level: 1 });
     const other = l.offLanes[0] === 0 ? 1 : 0;
     const { speed } = game.view().boats[other];
