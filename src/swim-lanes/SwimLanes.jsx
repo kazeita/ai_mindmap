@@ -26,8 +26,8 @@ function hint(play, hud) {
   if (hud.phase === "rewinding") return "Someone touched the wall. Back to the start!";
   if (hud.lane !== null && hud.locked) return `Lane ${hud.lane + 1} is locked, and already on course`;
   if (hud.held) return "Slow while you hold";
-  if (play.level === 1) return "Drag a lane sideways so every cap reaches its ring together";
-  if (play.level === 3) return "Locked swimmers are on course. Where will they line up?";
+  if (play.level === 1) return "Drag lanes so all 12 caps meet their rings";
+  if (play.level === 3) return "Locked swimmers are on course. Who isn't?";
   return "Get all 12 caps on one straight line, at any angle";
 }
 
@@ -127,14 +127,18 @@ export default function SwimLanes({ active = true }) {
     };
   }, [game, active, play.level]);
 
-  const again = () => {
+  // Buttons pressed from the keyboard hand it to the pool. After a tap that would only draw a focus frame.
+  const toPool = (e) => {
+    if (e.detail === 0) canvas.current.focus({ preventScroll: true });
+  };
+  const again = (e) => {
     game.restart();
     setPhoto(null);
-    canvas.current.focus({ preventScroll: true });
+    toPool(e);
   };
-  const open = (next) => {
+  const open = (e, next) => {
     setPlay(next);
-    canvas.current.focus({ preventScroll: true });
+    toPool(e);
   };
   const free = (change = {}) => {
     const next = { ...options, ...change };
@@ -142,6 +146,10 @@ export default function SwimLanes({ active = true }) {
     if (next.off === LANES) next.tolerance = Math.max(3, next.tolerance);
     setOptions(next);
     setPlay({ free: next, seed: newSeed() });
+  };
+  // A win can come while space is still down. Its repeats must not press the button that just took focus.
+  const ignoreRepeats = (e) => {
+    if (e.repeat && (e.key === " " || e.key === "Enter")) e.preventDefault();
   };
   const nextLevel = play.level ? OPEN[OPEN.indexOf(play.level) + 1] : undefined;
   const won = hud.phase === "won";
@@ -163,7 +171,7 @@ export default function SwimLanes({ active = true }) {
           aria-label="Pool with 12 lanes. Up and down pick a lane, left and right change its speed, space slows the pool."
         />
         {photo && (
-          <div className="swim-card" role="dialog" aria-label="One line!">
+          <div className="swim-card" role="dialog" aria-label="One line!" onKeyDown={ignoreRepeats}>
             <img src={photo.src} alt="All twelve swimmers on one gold line" />
             <div className="swim-card-text">
               <Stars count={photo.win.stars} />
@@ -174,7 +182,7 @@ export default function SwimLanes({ active = true }) {
                 {play.free
                   ? <button className="is-main" autoFocus onClick={() => free()}>New pool</button>
                   : nextLevel
-                    ? <button className="is-main" autoFocus onClick={() => open({ level: nextLevel })}>Level {nextLevel}</button>
+                    ? <button className="is-main" autoFocus onClick={(e) => open(e, { level: nextLevel })}>Level {nextLevel}</button>
                     : <button className="is-main" autoFocus onClick={() => free()}>Free play</button>}
               </div>
             </div>
@@ -194,7 +202,7 @@ export default function SwimLanes({ active = true }) {
                 aria-current={play.level === level || undefined}
                 aria-label={ready ? `Level ${level}, ${plural(best, "star")}` : `Level ${level}, not open yet`}
                 title={ready ? undefined : "Not open yet"}
-                onClick={() => open({ level })}
+                onClick={(e) => open(e, { level })}
               >
                 {level}
                 {ready && <small aria-hidden="true">{"★".repeat(best)}<i>{"★".repeat(3 - best)}</i></small>}
