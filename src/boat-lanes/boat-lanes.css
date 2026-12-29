@@ -1,0 +1,110 @@
+.boats{
+  --ink:#23415F;--deck:#F4EBDD;--gold:#FFC93C;--water:#2F7F8E;
+  height:100%;display:flex;flex-direction:column;overflow-y:auto;
+  background:var(--deck);color:var(--ink);
+  font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+.boats-top{
+  flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:4px 16px;
+  padding:14px 32px 12px;
+}
+.boats-top h1{font-size:26px;font-weight:800;letter-spacing:-.01em}
+/* always one line: a taller header would move the pool under the player's finger */
+.boats-hint{font-size:17px;font-weight:700;text-align:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.boats-drags{font-size:18px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+
+.boats-stage{position:relative;flex:1 1 0;min-height:284px;display:flex;align-items:center}
+.boats-pool{display:block;width:100%;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.boats-pool:focus{outline:none}
+.boats-pool:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+
+.boats button{
+  font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:#fff;border:0;border-radius:999px;
+  min-height:44px;padding:0 18px;cursor:pointer;white-space:nowrap;
+}
+.boats button:hover:not(:disabled){background:#fdf6e3}
+.boats button:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.boats button[aria-current],.boats button.is-main{background:var(--ink);color:#fff}
+.boats button[aria-current]:hover,.boats button.is-main:hover{background:#33587d}
+.boats-row{display:flex;gap:8px}
+
+.boats-bottom{
+  flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;
+  padding:10px 32px max(12px,env(safe-area-inset-bottom));
+}
+.boats-levels{display:flex;gap:6px}
+.boats .boats-levels button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:44px;padding:0;border-radius:14px;line-height:1.1;
+}
+.boats .boats-levels button:disabled{background:none;box-shadow:inset 0 0 0 1.5px rgba(35,65,95,.16);color:rgba(35,65,95,.45);cursor:default}
+.boats-levels small{font-size:10px;color:#B98200;letter-spacing:-.5px}
+/* stars not won yet */
+.boats-levels i{font-style:normal;opacity:.25}
+.boats-levels [aria-current] small{color:var(--gold)}
+.boats-free{display:flex;flex-basis:100%;gap:8px 32px;justify-content:flex-end}
+.boats-free label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.boats-free b{min-width:2.6em;font-variant-numeric:tabular-nums}
+.boats-free input{accent-color:var(--ink)}
+.boats-free input[type=range]{width:150px;height:32px}
+.boats-free .is-switch{min-height:44px;cursor:pointer}
+.boats-free .is-switch input{width:22px;height:22px}
+
+.boats-card{
+  position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(320px,calc(100% - 32px));padding:22px 20px 20px;text-align:center;
+  background:#fff;border-radius:22px;box-shadow:0 14px 40px rgba(35,65,95,.35);
+  animation:boats-card .35s cubic-bezier(.2,1.3,.4,1);
+}
+.boats-card h2{font-size:28px;font-weight:800;letter-spacing:-.01em}
+.boats-card p{font-size:15px;font-weight:600;line-height:1.4}
+.boats-card .boats-row{justify-content:center;margin-top:16px}
+.boats .boats-card button:not(.is-main){background:var(--deck)}
+.boats-stars{display:block;margin:6px 0 8px;font-size:40px;line-height:1;color:#dfe4ea}
+.boats-stars .is-on{color:var(--gold)}
+@media (min-width:761px){
+  .boats-card.is-left{left:27%}
+  .boats-card.is-right{left:73%}
+}
+/* An upright phone has no room beside the line, so the card covers the buttons under the pool instead. */
+@media (max-width:760px){
+  .boats-card{
+    position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;transform:none;min-height:122px;
+    display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;text-align:left;
+    padding:10px 16px max(10px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0;
+    box-shadow:0 -4px 18px rgba(35,65,95,.18);animation-name:boats-sheet;
+  }
+  .boats-card h2{font-size:22px;line-height:26px}
+  .boats-card p{grid-row:2;grid-column:1/-1;font-size:14px;line-height:18px}
+  .boats-card .boats-stars{margin:0;font-size:26px}
+  .boats-card .boats-row{grid-column:1/-1;margin-top:6px}
+  .boats-card .boats-row button{flex:1}
+}
+@keyframes boats-sheet{from{transform:translateY(100%)}}
+@keyframes boats-card{from{opacity:0;transform:translate(-50%,-44%) scale(.94)}}
+
+.boats-quiet{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+@media (max-width:760px){
+  .boats-top{grid-template-columns:1fr auto;padding:10px 16px 8px}
+  .boats-top h1{font-size:21px}
+  .boats-drags{font-size:16px}
+  .boats-hint{grid-column:1/-1;grid-row:2;font-size:14px;text-align:left;height:1.3em;line-height:1.3}
+  .boats-bottom{padding:8px 12px max(10px,env(safe-area-inset-bottom))}
+  .boats-levels{width:100%;gap:4px}
+  .boats .boats-levels button{flex:1;width:auto;min-width:0;border-radius:10px}
+  .boats-bottom>.boats-row{width:100%}
+  .boats-bottom>.boats-row button{flex:1}
+  .boats-free{flex-wrap:wrap;gap:0 12px}
+  .boats-free label{flex:1;flex-wrap:wrap;font-size:13px}
+  .boats-free input[type=range]{width:100%;height:28px}
+  .boats-free .is-switch{flex-basis:100%}
+}
+@media (max-height:480px){
+  .boats-top{padding-block:4px}
+  .boats-bottom{padding-block:4px}
+  .boats-card{padding-block:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .boats-card{animation:none}
+}

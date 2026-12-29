@@ -10,7 +10,7 @@ export const SITE = {
   name: "Promes",
   url: "https://promes.vercel.app",
   description:
-    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a 3D treetop chase, an anime personality quiz, a Japanese party game of embarrassing lines, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
+    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a boat puzzle, a 3D treetop chase, an anime personality quiz, a Japanese party game of embarrassing lines, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
 };
 
 export const PAGES = [
@@ -264,6 +264,33 @@ export const PAGES = [
       "39 lines in six topics: sweet, romantic, daily words, horror, questions and fantasy.",
       "Japanese and English.",
       "Share the current line on X.",
+    ],
+  },
+  {
+    id: "boats",
+    path: "/boat-lanes",
+    name: "Boat Lanes",
+    title: "Boat Lanes · line up twelve little boats",
+    description:
+      "A free browser puzzle game. Twelve little boats sail side by side at uneven speeds. Drag a lane to change its boat's speed until all twelve are in one straight line. No sign-up.",
+    type: "WebApplication",
+    category: "GameApplication",
+    summary: [
+      "Boat Lanes is a puzzle game about timing. Twelve little boats sail towards the shore, one in each lane, at uneven speeds. Drag a lane sideways to make its boat faster or slower, and get all twelve bows onto one straight line at some moment before anyone reaches the shore.",
+      "In the early levels the line goes straight across. In the later, harder ones it can lean. Most boats are already on course for the line, and the puzzle is to spot the few that are not.",
+    ],
+    facts: [
+      "The boats keep moving while you play. Press and hold on the water to slow everything down.",
+      "Boats with a padlock can't be changed. They are always on course, so they are the clue to when and where the line will form.",
+      "Using fewer drags earns more stars, up to three.",
+      "In free play you choose how many boats are off course, how straight the line has to be, and whether it can be diagonal.",
+      "Works with a mouse, a finger or a keyboard.",
+      "Stars are saved in your browser; there is no account.",
+    ],
+    faq: [
+      ["How do you play Boat Lanes?", "Watch the arrows, find the boats that are too fast or too slow, and drag their lanes left or right to change their speed until all twelve line up."],
+      ["Does the line have to be straight across?", "In the early levels, yes. In the later levels, and in free play with diagonal lines on, any straight line counts, leaning up to 2 metres per lane."],
+      ["Does Boat Lanes work on a phone?", "Yes. It is laid out for a phone held upright as well as for a computer."],
     ],
   },
 ];

@@ -70,9 +70,17 @@ test("locked boats are on course, and three of them line up only once", () => {
 });
 
 test("free play keeps odd requests within what it can build", () => {
-  const l = makeFree({ off: 40, tolerance: 0 }, 1);
-  assert.equal(l.off, 12);
-  assert.equal(l.tolerance, 3);
+  const straight = makeFree({ off: 40, tolerance: 0 }, 1);
+  assert.equal(straight.off, 12);
+  assert.equal(straight.tolerance, 4);
+  assert.equal(makeFree({ off: 12, tolerance: 0, diagonal: true }, 1).tolerance, 3);
+  assert.equal(makeFree({ off: 3, tolerance: 0 }, 1).tolerance, 2);
+  assert.equal(makeFree({ off: 3, tolerance: 99 }, 1).tolerance, 5);
+});
+
+test("free play picks a tolerance to match the kind of line when none is given", () => {
+  assert.equal(makeFree({ off: 3 }, 1).tolerance, 3.5);
+  assert.equal(makeFree({ off: 3, diagonal: true }, 1).tolerance, 3);
 });
 
 test("levels 1 to 6 go straight across, 7 to 10 may lean", () => {

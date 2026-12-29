@@ -12,6 +12,7 @@ const FibLab = lazy(() => import('./fib-lab/FibLab.jsx'))
 const Today = lazy(() => import('./today/Today.jsx'))
 const SakuraWolves = lazy(() => import('./sakura-sekai/SakuraWolves.jsx'))
 const NomikaiSerifu = lazy(() => import('./nomikai-serifu/NomikaiSerifu.jsx'))
+const BoatLanes = lazy(() => import('./boat-lanes/BoatLanes.jsx'))
 
 const path = window.location.pathname
 const isV1 = path === '/v1' || path.startsWith('/v1/')
@@ -123,6 +124,13 @@ function Site() {
         {visited.has('nomikai-serifu') && (
           <Suspense fallback={<p className="site-loading">…</p>}>
             <NomikaiSerifu />
+          </Suspense>
+        )}
+      </div>
+      <div className="site-view is-game" hidden={active !== 'boats'}>
+        {visited.has('boats') && (
+          <Suspense fallback={<p className="site-loading">Loading Boat Lanes…</p>}>
+            <BoatLanes active={active === 'boats'} />
           </Suspense>
         )}
       </div>

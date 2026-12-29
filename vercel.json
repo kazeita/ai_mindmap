@@ -53,6 +53,10 @@
       "destination": "/nomikai-serifu/index.html"
     },
     {
+      "source": "/boat-lanes",
+      "destination": "/boat-lanes/index.html"
+    },
+    {
       "source": "/((?!api/|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }

@@ -10,9 +10,10 @@ export const STILL_TIME = 0.5;    // real seconds without a speed change before 
 
 const EPS = 1e-9;
 
+// Finding the right speed takes a few tries, so the stars leave room for them.
 export function starsFor(drags, par) {
-  if (drags <= par) return 3;
-  return drags <= par + 2 ? 2 : 1;
+  if (drags <= par + 2) return 3;
+  return drags <= par + 10 ? 2 : 1;
 }
 
 export function createGame({ level, free, seed } = {}) {

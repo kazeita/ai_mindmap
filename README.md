@@ -118,6 +118,16 @@ Progress is stored in the browser only.
 - The code lives in [`legacy/anime-guess`](legacy/anime-guess) with its old libraries (MUI 5, React Router 5, flatlist-react) and runs as a page of its own, at `/legacy/anime-guess/`, which the tab shows in a frame. That keeps the site's styles from changing how it looks. Its images are in `public/legacy/anime-guess`.
 - Keep it as the old code. Every change from the original is marked with a `Promes:` comment; the commit that copied it over unchanged is the baseline to diff against.
 
+## Boat Lanes
+
+`/boat-lanes` is a puzzle game: twelve little boats in twelve lanes at uneven speeds. Drag a lane sideways to change its boat's speed, and get all twelve bows onto one straight line before anyone reaches the shore. Holding the water slows everything down. In levels 1 to 6 the line goes straight across; from level 7 it can lean.
+
+- **Rules** are in [`src/boat-lanes/engine`](src/boat-lanes/engine): plain JavaScript with no drawing and no clock, tested by `npm test`. Levels are a table in `levels.js`, and each level always gives the same puzzle.
+- **Drawing** is in [`src/boat-lanes/render`](src/boat-lanes/render), all in code on one canvas. `layout.js` turns metres and lanes into pixels, `boat.js` draws a boat and `pool.js` draws everything else from `game.view()`.
+- The tip of the bow is a boat's true position. Boats are drawn larger than life so that the numbers can be read on a phone.
+- Levels 1, 3 and 7 and free play are open. The other levels show as closed until they are balanced; `OPEN` in `BoatLanes.jsx` lists the open ones.
+- Devices that ask for reduced motion get no ripples, bobbing or slow-motion win. The game pauses when you switch to another tab. Stars are kept in the browser.
+
 ## Search engines and AI assistants (GEO)
 
 The site is a single-page app, so without help every route would serve the same empty page to crawlers that don't run JavaScript, which includes most AI assistants. At build time [`scripts/seo.js`](scripts/seo.js) fixes that:
