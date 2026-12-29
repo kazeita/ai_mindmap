@@ -608,10 +608,10 @@ function barkMaps(paint, uniforms, size, art, THREE) {
     }
     void main() {
       vec2 u = vUv, warp = vec2(n(u * vec2(1.0, 1.0)) - 0.5, n(u.yx * vec2(1.0, 1.0) + 0.4) - 0.5), warp2 = vec2(n(u * vec2(4.0, 3.0) + 0.2) - 0.5, n(u.yx * vec2(3.0, 4.0) + 0.7) - 0.5);
-      float fine = texture2D(uNoise, u * vec2(7.0, 9.0)).g, fibre = texture2D(uNoise, u * vec2(17.0, 2.0) + warp * 0.6 + warp2 * 0.10).g, hair = texture2D(uNoise, u * vec2(31.0, 4.0) + warp * 0.8).g;
+      float fine = texture2D(uNoise, u * vec2(7.0, 9.0)).g, fibre = texture2D(uNoise, u * vec2(19.0, 1.0) + warp * vec2(0.9, 0.1) + warp2 * vec2(0.20, 0.03)).g, hair = texture2D(uNoise, u * vec2(37.0, 3.0) + warp * vec2(1.6, 0.1)).g;
       // The plates stand on end and lean with the flow of the wood.
-      vec2 flow = u + vec2(warp.x * 0.34 + warp2.x * 0.05, warp.y * 0.06);
-      vec4 big = plates(flow * vec2(8.0, 3.0) + warp2 * vec2(0.7, 0.25) + (fine - 0.5) * vec2(0.20, 0.10), vec2(8.0, 3.0)), sm = plates(flow * vec2(17.0, 7.0) + warp2 * vec2(1.1, 0.4) + (fine - 0.5) * vec2(0.42, 0.16), vec2(17.0, 7.0));
+      vec2 flow = u + vec2(warp.x * 0.10 + warp2.x * 0.022, warp.y * 0.05);
+      vec4 big = plates(flow * vec2(8.0, 3.0) + warp2 * vec2(0.26, 0.20) + (fine - 0.5) * vec2(0.20, 0.10), vec2(8.0, 3.0)), sm = plates(flow * vec2(17.0, 7.0) + warp2 * vec2(0.40, 0.30) + (fine - 0.5) * vec2(0.42, 0.16), vec2(17.0, 7.0));
       float old = smoothstep(0.38, 0.58, n(u + 0.13)); // where the bark is old
       float plate = smoothstep(0.0, 0.46, big.x), chip = smoothstep(0.0, 0.40, sm.x), crack = 1.0 - smoothstep(0.02, 0.15, big.x), chink = (1.0 - smoothstep(0.02, 0.16, sm.x)) * (0.35 + 0.65 * old);
       // Layers have come off in steps, each a little lower.
@@ -624,9 +624,9 @@ function barkMaps(paint, uniforms, size, art, THREE) {
         scar = max(scar, step(0.55, h1(vec2(id.y, float(i)))) * step(0.50, h1(id + float(i) * 17.0)) * smoothstep(0.0, 0.10, (0.30 - 0.07 * float(i)) * (1.0 - x * x) * step(abs(x), 1.0) - abs(f.y + (fine - 0.5) * 0.2)));
       }
       scar *= (1.0 - crack) * (1.0 - chink) * smoothstep(0.2, 0.6, plate);
-      float h = 0.13 + 0.46 * pow(plate, 0.72) * (0.78 + 0.34 * big.y) + 0.15 * chip * (0.6 + 0.6 * sm.y) + 0.12 * (peel - 0.5) + 0.12 * (fibre - 0.5) + 0.07 * (hair - 0.5) + 0.05 * (fine - 0.5) + 0.07 * scar - 0.13 * chink;
-      vec3 c = mix(uCrack * 0.42, uCrack, smoothstep(0.04, 0.26, h)); c = mix(c, uBark, smoothstep(0.22, 0.56, h)); c = mix(c, uRidge, smoothstep(0.52, 0.90, h) * 0.72);
-      c *= mix(vec3(1.16, 0.86, 0.80), vec3(0.92, 0.97, 1.08), smoothstep(0.30, 0.70, n(u * 2.0 + 0.3) * 0.5 + big.y * 0.5)); // some plates redder, some greyer
+      float h = 0.13 + 0.46 * pow(plate, 0.72) * (0.78 + 0.34 * big.y) + 0.15 * chip * (0.6 + 0.6 * sm.y) + 0.05 * (peel - 0.5) + 0.24 * (fibre - 0.5) + 0.14 * (hair - 0.5) + 0.05 * (fine - 0.5) + 0.07 * scar - 0.13 * chink;
+      vec3 c = mix(uCrack * 0.60, uCrack, smoothstep(0.04, 0.26, h)); c = mix(c, uBark, smoothstep(0.22, 0.56, h)); c = mix(c, uRidge, smoothstep(0.52, 0.90, h) * 0.72);
+      c *= mix(vec3(1.10, 0.92, 0.86), vec3(0.97, 0.98, 1.03), smoothstep(0.30, 0.70, n(u * 2.0 + 0.3) * 0.5 + big.y * 0.5)); // some plates redder, some greyer
       c *= (0.72 + 0.62 * fibre) * (0.86 + 0.28 * hair) * (1.0 + 0.22 * smoothstep(0.25, 0.0, lip) - 0.20 * smoothstep(0.80, 1.0, lip)); c = mix(c, uRidge * vec3(1.0, 0.80, 0.72) * (0.75 + 0.35 * fine), scar * 0.62);
       gl_FragColor = vec4(sqrt(max(c, 0.0)), clamp(h, 0.0, 1.0));
     }`, { repeat: true, sharp: 8, uniforms: { uNoise: uniforms.uNoise, uCrack: { value: new THREE.Color(art.wood.crack) }, uBark: { value: new THREE.Color(art.wood.bark) }, uRidge: { value: new THREE.Color(art.wood.ridge) } } });

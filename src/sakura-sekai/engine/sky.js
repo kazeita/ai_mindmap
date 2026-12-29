@@ -145,8 +145,8 @@ export function createSky(ctx) {
       // The face of the moon. deep: how far below it, for the piece that comes back.
       vec3 stone(vec2 p, float round1) {
         vec4 f = texture2D(uFace, p * 0.5 + 0.5); // brightness, sea, light on the relief with every shadow in it, how open the ground is
-        vec3 c = uDisc * mix(1.34, 0.62, f.g); c = mix(c, uMid * 0.62 + uDisc * 0.34, f.g * 0.62);
-        c *= (0.62 + 0.76 * f.r) * (0.56 + 0.82 * f.b) * (0.74 + 0.30 * f.a);
+        vec3 c = uDisc * mix(1.62, 1.02, f.g); c = mix(c, uMid * 0.60 + uDisc * 0.55, f.g * 0.40);
+        c *= (0.66 + 0.70 * f.r) * (0.62 + 0.76 * f.b) * (0.78 + 0.26 * f.a);
         return mix(c * vec3(0.90, 0.88, 1.02), c, smoothstep(0.2, 0.7, f.b)); // its shadows lean to violet
       }
       void main() {
@@ -165,8 +165,8 @@ export function createSky(ctx) {
           }
           vec2 hit = vP + slope * deep * min(at, 1.0), e = vec2(0.012, 0.0), n = normalize(vec2(inCut(hit + e.xy) - inCut(hit - e.xy), inCut(hit + e.yx) - inCut(hit - e.yx)) + 1e-5);
           // The wall: layer on layer of pale stone, lit from its mouth, and it shines a little itself.
-          float layer = texture2D(uNoise, vec2(at * deep * 2.6 + 0.02 * n.x, dot(hit, vec2(-n.y, n.x)) * 0.16)).r, line = smoothstep(0.35, 0.65, fract(at * deep * 17.0 + layer * 2.2)), grit = texture2D(uNoise, vec2(dot(hit, vec2(-n.y, n.x)) * 2.4, at * deep * 3.0)).g;
-          vec3 wall = mix(uDisc * vec3(1.42, 1.20, 0.92), mix(uDisc * vec3(0.92, 0.42, 0.36), uMid, 0.35) * 0.62, smoothstep(0.0, 1.0, at)) * (0.60 + 0.34 * line + 0.42 * grit) * (0.80 + 0.35 * dot(n, vec2(0.5, 0.86)));
+          float layer = texture2D(uNoise, vec2(at * deep * 2.6 + 0.02 * n.x, dot(hit, vec2(-n.y, n.x)) * 0.16)).r, line = smoothstep(0.35, 0.65, fract(at * deep * 9.0 + layer * 2.2)), grit = texture2D(uNoise, vec2(dot(hit, vec2(-n.y, n.x)) * 2.4, at * deep * 3.0)).g;
+          vec3 wall = mix(uDisc * vec3(1.95, 1.72, 1.40), mix(uDisc * vec3(0.92, 0.42, 0.36), uMid, 0.35) * 0.62, smoothstep(0.0, 1.0, at)) * (0.74 + 0.16 * line + 0.34 * grit) * (0.80 + 0.35 * dot(n, vec2(0.5, 0.86)));
           vec2 q = vP * 34.0, id = floor(q); float star = step(0.90, hash2(id)) * smoothstep(0.24, 0.0, length(q - id - 0.5 + 0.5 * (vec2(hash2(id + 3.0), hash2(id + 7.0)) - 0.5))) * (0.6 + 0.4 * sin(uTime * 1.7 + hash2(id) * 60.0));
           vec3 night = uTop * 0.30 + uMid * 0.10 * exp(-6.0 * (mouth - 0.5)) + vec3(1.0, 0.95, 0.9) * star * 1.3;
           vec3 inside = at < 1.5 ? wall : uGap > 0.999 ? night : mix(stone(hit, round1) * 0.9, night, smoothstep(0.4, 1.0, uGap)); // the piece comes up from below
