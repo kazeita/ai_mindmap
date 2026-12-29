@@ -62,8 +62,8 @@ export default function SakuraWolves({ active = true }) {
     if (!game || !active) return undefined;
     const key = (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      if (e.code === "KeyM") hush();
-      if (e.code === "KeyF") setFps((on) => !on);
+      if (e.key.toLowerCase() === "m") hush();
+      if (e.key.toLowerCase() === "f") setFps((on) => !on);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -85,7 +85,7 @@ export default function SakuraWolves({ active = true }) {
       )}
       {game && phase === "story" && <Novel game={game} onDone={() => game.begin()} />}
       {game && (phase === "play" || phase === "stolen") && <Hud game={game} phase={phase} levels={levels} />}
-      {game && phase !== "title" && <button className="sakura-sound" aria-pressed={!muted} aria-label={STORY.controls.mute.does} title={`${STORY.controls.mute.does} (${STORY.controls.mute.desktop})`} onClick={(e) => { e.currentTarget.blur(); hush(); }}>♪</button>}
+      {game && phase !== "title" && <button className="sakura-sound" aria-pressed={!muted} aria-label={STORY.controls.mute.does} title={`${STORY.controls.mute.does} (${STORY.controls.mute.desktop})`} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { if (phase === "play") e.currentTarget.blur(); hush(); }}>♪</button>}
       {game && fps && <Fps game={game} />}
     </div>
   );

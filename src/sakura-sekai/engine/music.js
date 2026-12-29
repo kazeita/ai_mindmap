@@ -40,7 +40,7 @@ export function createMusic(ac, out) {
   hall.connect(wet); wet.connect(far);
   // Every voice: how loud it is when it sings, from which moon on, and whether it falls silent at a treetop.
   const voice = (loud, from, stays, pan = 0) => { const g = ac.createGain(), p = ac.createStereoPanner(); g.gain.value = from ? 0 : loud; p.pan.value = pan; g.connect(p); p.connect(far); p.connect(hall); return { g, loud, from, stays }; };
-  const v = { pad: voice(0.50, 0, 1), harp: voice(0.26, 0, 0.35, -0.25), tune: voice(0.62, 0, 0.12, 0.1), bass: voice(0.42, 0, 0), drum: voice(0.80, 1, 0), shaker: voice(0.70, 1, 0, 0.35), flute: voice(0.36, 2, 0.5, 0.3), bells: voice(0.30, 3, 0.5, -0.4), choir: voice(0.80, 4, 1), light: voice(0.16, 0, 1, 0.15) };
+  const v = { pad: voice(0.50, 0, 1), harp: voice(0.26, 0, 0.35, -0.25), tune: voice(0.62, 0, 0.12, 0.1), bass: voice(0.42, 0, 0), drum: voice(0.80, 1, 0), shaker: voice(0.70, 1, 0, 0.35), flute: voice(0.36, 2, 0.1, 0.3), bells: voice(0.30, 3, 0.1, -0.4), choir: voice(0.80, 4, 0.35), light: voice(0.16, 0, 1, 0.15) };
 
   const done = (node, all) => { node.onended = () => all.forEach((x) => x.disconnect()); };
   function pluck(to, note, at, loud) {
@@ -60,7 +60,7 @@ export function createMusic(ac, out) {
     g.gain.setValueAtTime(loud, at); g.gain.exponentialRampToValueAtTime(0.0005, at + 0.09); src.connect(f); f.connect(g); g.connect(to.g); src.start(at, (at * 7.3) % 0.8, 0.12); done(src, [src, f, g]);
   }
 
-  let step = 0, next = null, moons = 0;
+  let step = 0, next = null, moons = 0, greet = false; // greet: the flute has just joined and says so at the next bar
   const on = (x) => moons >= x.from;
   function one(at) {
     const bar = Math.floor(step / BAR) % BARS, s = step % BAR, chord = CHORDS[bar], hour = step % (BARS * BAR), note = TUNE[hour], lift = bar >= 16 && bar < 24; // the middle part opens up
@@ -68,7 +68,9 @@ export function createMusic(ac, out) {
       for (const [i, n] of chord.slice(1).entries()) for (const off of [-6, 6]) tone(v.pad, "triangle", n, at, BAR * STEP * 0.92, 0.075, { rise: 0.7, fall: 1.6, off: off + i, dull: lift ? 1500 : 950 });
       if (on(v.choir)) for (const n of chord.slice(2, 4)) for (const off of [-9, 8]) tone(v.choir, "sawtooth", n + 12, at, BAR * STEP * 0.9, 0.06, { rise: 0.9, fall: 1.5, off, dull: 1300 });
       if (on(v.bells)) tone(v.bells, "sine", chord[4] + 24, at, 0.02, 0.5, { rise: 0.004, fall: 2.6 });
-      for (const [b, from, n, long] of FLUTE) if (b === bar && on(v.flute)) {
+      const sings = FLUTE.filter((f) => f[0] === bar); if (greet && !sings.length) sings.push([bar, 1, chord[3] + 12, 2], [bar, 3, chord[4] + 12, 5]);
+      if (on(v.flute)) greet = false;
+      for (const [, from, n, long] of on(v.flute) ? sings : []) {
         const o = tone(v.flute, "sine", n - 12, at + from * STEP, long * STEP * 0.9, 0.7, { rise: 0.09, fall: 0.35 }), w = ac.createOscillator(), g = ac.createGain(); // it wavers a little once it is held
         w.frequency.value = 5; g.gain.setValueAtTime(0, at + from * STEP); g.gain.linearRampToValueAtTime(12, at + from * STEP + 0.5); w.connect(g); g.connect(o.detune); w.start(at + from * STEP); w.stop(at + (from + long) * STEP + 0.7); done(w, [w, g]);
       }
@@ -87,10 +89,11 @@ export function createMusic(ac, out) {
       while (next < until) { one(next + (step % 2 ? STEP * 0.06 : 0)); next += STEP; step++; } // every second step comes a touch late
     },
     mood({ moons: m = moons, calm = 0, far: away = 0 }, now = ac.currentTime) {
+      if (m >= v.flute.from && moons < v.flute.from) greet = true;
       moons = m;
-      for (const x of Object.values(v)) x.g.gain.setTargetAtTime(on(x) ? x.loud * (1 + (x.stays - 1) * calm) : 0, now, 0.5);
-      far.frequency.setTargetAtTime(14000 * (650 / 14000) ** away, now, 0.4);
+      for (const x of Object.values(v)) x.g.gain.setTargetAtTime(on(x) ? x.loud * (1 + (x.stays - 1) * calm) * (away && (x === v.drum || x === v.shaker) ? 0 : 1) : 0, now, away ? 0.15 : 0.5);
+      far.frequency.setTargetAtTime(14000 * (650 / 14000) ** away, now, away ? 0.15 : 0.4); // the loss is heard at once
     },
-    sparkle(when, perfect) { for (const [i, n] of [74, 78, 81, 86, 90, ...(perfect ? [93, 98] : [])].entries()) tone(v.light, "sine", n, when + i * 0.075, 0.03, 0.9 - i * 0.07, { rise: 0.005, fall: 1.5 }); },
+    sparkle(when, perfect) { for (const [i, n] of [74, 78, 81, 86, 90, ...(perfect ? [93, 98] : [])].entries()) tone(v.light, "sine", n, when + i * 0.075, 0.03, i > 4 ? 0.9 : 0.9 - i * 0.07, { rise: 0.005, fall: 1.5 }); },
   };
 }
