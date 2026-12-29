@@ -4,12 +4,12 @@ import { FREE, LEVELS } from "./engine/levels.js";
 import { loadProgress, saveStars } from "./engine/progress.js";
 import { attachInput } from "./input.js";
 import { createLayout, LANES } from "./render/layout.js";
-import { createPool, PHOTO_AT } from "./render/pool.js";
+import { createPool, CARD_AT } from "./render/pool.js";
 import "./swim-lanes.css";
 
 // Levels people can open. The rest are in the table but not balanced yet.
 const OPEN = [1, 3];
-const PHOTO_AT_REDUCED = 0.8;
+const CARD_AT_REDUCED = 0.8;
 
 const newSeed = () => Math.floor(Math.random() * 1e9);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -31,11 +31,6 @@ function hint(play, hud) {
   return "Get all 12 caps on one straight line, at any angle";
 }
 
-function lean(win) {
-  const metres = Math.abs(win.b * 11);
-  return metres < 1 ? "Straight across the pool" : `Leaning ${metres.toFixed(0)} m, lane 1 to 12`;
-}
-
 export default function SwimLanes({ active = true }) {
   const stage = useRef(null);
   const canvas = useRef(null);
@@ -43,7 +38,7 @@ export default function SwimLanes({ active = true }) {
   const [options, setOptions] = useState({ off: 4, tolerance: 3 });
   const [stars, setStars] = useState(loadProgress);
   const [hud, setHud] = useState({ phase: "swimming", drags: 0, par: 0, held: false, lane: null, locked: false, speed: 0 });
-  const [photo, setPhoto] = useState(null); // { src, win, drags, par }
+  const [result, setResult] = useState(null); // { stars, drags, par, side }
 
   const game = useMemo(
     () => createGame(play.free ? { free: play.free, seed: play.seed } : { level: play.level }),
@@ -51,7 +46,7 @@ export default function SwimLanes({ active = true }) {
   );
 
   useEffect(() => {
-    setPhoto(null);
+    setResult(null);
     const layout = createLayout();
     const pool = createPool(canvas.current, layout);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -59,7 +54,7 @@ export default function SwimLanes({ active = true }) {
     let before = 0;
     let detach = null;
     let shown = "";
-    let taken = false;
+    let shownCard = false;
 
     const draw = (dt) => {
       const view = game.view();
@@ -80,13 +75,13 @@ export default function SwimLanes({ active = true }) {
         setHud(next);
       }
       if (view.phase !== "won") {
-        if (taken) setPhoto(null);
-        taken = false;
-      } else if (!taken && view.phaseTime >= (motion.matches ? PHOTO_AT_REDUCED : PHOTO_AT)) {
-        taken = true;
-        // Take the picture before the flash is drawn over it.
-        pool.draw({ ...view, phaseTime: Math.min(view.phaseTime, PHOTO_AT) }, 0, motion.matches);
-        setPhoto({ src: canvas.current.toDataURL("image/jpeg", 0.85), win: view.win, drags: view.drags, par: view.par });
+        if (shownCard) setResult(null);
+        shownCard = false;
+      } else if (!shownCard && view.phaseTime >= (motion.matches ? CARD_AT_REDUCED : CARD_AT)) {
+        shownCard = true;
+        const { win, drags, par } = view;
+        // On a wide screen the card sits beside the gold line instead of on top of it.
+        setResult({ stars: win.stars, drags, par, side: win.a + win.b * 5.5 > 25 ? "left" : "right" });
         if (play.level) setStars(saveStars(play.level, view.win.stars));
       }
     };
@@ -133,7 +128,7 @@ export default function SwimLanes({ active = true }) {
   };
   const again = (e) => {
     game.restart();
-    setPhoto(null);
+    setResult(null);
     toPool(e);
   };
   const open = (e, next) => {
@@ -170,21 +165,18 @@ export default function SwimLanes({ active = true }) {
           role="application"
           aria-label="Pool with 12 lanes. Up and down pick a lane, left and right change its speed, space slows the pool."
         />
-        {photo && (
-          <div className="swim-card" role="dialog" aria-label="One line!" onKeyDown={ignoreRepeats}>
-            <img src={photo.src} alt="All twelve swimmers on one gold line" />
-            <div className="swim-card-text">
-              <Stars count={photo.win.stars} />
-              <p><b>{lean(photo.win)}</b></p>
-              <p>{plural(photo.drags, "drag")}, par {photo.par}. All 12 caps within {photo.win.gap.toFixed(2)} m of straight.</p>
-              <div className="swim-row">
-                <button onClick={again}>Play again</button>
-                {play.free
-                  ? <button className="is-main" autoFocus onClick={() => free()}>New pool</button>
-                  : nextLevel
-                    ? <button className="is-main" autoFocus onClick={(e) => open(e, { level: nextLevel })}>Level {nextLevel}</button>
-                    : <button className="is-main" autoFocus onClick={() => free()}>Free play</button>}
-              </div>
+        {result && (
+          <div className={`swim-card is-${result.side}`} role="dialog" aria-label="Congrats!" onKeyDown={ignoreRepeats}>
+            <h2>Congrats!</h2>
+            <Stars count={result.stars} />
+            <p>All 12 in one line with {plural(result.drags, "drag")}.</p>
+            <div className="swim-row">
+              <button onClick={again}>Play again</button>
+              {play.free
+                ? <button className="is-main" autoFocus onClick={() => free()}>New pool</button>
+                : nextLevel
+                  ? <button className="is-main" autoFocus onClick={(e) => open(e, { level: nextLevel })}>Level {nextLevel}</button>
+                  : <button className="is-main" autoFocus onClick={() => free()}>Free play</button>}
             </div>
           </div>
         )}

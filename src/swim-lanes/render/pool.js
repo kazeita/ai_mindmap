@@ -14,8 +14,7 @@ const LINE_FROM = 0.15 // the gold line starts in lane 1...
 const LINE_TO = 1.35 // ...and reaches lane 12
 const HEAD_EASE = 0.45
 const SPLASH = 0.9
-export const PHOTO_AT = 2.1
-const FLASH = 0.35
+export const CARD_AT = 1.8 // the congrats card may come up
 const REWIND = 0.8
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
@@ -268,7 +267,7 @@ export function createPool(canvas, layout) {
 
   function drawSplash(lane, x, y, age) {
     if (age <= 0) return
-    // Drops fly out and stay up, so that they are in the photo.
+    // Drops fly out and stay up, like confetti.
     const out = ease(age / SPLASH)
     for (let k = 0; k < 7; k++) {
       const angle = -1.1 + k * 0.37
@@ -350,12 +349,6 @@ export function createPool(canvas, layout) {
       ctx.globalAlpha = 1
       if (won && !reduced) drawSplash(lane, x, y, since)
     })
-
-    const flash = view.phaseTime - PHOTO_AT
-    if (won && !reduced && flash > 0 && flash < FLASH) {
-      ctx.fillStyle = `rgba(255,255,255,${0.75 * (1 - flash / FLASH)})`
-      ctx.fillRect(0, 0, layout.w, layout.h)
-    }
   }
 
   return { resize, draw }
