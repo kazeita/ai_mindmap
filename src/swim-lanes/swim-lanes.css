@@ -80,6 +80,11 @@
 @media (max-height:480px){
   .swim-top{padding-block:4px}
   .swim-bottom{padding-block:4px}
+  /* a phone held sideways: photo and text side by side */
+  .swim-card{display:flex;align-items:center;gap:8px;width:min(680px,calc(100% - 32px))}
+  .swim-card img{flex:1 1 55%;min-width:0;width:55%}
+  .swim-card-text{flex:1 1 45%}
+  .swim-card .swim-stars{float:none;display:block;margin-bottom:6px}
 }
 @media (prefers-reduced-motion:reduce){
   .swim-card{animation:none;transform:translate(-50%,-50%)}
