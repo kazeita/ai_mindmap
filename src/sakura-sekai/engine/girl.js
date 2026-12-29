@@ -95,7 +95,7 @@ export function createGirl(ctx) {
   const mixed = new Float32Array(16), unit = (v) => Math.max(0, Math.min(1, v)), smooth = (v) => { v = unit(v); return v * v * (3 - 2 * v); };
   const add = (pose, w) => { if (w > 0) for (let i = 0; i < 16; i++) mixed[i] += pose[i] * w; };
   let stride = 0, landed = 9, weight = 0, smile = 0, lead = 1, tilt = 0, low = 0, mouth = false;
-  const last = new THREE.Vector3(1e9, 0, 0), grip = new THREE.Vector3();
+  const last = new THREE.Vector3(1e9, 0, 0);
   const offs = [
     events.on("jump", () => { lead = -lead; }),
     events.on("land", ({ hit = 0.4 }) => { landed = 0; weight = 0.55 + hit * 0.45; }),
@@ -174,7 +174,7 @@ export function createGirl(ctx) {
     // The stage moves her like an actor; null gives her back to the player. Read every frame:
     //   pose, left / right: a place for that hand [x, y, z, elbow out, wrist] in her own space,
     //   look: a point in the world, face: { happy, relaxed, surprised, angry, sad, aa }, talk: seconds left,
-    //   tilt: of the head, bare: without the necklace, hold: she holds the stone up in her right hand
+    //   tilt: of the head, bare: without the necklace, lift: a point in the world the stone floats up to
     act(a) { actor = a; },
     cut() { if (vrm) { group.updateMatrixWorld(); strata.draw(group.position); } }, // into her 80 layers, just before each picture
     update(dt, t) {
@@ -189,8 +189,7 @@ export function createGirl(ctx) {
       if (fresh) { vrm.humanoid.update(); group.updateMatrixWorld(true); vrm.springBoneManager?.reset(); }
       if (dt > 0) vrm.update(Math.min(dt, 0.04));
       worn.group.visible = g.necklace && !actor?.bare;
-      if (actor?.hold) { const hand = J.sides[1].hand.node; hand.updateWorldMatrix(true, false); hand.localToWorld(grip.set(-0.075, 0.0, 0.012)); }
-      worn.update(dt, actor?.hold ? grip : null);
+      worn.update(dt, actor?.lift ?? null);
     },
     dispose() { gone = true; necklace.dispose(); strata.dispose(); offs.forEach((f) => f?.()); if (vrm) VRMUtils.deepDispose(vrm.scene); },
   };

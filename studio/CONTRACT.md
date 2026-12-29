@@ -86,10 +86,10 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `post.freeze(x, y, z)`: keeps the picture on screen, and a wave of light from there wipes it away; `palette.js` calls it on "moon" and then changes the night at once. `shared.uWave` is the wave's middle and how far it has come (below 0: none).
 - `world.frame(by)`: the two boughs in the corners of the title, null hides them.
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
-- `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
-- `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
+- `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole. `sky.hole {x, y, size, tilt}`: where the gap is on the moon, in half widths of the moon and degrees; the stone fits it in the story.
+- `girl.act({ pose, left, right, look, face, talk, tilt, bare, lift, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
-- `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
+- `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. A picture's `place(u)` runs after Ten-chan has moved, for a camera that has to line up with her. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
 - `sound.play(name, options)`: one-off sounds. `sound.mute(boolean)`.
 
 ## Events
@@ -98,11 +98,11 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 ## Graphics level and version
 
-The player picks Low, Medium or High on the title and the end card (`sakura.graphics` in localStorage). Another level makes the whole world again. Without a pick, `index.js` guesses from the graphics card and may go down by itself (`sakura.auto`); it never goes below what the player picked. `?quality=` wins over both. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
+Everyone starts on High, phones too. The player can pick Low, Medium or High on the title and the end card; `level.js` keeps the pick in localStorage. Another level makes the whole world again. A slow device keeps its level: `adapt` in `index.js` first draws fewer petals and blossom sprays and every other picture of the lake's mirror (`detail`; phones start at 0.75), then gives up sharpness. The next visit starts one level lower only if the page broke down while it was loading, or if the game stayed under 15 pictures a second with everything turned down. A graphics card that is taken away makes the world again. `?quality=` wins over all of it. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
 
 ## Budgets
 
-| | low (phones) | mid (most laptops) | high |
+| | low | mid | high (the default) |
 | --- | --- | --- | --- |
 | draw calls | 90 | 170 | 240 |
 | triangles | 160k | 450k | 900k |

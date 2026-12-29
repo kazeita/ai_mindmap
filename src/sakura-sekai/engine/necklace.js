@@ -48,9 +48,9 @@ export function createNecklace(ctx) {
 
   // A small halo round the stone she wears. It adds light and hides nothing.
   const haloGeo = new THREE.PlaneGeometry(2, 2), haloMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uGlow: glow, uDisc: { value: palette.color.disc }, uTime: look.uniforms.uTime },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uGlow: glow, uFull: { value: 1 }, uDisc: { value: palette.color.disc }, uTime: look.uniforms.uTime },
     vertexShader: "varying vec2 vAt; void main() { vAt = position.xy; vec4 p = viewMatrix * modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); p.xyz += normalize(-p.xyz) * 0.05; p.xy += position.xy * 0.17; gl_Position = projectionMatrix * p; }",
-    fragmentShader: "uniform float uGlow, uTime; uniform vec3 uDisc; varying vec2 vAt; void main() { float r = dot(vAt, vAt); gl_FragColor = vec4(uDisc * (exp(-r * 9.0) - 0.0002) * smoothstep(1.0, 0.5, r) * (0.10 + 0.34 * uGlow) * (0.92 + 0.08 * sin(uTime * 1.6)), 1.0); }",
+    fragmentShader: "uniform float uGlow, uFull, uTime; uniform vec3 uDisc; varying vec2 vAt; void main() { float r = dot(vAt, vAt); gl_FragColor = vec4(uDisc * (exp(-r * 9.0) - 0.0002) * smoothstep(1.0, 0.5, r) * uFull * (0.10 + 0.34 * uGlow) * (0.92 + 0.08 * sin(uTime * 1.6)), 1.0); }",
   });
   owned.push(haloGeo, haloMat);
 
@@ -74,10 +74,11 @@ export function createNecklace(ctx) {
   function cord(points, { thick = 0.0036, closed = false, sections = 72, swing = { value: new THREE.Vector3() } } = {}) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)), closed, "centripetal");
     const geo = new THREE.TubeGeometry(curve, sections, thick, 7, closed), n = geo.attributes.position.count, loose = new Float32Array(n), uv = geo.attributes.uv, long = curve.getLength(), last = closed ? points.length : points.length - 1;
+    const give = (k) => points[closed ? (k + points.length) % points.length : Math.max(0, Math.min(last, k))][3] ?? 0;
     for (let i = 0; i < n; i++) {
-      // Which control point this vertex lies at.
-      const u = uv.getX(i), t = curve.getUtoTmapping(u, null) * last, a = Math.min(last - 1, Math.floor(t)), f = t - a, l0 = points[a % points.length][3] ?? 0, l1 = points[(a + 1) % points.length][3] ?? 0;
-      loose[i] = l0 + (l1 - l0) * f; uv.setX(i, (u * long) / (thick * 9));
+      // Which control point this vertex lies at. In between it is as smooth as the curve itself, or a pulled cord has corners.
+      const u = uv.getX(i), t = curve.getUtoTmapping(u, null) * last, a = Math.min(last - 1, Math.floor(t)), f = t - a, l0 = give(a - 1), l1 = give(a), l2 = give(a + 1), l3 = give(a + 2);
+      loose[i] = l1 + 0.5 * f * (l2 - l0 + f * (2 * l0 - 5 * l1 + 4 * l2 - l3 + f * (3 * (l1 - l2) + l3 - l0))); uv.setX(i, (u * long) / (thick * 9));
     }
     geo.setAttribute("loose", new THREE.BufferAttribute(loose, 1));
     const mat = cordShader(swing), mesh = new THREE.Mesh(geo, mat);
@@ -104,11 +105,11 @@ export function createNecklace(ctx) {
 
     // It hangs on a spring: it lags behind her as she jumps, and never sinks into her.
     const was = new THREE.Vector3(), speed = new THREE.Vector3(), before = new THREE.Vector3(), off = new THREE.Vector3(), push = new THREE.Vector3(), turn = new THREE.Quaternion(), upright = new THREE.Quaternion();
-    let fresh = true, held = 0;
+    let fresh = true, lifted = 0;
     return {
       group, piece,
-      // hand: where her fingers hold it up, in the world, or null.
-      update(dt, hand) {
+      // lift: where the stone floats up to, in the world, or null.
+      update(dt, lift) {
         chest.localToWorld(w.copy(knot));
         if (dt > 0) {
           if (fresh || w.distanceToSquared(was) > 4) { before.set(0, 0, 0); off.set(0, 0, 0); speed.set(0, 0, 0); was.copy(w); }
@@ -119,15 +120,18 @@ export function createNecklace(ctx) {
         chest.getWorldQuaternion(turn).invert();
         v.copy(off).applyQuaternion(turn); v.z = Math.max(v.z, -0.004); v.y = Math.max(v.y, -0.006);
         v.z += Math.max(0, v.y) * 0.55; // it swings out on its cord as it lifts
-        held += ((hand ? 1 : 0) - held) * (1 - Math.exp(-dt * 6));
-        if (hand) { chest.worldToLocal(push.copy(hand)).sub(knot); v.lerp(push, held); }
+        lifted += ((lift ? 1 : 0) - lifted) * (1 - Math.exp(-dt * 6));
+        if (lift) { chest.worldToLocal(push.copy(lift)).sub(knot); v.lerp(push, lifted); }
         swing.value.copy(v); piece.position.copy(knot).add(v);
         // Upright in the world, and flat against her when it rests.
-        piece.quaternion.slerpQuaternions(piece.quaternion.identity(), upright.copy(turn).multiply(face), held);
+        piece.quaternion.slerpQuaternions(piece.quaternion.identity(), upright.copy(turn).multiply(face), lifted);
+        haloMat.uniforms.uFull.value = 1 - lifted; // up there it would hide the shape of the stone
+        bead.getWorldPosition(at);
       },
     };
   }
-  const face = new THREE.Quaternion(); // which way a stone that is held up looks: set by the stage
+  const face = new THREE.Quaternion(); // which way a floating stone looks: set by the stage
+  const at = new THREE.Vector3();      // where the stone she wears is in the world
 
-  return { glow, face, stone, cord, wear, HOLE, dispose() { owned.forEach((o) => o.dispose()); } };
+  return { glow, face, at, SIZE, stone, cord, wear, HOLE, dispose() { owned.forEach((o) => o.dispose()); } };
 }

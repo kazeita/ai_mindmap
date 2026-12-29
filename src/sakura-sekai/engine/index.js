@@ -22,19 +22,9 @@ import { createRiver } from "./river.js";
 import { createLake } from "./lake.js";
 import { createSound } from "./sound.js";
 import { createPost } from "./post.js";
+import { QUALITY, opened, tooMuch } from "./level.js";
 
-export const QUALITY = ["low", "mid", "high"];
 const MAX_RATIO = { low: 1.5, mid: 1.25, high: 1.75 };
-const MEMORY = "sakura.auto"; // the level a slow device goes down to by itself. What the player picks is kept in SakuraWolves.jsx
-
-// A first guess for this device. After that the frame rate decides: see `adapt`.
-function guessQuality(gl, coarse) {
-  try { const saved = localStorage.getItem(MEMORY); if (QUALITY.includes(saved)) return saved; } catch { /* storage is off */ }
-  if (coarse) return "low";
-  const info = gl.getExtension("WEBGL_debug_renderer_info");
-  const card = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  return /RTX|GTX|Radeon (RX|Pro)|Apple M\d|\bArc\b/i.test(card) ? "high" : "mid";
-}
 
 function createBus() {
   const map = new Map();
@@ -60,7 +50,7 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   const ctx = {
     THREE, renderer, scene, camera, canvas, debug, coarse, reducedMotion,
     art: ART, story: STORY, events: createBus(), rng: mulberry(20260401), grove: makeGrove(),
-    quality: QUALITY.includes(quality) ? quality : guessQuality(renderer.getContext(), coarse),
+    quality: QUALITY.includes(quality) ? quality : "high",
     view: { yaw: 0, pitch: 0.05 },
     // Uniform objects that every shader can use as they are.
     shared: {
@@ -129,18 +119,21 @@ export function createGame(canvas, { debug = false, quality } = {}) {
     ctx.input.endFrame();
   }
 
-  // Slow device: lose sharpness first, then some blossom and petals, and next
-  // time start one level lower. A level the player has picked stays what it is: it only gets a little less sharp.
-  let detail = 1, slow = 0, seen = 0;
+  // A slow device keeps its level. What nobody misses goes first: some blossom and petals, and every other picture of
+  // the lake's mirror. Then sharpness. Phones start without the first of it.
+  let detail = 1, slow = 0, crawl = 0, seen = 0;
+  const softest = devicePixelRatio >= 2 ? 1 : 0.8;
+  function thin() { detail -= 0.25; ctx.events.emit("detail", detail); }
+  if (coarse) thin();
   function adapt(real) {
-    if (++seen < 90) return; // the first frames are always slow
-    slow = real > 1 / 40 ? slow + 1 : Math.max(0, slow - 1);
+    if (++seen === 60) opened(); // it runs
+    if (seen < 90) return; // the first frames are always slow
+    slow = real > 1 / 40 ? slow + 1 : Math.max(0, slow - 1); crawl = real > 1 / 15 ? crawl + 1 : Math.max(0, crawl - 1);
     if (slow < 45) return;
-    slow = 0; seen = 45;
-    if (ratio > (quality ? 1 : 0.8)) { ratio = Math.max(quality ? 1 : 0.8, ratio * 0.82); resize(); }
-    else if (quality) return;
-    else if (detail > 0.5) { detail -= 0.25; ctx.events.emit("detail", detail); }
-    else if (ctx.quality !== "low") try { localStorage.setItem(MEMORY, QUALITY[QUALITY.indexOf(ctx.quality) - 1]); } catch { /* storage is off */ }
+    const barely = crawl > 30; slow = crawl = 0; seen = 45;
+    if (detail > 0.5) thin();
+    else if (ratio > softest) { ratio = Math.max(softest, ratio * 0.82); resize(); }
+    else if (barely) tooMuch(ctx.quality); // under 15 pictures a second, with nothing left to give up
   }
 
   function frame(now) {
