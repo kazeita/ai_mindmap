@@ -20,22 +20,25 @@ export const roundSpeed = (v) =>
 // off: boats knocked off course, also the par. slant: metres from lane 1 to lane 12.
 // maxSlant: how far a winning line may lean, in metres per lane. 0 means straight across only.
 // rings: show where the 12 are meant to meet.
+// Straight across is a stricter rule than any slant, so those levels get a wider tolerance.
 // The seeds of levels 1, 3 and 7 are hand picked: clear mistakes, and locks spread across the pool.
 export const LEVELS = [
-  { level: 1, off: 1, locks: 0, tolerance: 3, slant: 0, maxSlant: 0, rings: true, seed: 580 },
-  { level: 2, off: 2, locks: 0, tolerance: 3, slant: 0, maxSlant: 0, rings: true, seed: 2 },
-  { level: 3, off: 2, locks: 3, tolerance: 3, slant: 0, maxSlant: 0, rings: false, seed: 269 },
-  { level: 4, off: 3, locks: 3, tolerance: 3, slant: 0, maxSlant: 0, rings: false, seed: 4 },
-  { level: 5, off: 3, locks: 3, tolerance: 2.5, slant: 0, maxSlant: 0, rings: false, seed: 5 },
-  { level: 6, off: 4, locks: 3, tolerance: 2.5, slant: 0, maxSlant: 0, rings: false, seed: 6 },
+  { level: 1, off: 1, locks: 0, tolerance: 3.5, slant: 0, maxSlant: 0, rings: true, seed: 580 },
+  { level: 2, off: 2, locks: 0, tolerance: 3.5, slant: 0, maxSlant: 0, rings: true, seed: 2 },
+  { level: 3, off: 2, locks: 3, tolerance: 3.5, slant: 0, maxSlant: 0, rings: false, seed: 269 },
+  { level: 4, off: 3, locks: 3, tolerance: 3.5, slant: 0, maxSlant: 0, rings: false, seed: 4 },
+  { level: 5, off: 3, locks: 3, tolerance: 3, slant: 0, maxSlant: 0, rings: false, seed: 5 },
+  { level: 6, off: 4, locks: 3, tolerance: 3, slant: 0, maxSlant: 0, rings: false, seed: 6 },
   { level: 7, off: 4, locks: 4, tolerance: 2.5, slant: 12, maxSlant: MAX_SLANT, rings: true, seed: 1017 },
   { level: 8, off: 5, locks: 4, tolerance: 2.5, slant: -15, maxSlant: MAX_SLANT, rings: false, seed: 8 },
   { level: 9, off: 5, locks: 4, tolerance: 2, slant: 18, maxSlant: MAX_SLANT, rings: false, seed: 9 },
   { level: 10, off: 6, locks: 4, tolerance: 2, slant: -20, maxSlant: MAX_SLANT, rings: false, seed: 10 },
 ];
 
-// What free play accepts.
+// What free play accepts. Tolerances are for lines straight across or for diagonals.
 export const FREE = { minOff: 1, maxOff: 12, minTolerance: 2, maxTolerance: 5 };
+export const freeTolerance = (diagonal) => (diagonal ? 3 : 3.5);
+export const minFreeTolerance = (off, diagonal) => (off < FREE.maxOff ? FREE.minTolerance : diagonal ? 3 : 4);
 
 export function seededRandom(seed) {
   let s = seed >>> 0;
@@ -138,9 +141,9 @@ export function makeLevel(level) {
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
 // Straight across unless diagonal is on. A diagonal leans at least 6 m, so that the slant shows.
-export function makeFree({ off = 3, tolerance = 3, diagonal = false } = {}, seed = 1) {
+export function makeFree({ off = 3, tolerance, diagonal = false } = {}, seed = 1) {
   const count = clamp(Math.round(off), FREE.minOff, FREE.maxOff);
-  const width = clamp(tolerance, count === 12 ? 3 : FREE.minTolerance, FREE.maxTolerance);
+  const width = clamp(tolerance ?? freeTolerance(diagonal), minFreeTolerance(count, diagonal), FREE.maxTolerance);
   const random = seededRandom(seed ^ 0x5eed);
   const size = 6 + Math.round(random() * 14), way = random() < 0.5 ? -1 : 1;
   const line = diagonal ? { slant: way * size, maxSlant: MAX_SLANT } : { slant: 0, maxSlant: 0 };
