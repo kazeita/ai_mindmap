@@ -8,7 +8,7 @@ import { createPool, CARD_AT } from "./render/pool.js";
 import "./swim-lanes.css";
 
 // Levels people can open. The rest are in the table but not balanced yet.
-const OPEN = [1, 3];
+const OPEN = [1, 3, 7];
 const CARD_AT_REDUCED = 0.8;
 
 const newSeed = () => Math.floor(Math.random() * 1e9);
@@ -22,22 +22,24 @@ function Stars({ count }) {
   );
 }
 
+// Keep these under about 45 characters: the header gives them one line on a phone.
 function hint(play, hud) {
-  if (hud.phase === "rewinding") return "Someone touched the wall. Back to the start!";
+  if (hud.phase === "rewinding") return "Shore reached. Drifting back for another go";
   if (hud.lane !== null && hud.locked) return `Lane ${hud.lane + 1} is locked, and already on course`;
   if (hud.held) return "Slow while you hold";
-  if (play.level === 1) return "Drag lanes so all 12 caps meet their rings";
-  if (play.level === 3) return "Locked swimmers are on course. Who isn't?";
-  return "Get all 12 caps on one straight line, at any angle";
+  if (play.level === 1) return "Drag lanes to line up all 12, straight across";
+  if (play.level === 3) return "Locked boats will line up straight across";
+  if (play.level === 7) return "New: from here on, the line can lean";
+  return hud.leans ? "Line up all 12 boats, at any angle" : "Line up all 12 boats, straight across";
 }
 
 export default function SwimLanes({ active = true }) {
   const stage = useRef(null);
   const canvas = useRef(null);
   const [play, setPlay] = useState({ level: OPEN[0] });
-  const [options, setOptions] = useState({ off: 4, tolerance: 3 });
+  const [options, setOptions] = useState({ off: 4, tolerance: 3, diagonal: false });
   const [stars, setStars] = useState(loadProgress);
-  const [hud, setHud] = useState({ phase: "swimming", drags: 0, par: 0, held: false, lane: null, locked: false, speed: 0 });
+  const [hud, setHud] = useState({ phase: "swimming", drags: 0, par: 0, leans: false, held: false, lane: null, locked: false, speed: 0 });
   const [result, setResult] = useState(null); // { stars, drags, par, side }
 
   const game = useMemo(
@@ -64,10 +66,11 @@ export default function SwimLanes({ active = true }) {
         phase: view.phase,
         drags: view.drags,
         par: view.par,
+        leans: view.maxSlant > 0,
         held: view.slow,
         lane,
-        locked: lane !== null && view.swimmers[lane].locked,
-        speed: lane === null ? 0 : view.swimmers[lane].speed,
+        locked: lane !== null && view.boats[lane].locked,
+        speed: lane === null ? 0 : view.boats[lane].speed,
       };
       const key = JSON.stringify(next);
       if (key !== shown) {
@@ -137,7 +140,7 @@ export default function SwimLanes({ active = true }) {
   };
   const free = (change = {}) => {
     const next = { ...options, ...change };
-    // With the whole pool off course there is less time per swimmer, so allow a looser line.
+    // With the whole pool off course there is less time per boat, so allow a looser line.
     if (next.off === LANES) next.tolerance = Math.max(3, next.tolerance);
     setOptions(next);
     setPlay({ free: next, seed: newSeed() });
@@ -163,7 +166,7 @@ export default function SwimLanes({ active = true }) {
           className="swim-pool"
           tabIndex={0}
           role="application"
-          aria-label="Pool with 12 lanes. Up and down pick a lane, left and right change its speed, space slows the pool."
+          aria-label="Water with 12 boats, one in each lane. Up and down pick a lane, left and right change its speed, space slows everything down."
         />
         {result && (
           <div className={`swim-card is-${result.side}`} role="dialog" aria-label="Congrats!" onKeyDown={ignoreRepeats}>
@@ -173,7 +176,7 @@ export default function SwimLanes({ active = true }) {
             <div className="swim-row">
               <button onClick={again}>Play again</button>
               {play.free
-                ? <button className="is-main" autoFocus onClick={() => free()}>New pool</button>
+                ? <button className="is-main" autoFocus onClick={() => free()}>New boats</button>
                 : nextLevel
                   ? <button className="is-main" autoFocus onClick={(e) => open(e, { level: nextLevel })}>Level {nextLevel}</button>
                   : <button className="is-main" autoFocus onClick={() => free()}>Free play</button>}
@@ -221,6 +224,10 @@ export default function SwimLanes({ active = true }) {
                 type="range" min={FREE.minTolerance} max={FREE.maxTolerance} step={0.5} value={options.tolerance}
                 onChange={(e) => free({ tolerance: Number(e.target.value) })}
               />
+            </label>
+            <label className="is-switch">
+              <input type="checkbox" role="switch" checked={options.diagonal} onChange={(e) => free({ diagonal: e.target.checked })} />
+              Diagonal lines
             </label>
           </div>
         )}
