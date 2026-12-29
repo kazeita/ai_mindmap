@@ -17,7 +17,7 @@ export function createPost(ctx) {
   main.depthTexture.type = THREE.UnsignedIntType;
   const LEVELS = low ? 4 : 6;
   const down = Array.from({ length: LEVELS }, () => target()), up = Array.from({ length: LEVELS - 1 }, () => target());
-  const shaft = target(), blur = low ? null : target(), nook = low ? null : target(), calm = low ? null : target(), mist = low || !half ? null : target({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), haze = low || !half ? null : target({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const shaft = target(), blur = low ? null : target(), nook = low ? null : target(), calm = low ? null : target();
   // The last picture of the night before, see `freeze`.
   const before = target({ type: THREE.UnsignedByteType }), beforeAt = new THREE.Matrix4(), toWorld = new THREE.Matrix4(), front = new THREE.Vector4(0, 0, 0, -1);
 
@@ -83,30 +83,6 @@ export function createPost(ctx) {
       gl_FragColor = vec4(shade / float(SHADE), 0.0, 0.0, 1.0);
     }`, { SHADE: quality === "high" ? 10 : 6 });
   const settle = nook && pass({ tex: { value: nook.texture }, px: V2() }, "uniform sampler2D tex; uniform vec2 px; void main(){ vec2 m = vUv - px * 0.5; gl_FragColor = (texture2D(tex, m - px) + texture2D(tex, m + px) + texture2D(tex, m + vec2(px.x, -px.y)) + texture2D(tex, m + vec2(-px.x, px.y))) * 0.25; }");
-  // Moonlight in the air. A line is followed from the eye into the picture; at every step the printed shadow of the trees
-  // says whether the moon gets there, and drifting mist says how much there is to light up. alpha: how far it could go.
-  const air = mist && pass({ ...ctx.look.uniforms, depth: T(), back: { value: back }, eye: { value: camera.position }, ahead: { value: new THREE.Vector3() } }, /* glsl */ `
-    uniform highp sampler2D depth; uniform mat4 back; uniform vec3 eye, ahead; uniform highp sampler3D uBillow; ${ctx.look.glsl.pars}
-    void main() {
-      vec4 w = back * vec4(vec3(vUv, texture2D(depth, vUv).r) * 2.0 - 1.0, 1.0); vec3 V = w.xyz / w.w - eye; float far = length(V); V /= far;
-      ivec2 c = ivec2(gl_FragCoord.xy) & 3; float n = (float((((c.x ^ c.y) & 1) << 3) | ((c.y & 1) << 2) | (((c.x ^ c.y) & 2)) | ((c.y & 2) >> 1)) + 0.5) / 16.0;
-      float m = max(dot(V, uMoonDir), 0.0), end = min(far, 58.0), was = 0.6, lit = 0.0, veil = 0.0;
-      for (int i = 0; i < MARCH; i++) { // short steps close by, long ones far off
-        float t = (float(i) + n) / float(MARCH), at = 0.6 + (end - 0.6) * t * (0.35 + 0.65 * t), len = max(at - was, 0.0); was = at; vec3 p = eye + V * at;
-        float grove = smoothstep(46.0, 30.0, length(p.xz)), puff = texture(uBillow, p * vec3(0.055, 0.09, 0.055) + vec3(uTime * 0.006, 0.0, uTime * 0.004)).b;
-        float gap = printedOnce(p), shade = moonLeft(p);
-        // Only what falls through a gap under the crowns shows as a shaft. In the open there is nothing dark to show it.
-        lit += len * grove * gap * smoothstep(0.92, 0.45, shade) * (0.35 + 1.3 * smoothstep(0.30, 0.65, puff)) * smoothstep(1.0, 5.0, at);
-        veil += len * exp(-max(p.y, 0.0) * 2.1) * smoothstep(0.42, 0.72, puff) * smoothstep(5.0, 16.0, at) * (0.35 + 0.65 * gap); // mist that lies on the water
-      }
-      vec3 c1 = uMoon * uMoonPower * lit * (0.0040 + 0.017 * pow(m, 3.0)) + mix(uMist, uMoon, 0.4) * veil * (0.0022 + 0.006 * pow(m, 4.0));
-      gl_FragColor = vec4(min(c1, vec3(0.45)), dot(V, ahead) * far);
-    }`, { MARCH: quality === "high" ? 22 : 14, LOW_LIGHT: "" });
-  // Sixteen neighbours make one smooth value, but only those that lie as deep, or light would leak over every edge.
-  const still = mist && pass({ tex: { value: mist.texture } }, /* glsl */ `
-    uniform sampler2D tex; void main() { ivec2 at = ivec2(gl_FragCoord.xy), most = textureSize(tex, 0) - 1; float z = texelFetch(tex, at, 0).a, sum = 0.0; vec3 c = vec3(0.0);
-      for (int i = -2; i < 2; i++) for (int j = -2; j < 2; j++) { vec4 v = texelFetch(tex, clamp(at + ivec2(i, j), ivec2(0), most), 0); float w = 1e-3 + exp(-abs(v.a - z) / (0.06 * z + 0.05)); c += v.rgb * w; sum += w; }
-      gl_FragColor = vec4(c / sum, z); }`);
   const lens = blur && pass({ tex: T(), depth: T(), px: V2(), focus: { value: new THREE.Vector4() } }, /* glsl */ `
     uniform sampler2D tex, depth; uniform vec2 px; uniform vec4 focus; // distance, amount, near, far
     float away(vec2 uv) { float z = texture2D(depth, uv).r * 2.0 - 1.0; return 2.0 * focus.z * focus.w / (focus.w + focus.z - z * (focus.w - focus.z)); }
@@ -124,11 +100,11 @@ export function createPost(ctx) {
     tex: T(), bloomTex: T(), shaftTex: T(), depth: T(), range: V2(), size: V2(), time: shared.uTime,
     grade: { value: new THREE.Vector4() },  // exposure, contrast, saturation, bloom
     tint: { value: color.shadowTint }, moon: { value: color.moon }, trim: { value: new THREE.Vector4() }, // vignette, grain, flash, fade
-    meetTex: T(), airTex: T(), meetPx: V2(), before: { value: before.texture }, beforeAt: { value: beforeAt }, toWorld: { value: toWorld }, front: { value: front }, eye: { value: camera.position }, moonDir: shared.uMoonDir, disc: { value: color.disc },
+    meetTex: T(), meetPx: V2(), before: { value: before.texture }, beforeAt: { value: beforeAt }, toWorld: { value: toWorld }, front: { value: front }, eye: { value: camera.position }, moonDir: shared.uMoonDir, disc: { value: color.disc },
     her: shared.uGirl, herBox: { value: new THREE.Vector4() }, edge: { value: new THREE.Vector4() },
   }, /* glsl */ `
     #ifdef MEET
-      uniform sampler2D meetTex, airTex; uniform vec2 meetPx;
+      uniform sampler2D meetTex; uniform vec2 meetPx;
     #endif
     uniform sampler2D before; uniform mat4 beforeAt, toWorld; uniform vec4 front; uniform vec3 eye, moonDir, disc, her; uniform vec4 herBox, edge; // where she is on the screen; the way to the moon on the screen, how wide her bright edge is one metre away, its strength
     uniform sampler2D tex, bloomTex, shaftTex, depth; uniform vec2 size, range; uniform float time; uniform vec4 grade, trim; uniform vec3 tint, moon;
@@ -142,14 +118,6 @@ export function createPost(ctx) {
       return toe * w0 + x * (1.0 - w0 - w2) + top * w2;
     }
     float away(vec2 uv) { float z = texture2D(depth, uv).r * 2.0 - 1.0; return 2.0 * range.x * range.y / (range.y + range.x - z * (range.y - range.x)); }
-    #ifdef MEET
-      // The light in the air is worked out for fewer points than the picture has: take the ones that lie as deep as this one.
-      vec3 inAir(float z) {
-        ivec2 most = textureSize(airTex, 0) - 1; vec2 at = vUv * vec2(most + 1) - 0.5, f = fract(at); ivec2 o = ivec2(floor(at)); vec3 c = vec3(0.0); float sum = 0.0;
-        for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec4 v = texelFetch(airTex, clamp(o + k, ivec2(0), most), 0); float w = (k.x == 1 ? f.x : 1.0 - f.x) * (k.y == 1 ? f.y : 1.0 - f.y) * exp(-abs(v.a - z) / (0.08 * z + 0.05)) + 1e-4; c += v.rgb * w; sum += w; }
-        return c / sum;
-      }
-    #endif
     void main() {
       vec3 c = texture2D(tex, vUv).rgb;
       // A caught moon: how long ago the wave of light passed this place (below 0: not yet), and what was here before.
@@ -180,7 +148,6 @@ export function createPost(ctx) {
       #endif
       #ifdef MEET
         c *= mix(vec3(1.0), vec3(0.34, 0.26, 0.46), min(texture2D(meetTex, vUv + meetPx * 0.5).r * 1.5, 0.85));
-        c += inAir(away(vUv));
       #endif
       // Moonlight along her outline: wherever the world right behind her edge is far away. It is as wide close up as from
       // the next tree, so she stands out from any distance.
@@ -235,7 +202,7 @@ export function createPost(ctx) {
       down.forEach((t, i) => t.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1))));
       up.forEach((t, i) => t.setSize(down[i].width, down[i].height));
       shaft.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
-      blur?.setSize(W, H); for (const t of [nook, calm]) t?.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); for (const t of [mist, haze]) t?.setSize(Math.max(2, Math.round(W / 3)), Math.max(2, Math.round(H / 3))); before.setSize(W, H); front.w = -1;
+      blur?.setSize(W, H); for (const t of [nook, calm]) t?.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); before.setSize(W, H); front.w = -1;
     },
     // Keeps the picture that is on screen now; from here on the new night spreads over it.
     freeze(x, y, z) {
@@ -298,10 +265,6 @@ export function createPost(ctx) {
         u.shape.value.set(1 / nook.width, 1 / nook.height, camera.projectionMatrix.elements[5] * 0.5, camera.aspect);
         draw(meet, nook); settle.uniforms.px.value.set(1 / nook.width, 1 / nook.height); draw(settle, calm); f.meetTex.value = calm.texture; f.meetPx.value.set(1 / nook.width, 1 / nook.height);
       }
-      if (air) {
-        camera.getWorldDirection(air.uniforms.ahead.value); air.uniforms.depth.value = main.depthTexture;
-        draw(air, mist); draw(still, haze); f.airTex.value = haze.texture;
-      }
       toWorld.invert();
       f.tex.value = picture; f.bloomTex.value = up[0].texture; f.shaftTex.value = shaft.texture; f.depth.value = main.depthTexture; f.range.value.set(camera.near, camera.far);
       f.grade.value.set(num.exposure, num.contrast, num.saturation, num.bloom);
@@ -319,9 +282,9 @@ export function createPost(ctx) {
       renderer.autoClear = auto;
     },
     dispose() {
-      [main, before, shaft, blur, nook, calm, mist, haze, ...down, ...up].forEach((t) => t?.dispose());
+      [main, before, shaft, blur, nook, calm, ...down, ...up].forEach((t) => t?.dispose());
       main.depthTexture.dispose();
-      [shrink, grow, rays, meet, settle, air, still, lens, finish].forEach((m) => m?.dispose());
+      [shrink, grow, rays, meet, settle, lens, finish].forEach((m) => m?.dispose());
       quad.geometry.dispose();
     },
   };

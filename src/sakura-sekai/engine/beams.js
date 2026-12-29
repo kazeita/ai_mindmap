@@ -4,7 +4,6 @@
 // moonlight comes through and the ones around it don't, a beam hangs in the damp air,
 // from the flowers down to the ground. The moon never changes its direction, so the
 // gaps are looked for once, and each beam is one flat strip that turns to the camera.
-// From the middle level up, post.js follows the moonlight through the air itself, and the strips only add threads to it.
 import { mulberry } from "./grove.js";
 
 export function createBeams(ctx) {
@@ -65,7 +64,7 @@ export function createBeams(ctx) {
         light *= 1.0 - 0.75 * smoothstep(1.5, 0.5, length(eye - to / len * along)) * smoothstep(len + 0.5, len - 0.5, along);
         gl_FragColor = vec4(uDisc * uMoonPower * light * STRONG * exp(-length(eye) * 0.012), 1.0);
       }`,
-    defines: { STRONG: quality === "low" ? "0.17" : "0.07" },
+    defines: { STRONG: "0.17" },
   }));
   mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.layers.set(1); // not in the lake
   return mesh;
