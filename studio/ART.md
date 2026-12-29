@@ -52,7 +52,7 @@ Buildings stay put; you see each light leave. Blossom takes the colour of the ni
 
 ## Trees
 
-Trunks are several stems grown together, with deep valleys between them, and climbing stems, burls and forked roots. Ridged bark whose cracks have real depth close by, moss. Flowers no wider than Mio's hand, in thousands, glowing against the moon.
+Trunks are several stems grown together, with deep valleys between them, burls and great roots. Ridged bark in long plates, never a net of dark cracks, and moss. Flowers no wider than Mio's hand, in thousands, glowing against the moon.
 
 **Blossom is deep, never a pink cloud.** Every heap of flowers is painted from real ones in 80 layers: petals with veins, stamens with pollen, buds, bronze leaves. Four shadows lie on it, from large to small: the crowns above, the next heap, the heap itself, the flower beside it. Light that goes from petal to petal gets pinker, so shade is plum, the edge of the light rose, the top almost white. In the shade and far away the single flowers melt together, or they turn into a dot pattern. Small tufts grow straight out of the bark, never where she walks.
 
@@ -64,7 +64,7 @@ Things that floated up from the city hang where branches caught them: a vending 
 
 ## Light in the air
 
-Only on a PC, like the lofted trunks and the towering clouds: phones keep the earlier look. From the middle level up, moonlight is followed through the air under the trees: it shows only where it falls through a gap, never as a veil over the picture. `post.js` holds it back; if contrast drops against the picture without it, it is too strong.
+The lofted trunks and the towering clouds are only on a PC: phones keep the earlier look. Light under the trees stays in clear beams with dark between them. Following it through all of the air was tried and laid a veil over the picture; petals that react to her were tried and looked like confetti.
 
 ## City and sky
 
@@ -114,6 +114,8 @@ Slow film shots, soft background, faces above the text box. No moon before `tree
 Dark violet glass, at least 75% solid, slanted ends, a hairline of light. White text, pink names, the site's typefaces. In play: moon count, pause, sound; on touch, two round buttons. The timer is a line of light round the moon.
 
 ## Sound
+
+Music: the theme song, `theme.mp3`, 162 beats a minute in D. Every run begins with its opening, then eight bars go round. It is softer in the story, hushed at a treetop while the circle closes, and muffled at once when the necklace is gone. A caught moon rings out in the song's own key.
 
 Below: wind, creaking wood, a far city hum. Above: near silence and one chord; each moon adds a voice. A wolf is breath and a low note on its side.
 

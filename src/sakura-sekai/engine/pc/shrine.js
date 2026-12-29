@@ -37,7 +37,7 @@ export function createShrine(ctx, ground) {
 
   // ---------- the gates ----------
   // One that she walks through, and one out in the lake, as tall as a house of ten floors, that the moon rises behind.
-  const GREAT = { x: AXIS, z: -168, size: 7 }, gates = createGates(ctx, { put: add, kinds: { UPRIGHT, ACROSS, CLEAN, GLOW, GILT, MOSSY, THATCH }, rope, paper, tassel });
+  const GREAT = { x: AXIS, z: -168, size: 6.6 }, gates = createGates(ctx, { put: add, kinds: { UPRIGHT, ACROSS, CLEAN, GLOW, GILT, MOSSY, THATCH }, rope, paper, tassel });
   place.makeTranslation(GATE.x, 0, GATE.z); gates.gate({ half: GATE.half, wood: WOOD, dark: 0x3d3342, stone: STONE });
   size = GREAT.size; place.makeScale(size, size, size).setPosition(GREAT.x, 0, GREAT.z); gates.gate({ half: GATE.half, wood: 0x33223c, dark: 0x1c1428, stone: 0x241c34, great: true }); // it has to stand dark before the moon
   place.identity(); size = 1;

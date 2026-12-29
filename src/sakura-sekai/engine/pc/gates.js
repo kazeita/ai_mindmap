@@ -11,7 +11,7 @@ export const HUNG = [-0.98, 0.98].map((x) => ({ x, y: 2.36, z: 0 })); // where t
 export function createGates({ THREE, quality }, { put, kinds: { UPRIGHT, ACROSS, CLEAN, GLOW, GILT, MOSSY, THATCH }, rope, paper, tassel }) {
   const fine = { low: 0, mid: 1, high: 2 }[quality], loft = createLoft(THREE), V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
   // One piece: lines are given in the gate's own measure.
-  const piece = (line, sides, options, colour, kind, place) => { loft.skin(line, sides, { upright: true, far: 1, ...options }); put(loft.done().geo, colour, kind, place); };
+  const piece = (line, sides, options, colour, kind, place) => { loft.skin(line, sides, { upright: true, far: 1, ...options }); const { geo } = loft.done(), p = geo.attributes.position; put(geo, colour, kind, { ...place, ...(kind === THATCH && { sway: (i) => p.getX(i) }) }); }; // straw lies side by side along x
 
   // half: from the middle to a pillar. great: the one in the lake.
   function gate({ half, wood, dark, stone, great = false }) {
@@ -43,7 +43,7 @@ export function createGates({ THREE, quality }, { put, kinds: { UPRIGHT, ACROSS,
     const tie = [], long = half + (great ? 0.62 : 0.56);
     for (let i = 0; i <= rings; i++) { const u = (i / rings) * 2 - 1, nose = Math.max(0, Math.abs(u) - 0.90) / 0.10; tie.push({ x: u * long, y: 3.36 + 0.035 * nose * nose, z: 0, r: 1, h: 1 - 0.34 * nose ** 1.6, w: 1 - 0.18 * nose }); }
     piece(capped(tie), square, { section: beam(great ? 0.10 : 0.082, great ? 0.155 : 0.128, 0.2) }, wood, ACROSS);
-    for (const s of [-1, 1]) for (const z of [-1, 1]) piece(capped([0, 1].map((t) => ({ x: s * (half - 0.26 + t * 0.10), y: 3.52 + 0.02 * t, z: z * 0.09, r: 1 }))), 8, { section: beam(0.04, 0.07 - 0.0, 0.3) }, dark, CLEAN); // wedges
+    for (const s of [-1, 1]) for (const z of [-1, 1]) piece(capped([0, 1].map((t) => ({ x: s * (half - 0.26 + t * 0.10), y: 3.52 + 0.02 * t, z: z * 0.09, r: 1 }))), 8, { section: beam(0.04, 0.07, 0.3) }, dark, CLEAN); // wedges
     // Two beams on top. They sweep up toward their ends, where they are cut at a slant, and the upper one is a roof.
     const sweep = (u, lift) => lift * (0.30 * u * u + 0.70 * Math.abs(u) ** 3.4);
     for (const [k, w, h, y, lift, colour, kind, ridge, wider] of [[half + 0.80, 0.150, 0.105, 4.33, 0.20, wood, ACROSS, 0, 0.05], [half + 1.10, 0.205, 0.090, 4.53, 0.31, wood, ACROSS, 0, 0.10], [half + 1.22, 0.300, 0.050, 4.665, 0.345, dark, THATCH, 0.13, 0.05]]) {

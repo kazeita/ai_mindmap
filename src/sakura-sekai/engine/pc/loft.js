@@ -2,19 +2,19 @@
 // shape on the way. Every trunk, root, bough and beam in the grove is made like this (world.js,
 // shrine.js): a star of buttresses becomes a rope of grown-together stems and ends as a round limb.
 //
-//   const loft = createLoft(THREE, { far: true })
+//   const loft = createLoft(THREE)
 //   loft.skin(line, sides, options)   line: [{ x, y, z, r, w, h }], r the size there, w and h stretch it sideways and upward
 //     section(angle, p, run, i, cos, sin)   how far the skin is from the middle at an angle, in r (0: to the side, a quarter turn: up),
 //                or two numbers, sideways and upward, for shapes with corners. p.lean: how far the end of a beam is cut at a slant
 //     walk       wood she can stand on: broad and worn flat on top. Its top never moves, or her feet would sink in
 //     upright    sections keep their upper side up, for roots and beams. Without it they turn as little as possible
 //     tiles, swirl   how often the texture goes round, how many metres it is tall, and how far it turns with every metre
-//     slight     a limb or twig that melts away when the camera comes too close to it
+//     slight     a limb or twig that grows thin and is gone when the camera comes too close to it
 //     thin       a twig: slight, and not drawn from far away
 //     far        every how many rings and sides the light version keeps; rings - 1 and sides must be multiples of it
 //   loft.done()  { geo, far }: the geometry, and the triangles of its light version
 //
-// The geometry has position, normal, uv, aWalk (1 under a bough, up to 2 along the middle of its top, -1 for slight wood)
+// The geometry has position, normal, uv, aWalk (1 under a bough, up to 2 along the middle of its top, for slight wood its thickness, below 0)
 // and aFold: 1 on open skin, less in every valley, where light hardly gets in.
 const TAU = Math.PI * 2;
 
@@ -65,7 +65,7 @@ export function createLoft(THREE) {
           v.set(0, 0, 0).addScaledVector(n0, side * r).addScaledVector(b0, lift * (walk && s > 0 ? p.r : r));
         }
         P.push(p.x + v.x, p.y + v.y, p.z + v.z);
-        U.push((k / sides) * around + swirl * run, run / tall); W.push(walk ? 1 + (s > 0 ? 1 - Math.abs(c) : 0) : slight ? -1 : 0);
+        U.push((k / sides) * around + swirl * run, run / tall); W.push(walk ? 1 + (s > 0 ? 1 - Math.abs(c) : 0) : slight ? -p.r : 0);
         if (!i || !k) continue;
         const q = start + i * (sides + 1) + k, o = q - sides - 1;
         I.push(q - 1, o - 1, q, q, o - 1, o);
@@ -95,7 +95,7 @@ export function createLoft(THREE) {
         const at = start + i * (sides + 1) + k; let deep = 0, span = 0;
         for (const [di, dk] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
           const o = (start + Math.max(0, Math.min(rings - 1, i + di * reach)) * (sides + 1) + ((k % sides) + dk * reach + sides) % sides) * 3, x = A[o] - A[at * 3], y = A[o + 1] - A[at * 3 + 1], z = A[o + 2] - A[at * 3 + 2];
-          deep += (x * M[at * 3] + y * M[at * 3 + 1] + z * M[at * 3 + 2]) * (dk ? 1 : 0.5); span += Math.hypot(x, y, z) * (dk ? 1 : 0.5);
+          deep += (x * M[at * 3] + y * M[at * 3 + 1] + z * M[at * 3 + 2]) * (dk ? 1 : 0.5); span += Math.sqrt(x * x + y * y + z * z) * (dk ? 1 : 0.5);
         }
         fold[at] *= Math.min(1.12, Math.max(0.22, 1 - (deep / (span || 1)) * much));
       }
@@ -105,5 +105,5 @@ export function createLoft(THREE) {
     P = []; U = []; W = []; I = []; J = []; seams = [];
     return out;
   }
-  return { skin, done, get triangles() { return I.length / 3; } };
+  return { skin, done };
 }

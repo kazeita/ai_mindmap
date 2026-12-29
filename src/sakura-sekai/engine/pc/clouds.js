@@ -12,9 +12,7 @@ import { mulberry } from "../grove.js";
 
 // The picture is widest in front, where the moon is: more of its pixels lie there than behind her back.
 const TALL = 0.68, MAP = /* glsl */ `
-  float heapAcross(float turn) { float u = turn / 3.14159265; return 0.5 + 0.5 * u * (1.6 - 0.6 * abs(u)); }
-  vec2 heapAt(vec3 d) { return vec2(heapAcross(atan(d.x, -d.z)), (d.y + 0.02) / ${TALL}); }`;
-const across = (turn) => { const u = turn / Math.PI; return 0.5 + 0.5 * u * (1.6 - 0.6 * Math.abs(u)); };
+  float heapAcross(float turn) { float u = turn / 3.14159265; return 0.5 + 0.5 * u * (1.6 - 0.6 * abs(u)); }`;
 const back = (x) => { const s = x * 2 - 1; return (Math.sign(s) * Math.PI * (1.6 - Math.sqrt(Math.max(0, 2.56 - 2.4 * Math.abs(s))))) / 1.2; };
 
 // Where they stand: degrees to the right of the moon, how far away, how wide, how tall (the moon's top is at about 0.62).
@@ -33,7 +31,7 @@ function shape(THREE, low) {
     for (let i = 0; i < NX; i++) {
       const dx = wrap(turns[i] - turn) * far; if (Math.abs(dx) > R) continue;
       for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) {
-        const dy = ((j + 0.5) / NY) * HIGH - y, dz = FAR[0] + ((k + 0.5) / NZ) * (FAR[1] - FAR[0]) - far, deep = r - Math.hypot(dx, dy, dz), at = (k * NY + j) * NX + i;
+        const dy = ((j + 0.5) / NY) * HIGH - y, dz = FAR[0] + ((k + 0.5) / NZ) * (FAR[1] - FAR[0]) - far, deep = r - Math.sqrt(dx * dx + dy * dy + dz * dz), at = (k * NY + j) * NX + i;
         if (deep > -REACH) data[at] = Math.max(data[at], Math.min(255, 127.5 + (deep / REACH) * 127.5));
       }
     }
@@ -107,7 +105,7 @@ export function createClouds({ THREE, paint, quality }) {
         left *= cut; t += step1;
       }
       gl_FragColor = vec4(sqrt(sum), 1.0 - left);
-    }`, { height: wide / 8, small: false, uniforms: { uBillow: { value: billow }, uBody: { value: body } } });
+    }`, { height: wide / 8, small: false, strips: 8, uniforms: { uBillow: { value: billow }, uBody: { value: body } } });
 
   const glsl = /* glsl */ `
     uniform sampler2D uHeaps; ${MAP}

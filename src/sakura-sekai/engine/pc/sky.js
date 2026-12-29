@@ -16,7 +16,6 @@ export function createSky(ctx) {
   const moonSize = () => num.moonSize * (ctx.camera.aspect < 1 ? 0.8 : 1);
 
   const clouds = createClouds(ctx);
-  uniforms.uBillow = { value: clouds.billow }; // soft shapes in space, for whoever needs them
 
   // ---------- dome ----------
   // Drawn after the trees, on the far plane: only the sky you can see costs anything.
@@ -143,7 +142,7 @@ export function createSky(ctx) {
       uniform vec3 uDisc; uniform sampler2D uFace, uBead; uniform float uGap; uniform vec2 uLean; varying vec2 vP; varying vec3 vD;
       float inCut(vec2 p) { return texture2D(uBead, (p - vec2(0.20, 0.10)) / 0.72 + 0.5).r; }
       // The face of the moon. deep: how far below it, for the piece that comes back.
-      vec3 stone(vec2 p, float round1) {
+      vec3 stone(vec2 p) {
         vec4 f = texture2D(uFace, p * 0.5 + 0.5); // brightness, sea, light on the relief with every shadow in it, how open the ground is
         vec3 c = uDisc * mix(1.62, 1.02, f.g); c = mix(c, uMid * 0.60 + uDisc * 0.55, f.g * 0.40);
         c *= (0.66 + 0.70 * f.r) * (0.62 + 0.76 * f.b) * (0.78 + 0.26 * f.a);
@@ -151,7 +150,7 @@ export function createSky(ctx) {
       }
       void main() {
         float r = length(vP), aa = fwidth(r), in1 = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r), round1 = sqrt(max(0.0, 1.0 - r * r));
-        vec3 c = stone(vP, round1) * (0.80 + 0.20 * round1);
+        vec3 c = stone(vP) * (0.80 + 0.20 * round1);
         c = mix(c, uLow * 0.95, 0.36 * smoothstep(0.05, -1.05, vP.y)); // it rises out of the haze of the city
         c += uDisc * 0.20 * pow(1.0 - round1, 3.0);
         // The missing piece. A ray goes in where one looks and is followed until it meets the wall of the cut or comes out into the night behind.
@@ -169,7 +168,7 @@ export function createSky(ctx) {
           vec3 wall = mix(uDisc * vec3(1.95, 1.72, 1.40), mix(uDisc * vec3(0.92, 0.42, 0.36), uMid, 0.35) * 0.62, smoothstep(0.0, 1.0, at)) * (0.74 + 0.16 * line + 0.34 * grit) * (0.80 + 0.35 * dot(n, vec2(0.5, 0.86)));
           vec2 q = vP * 34.0, id = floor(q); float star = step(0.90, hash2(id)) * smoothstep(0.24, 0.0, length(q - id - 0.5 + 0.5 * (vec2(hash2(id + 3.0), hash2(id + 7.0)) - 0.5))) * (0.6 + 0.4 * sin(uTime * 1.7 + hash2(id) * 60.0));
           vec3 night = uTop * 0.30 + uMid * 0.10 * exp(-6.0 * (mouth - 0.5)) + vec3(1.0, 0.95, 0.9) * star * 1.3;
-          vec3 inside = at < 1.5 ? wall : uGap > 0.999 ? night : mix(stone(hit, round1) * 0.9, night, smoothstep(0.4, 1.0, uGap)); // the piece comes up from below
+          vec3 inside = at < 1.5 ? wall : uGap > 0.999 ? night : mix(stone(hit) * 0.9, night, smoothstep(0.4, 1.0, uGap)); // the piece comes up from below
           c = mix(c, inside, open * smoothstep(0.0, 0.06, uGap));
           c += uDisc * (smoothstep(0.10, 0.5, mouth) - smoothstep(0.5, 0.95, mouth)) * (0.85 + 0.2 * sin(uTime * 1.3)) * smoothstep(0.0, 0.2, uGap); // its edge still burns
         }
@@ -294,7 +293,8 @@ function moonFace(paint, uniforms, size) {
 //   paint.volume(size, "void main(){ … vec3(vUv, uSlice) … }")   a block of numbers, drawn one slice after the other
 //   paint.free(texture)                                          for a picture that was only needed to make others
 // Both return a texture. `empty` is the colour under transparent pixels, so edges don't go dark. `ready` runs
-// just before the scene is drawn. More options: half (numbers finer than a colour), repeat, sharp, small (false: no smaller copies).
+// just before the scene is drawn. More options: half (numbers finer than a colour), repeat, sharp, small (false: no smaller copies),
+// strips (draws it in this many pieces, so that a slow picture never holds a weak card for long).
 function createPainter({ THREE, renderer }) {
   const made = [], cam = new THREE.OrthographicCamera(0, 1, 1, 0, -2, 2), flat = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
@@ -318,7 +318,10 @@ function createPainter({ THREE, renderer }) {
     renderer.setRenderTarget(rough || job.target);
     if (job.empty) { quad.material = cover("uniform vec3 e; void main(){ gl_FragColor = vec4(e, 0.0); }", { e: { value: new THREE.Vector3(...job.empty) } }); job.scene.add(quad); }
     else { quad.material = cover(job.fragment, job.uniforms); flat.add(quad); }
-    renderer.render(job.scene ?? flat, cam);
+    if (job.strips) {
+      const { scissor } = job.target; job.target.scissorTest = true;
+      for (let i = 0; i < job.strips; i++) { scissor.set(0, (i * height) / job.strips, width, height / job.strips); renderer.setRenderTarget(job.target); renderer.render(flat, cam); renderer.getContext().flush(); }
+    } else renderer.render(job.scene ?? flat, cam);
     quad.material.dispose(); quad.removeFromParent();
     if (rough) {
       quad.material = cover("uniform sampler2D tex; void main(){ gl_FragColor = texture2D(tex, vUv); }", { tex: { value: rough.texture } }); flat.add(quad);
@@ -343,13 +346,13 @@ function createPainter({ THREE, renderer }) {
     made.push(job); draw(job);
     return t;
   }
-  const again = () => made.forEach(draw); // a phone may drop everything on the card while the tab is away
+  const drop = () => { for (const j of made) if (j.freed) j.target.dispose(); }, again = () => { made.forEach(draw); drop(); }; // a phone may drop everything on the card while the tab is away
   renderer.domElement.addEventListener("webglcontextrestored", again);
   return {
-    shader: (size, fragment, { uniforms, ...options } = {}) => add({ fragment, uniforms }, size, options),
+    shader: (size, fragment, { uniforms, strips, ...options } = {}) => add({ fragment, uniforms, strips }, size, options),
     scene: (size, scene, { empty = [0, 0, 0], ready, ...options } = {}) => add({ scene, empty, ready }, size, options),
     volume: (size, fragment, { uniforms } = {}) => volume(size, fragment, uniforms),
-    free(...textures) { for (const j of made) if (textures.includes(j.target.texture)) j.target.dispose(); }, // it is painted again if it has to be
+    free(...textures) { for (const j of made) if (textures.includes(j.target.texture)) j.freed = true; drop(); }, // it is painted again if it has to be
     dispose() { renderer.domElement.removeEventListener("webglcontextrestored", again); made.forEach((j) => j.target.dispose()); },
   };
 }
