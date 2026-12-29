@@ -2,7 +2,7 @@
 // lanterns, and shows which branch comes next. The ground, and everything that
 // stands on it or hangs in the trees, is in props.js.
 import { AXIS, axisAt, mulberry, pointOn } from "../grove.js";
-import { createBeams } from "./beams.js";
+import { createBeams } from "../beams.js";
 import { createBlossom, petalGrid } from "../blossom.js";
 import { createLoft } from "./loft.js";
 import { createProps } from "./props.js";
@@ -69,7 +69,7 @@ export function createWorld(ctx) {
   const small = () => 0.34 + 0.85 * rnd() ** 2.4; // many little clumps, a few big ones
 
   const woods = grove.trees.map((tree) => {
-    const big = tree.id === 0, H = tree.height, c = tree.crown, turn = rnd() * 6, far = fine ? 3 : 2;
+    const big = tree.id === 0, H = tree.height, c = tree.crown, turn = rnd() * 6, far = fine ? 3 : 2, few = fine === 2 ? 3 : 2; // few: the same for thin limbs, which have fewer sides
     const joints = tree.branches.map((id) => grove.branches[id]).map((b) => ({ y: b.a.y - tree.y - b.ra, x: (b.b.x - b.a.x) / b.length, z: (b.b.z - b.a.z) / b.length }));
     const at = axisAt(tree, H * 0.72); tree.middle = { x: at.x, y: tree.y + H * 0.66, z: at.z };
     const thick = (y) => tree.r * (1 - 0.72 * Math.max(0, y / H)); // the same as trunkAt in jump.js: she and the camera keep that far away
@@ -78,7 +78,7 @@ export function createWorld(ctx) {
     // buttress, where a branch leaves there is a knot, and old wounds have closed into burls and hollows.
     const stems = big ? 11 : 5 + Math.floor(rnd() * 3), size = Array.from({ length: stems }, () => range(0.55, 1.25)), spin = (rnd() < 0.5 ? -1 : 1) * (big ? 0.085 : range(0.15, 0.26));
     const scars = Array.from({ length: big ? 9 : 4 }, (_, i) => ({ an: rnd() * TAU, y: H * range(0.10, 0.62), wide: big ? range(0.35, 0.7) : range(0.20, 0.36), hollow: i % 3 === 0 }));
-    const steps = big ? [28, 72, 96][fine] : [20, 54, 72][fine], sides = big ? [22, 66, 99][fine] : [stems * 3 + (stems % 2), stems * 6, stems * 9][fine], pts = [];
+    const steps = big ? [28, 72, 84][fine] : [20, 54, 60][fine], sides = big ? [22, 66, 81][fine] : [stems * 3 + (stems % 2), stems * 6, stems * 9][fine], pts = [];
     for (let i = 0; i <= steps; i++) {
       const y = -0.9 + (H + 1.4) * (i / steps) ** 1.35, p = axisAt(tree, Math.max(0, y));
       pts.push({ x: p.x, y: tree.y + y, z: p.z, r: thick(y), up: y });
@@ -97,51 +97,20 @@ export function createWorld(ctx) {
       },
     });
 
-    // Some stems never joined it. They come in over the ground as a root, climb round the trunk the other way
-    // and leave it high up as a limb of the crown.
-    const free = big ? [3, 6, 7][fine] : [1, 3, 4][fine], climb = [];
-    for (let k = 0; k < free; k++) {
-      const a0 = ((k + range(-0.2, 0.2)) / free) * TAU + turn * 1.7, way = -Math.sign(spin) * (big ? range(0.10, 0.18) : range(0.26, 0.46)), top = H * range(0.46, 0.72), r0 = tree.r * (big ? range(0.17, 0.26) : range(0.20, 0.30)), long = big ? range(3.4, 5.6) : range(1.7, 2.9), q = [];
-      const n = [3, 9, 12], [n1, n2, n3] = [n.map((x) => x)[fine], [9, 27, 39][fine], [4, 9, 12][fine]];
-      for (let j = 0; j < n1; j++) { // the root
-        const f = 1 - j / n1, a = a0 + 0.55 * f * f * Math.sin(k * 3 + 1), d = tree.r * 1.15 + long * f, x = tree.x + Math.cos(a) * d, z = tree.z + Math.sin(a) * d, r = lerp(r0 * 1.15, 0.04, f ** 0.7);
-        q.push({ x, y: grove.bedAt(x, z) + r * (0.55 - 1.3 * f * f) + tree.r * 0.50 * Math.exp(-f * 6), z, r });
-      }
-      for (let j = 0; j <= n2; j++) { // round the trunk; where she walks past, it sinks into the bark
-        const u = j / n2, y = lerp(0.42, top, u ** 1.1), a = a0 + way * (y - 0.42) + 0.10 * Math.sin(y * 1.7 + k), o = axisAt(tree, y), r = r0 * (1.05 - 0.40 * u) * (1 + 0.10 * Math.sin(y * 2.3 + k * 2));
-        let sink = 0; for (const b of joints) sink = Math.max(sink, Math.exp(-(((y - b.y - 0.7) / 0.95) ** 2)) * Math.max(0, Math.cos(a) * b.x + Math.sin(a) * b.z) ** 2);
-        const d = thick(y) * (1.0 + 0.9 * Math.exp(-(y - 0.42) * 2.6)) + r * (0.30 - 1.5 * sink);
-        q.push({ x: o.x + Math.cos(a) * d, y: tree.y + y, z: o.z + Math.sin(a) * d, r });
-      }
-      const e = q[q.length - 1], a = a0 + way * (top - 0.42) + 0.5 * Math.sign(way), l = big ? range(5, 8) : range(3.2, 5.2), b = { x: c.x + Math.cos(a) * l, y: c.y - 0.9 - l * l * (big ? 0.034 : 0.056), z: c.z + Math.sin(a) * l };
-      for (const p of bend(e, { x: e.x + Math.cos(a) * 0.9, y: lerp(e.y, b.y, 0.62), z: e.z + Math.sin(a) * 0.9 }, b, n3, e.r, 0.035, 0.12).slice(1)) q.push(p);
-      while ((q.length - 1) % far) q.splice(q.length - 2, 1);
-      skin(q, [6, 9, 12][fine], { far, tiles: [1, 1.1], section: (an, p, run) => 1 + 0.10 * Math.sin(an * 3 + run * 2.2) + 0.06 * Math.sin(an * 5 - run * 3.1 + k) });
-      climb.push(b);
-    }
-    for (const b of climb) { puff(tree, b.x, b.y + 0.2, b.z, range(0.7, 1.1)); puff(tree, b.x + range(-0.7, 0.7), b.y + 0.4, b.z + range(-0.7, 0.7), range(0.5, 0.8)); }
-
-    // Great roots: tall and narrow where they leave the trunk, round and forked further out, and gone under soil or water.
+    // Great roots: tall and narrow where they leave the trunk, round further out, and gone under soil or water.
     const roots = big ? 12 : 6 + Math.floor(rnd() * 3);
     for (let k = 0; k < roots; k++) {
-      const a0 = ((k + 0.5) / stems) * TAU + turn, own = k < stems ? a0 : (k / roots) * TAU + turn + 0.3, len = big ? range(4.2, 8.5) : range(2.0, 4.4), r0 = tree.r * range(0.24, 0.38), curl = range(-0.55, 0.55), n = [6, 12, 18][fine];
-      const creep = (from, a1, long, r1, bendy, fork) => {
-        const q = [];
-        for (let j = 0; j <= n; j++) {
-          const f = j / n, d = long * f, a = a1 + bendy * f * f + 0.13 * Math.sin(f * 8 + k * 2 + fork * 3), x = from.x + Math.cos(a) * d, z = from.z + Math.sin(a) * d, r = lerp(r1, 0.035, f ** 0.66) * (1 + 0.10 * Math.sin(f * 21 + k));
-          const near = fork ? 0 : Math.exp(-f * long * 1.15 / tree.r);
-          q.push({ x, y: grove.bedAt(x, z) + r * (0.62 - 1.75 * f * f + 0.55 * Math.sin(f * 7 + k * 1.3) * f * (1 - f)) + tree.r * 0.52 * near, z, r, h: 1 + 1.15 * near, w: 1 - 0.16 * near });
-        }
-        skin(q, [4, 9, 12][fine], { far, upright: true, tiles: [1, 1.2], section: (an, p, run) => 1 + 0.09 * Math.sin(an * 4 + run * 1.7 + k) + 0.05 * Math.sin(an * 7 - run * 2.3) });
-        return q;
-      };
-      const main = creep({ x: tree.x + Math.cos(own) * tree.r * 0.55, z: tree.z + Math.sin(own) * tree.r * 0.55 }, own, len, r0, curl, 0);
-      for (const s of fine ? [1, -1] : []) { const i = Math.round(n * (s > 0 ? 0.36 : 0.54)), p = main[i], o = main[i - 1]; creep(p, Math.atan2(p.z - o.z, p.x - o.x) + s * range(0.45, 0.8), len * range(0.32, 0.5), p.r * 0.72, s * 0.5, s); }
+      const a0 = k < stems ? ((k + 0.5) / stems) * TAU + turn : (k / roots) * TAU + turn + 0.3, len = big ? range(4.2, 8.5) : range(2.0, 4.4), r0 = tree.r * range(0.24, 0.38), curl = range(-0.55, 0.55), n = fine ? 12 : 6, q = [];
+      for (let j = 0; j <= n; j++) {
+        const f = j / n, d = tree.r * 0.55 + len * f, a = a0 + curl * f * f + 0.13 * Math.sin(f * 8 + k * 2), x = tree.x + Math.cos(a) * d, z = tree.z + Math.sin(a) * d, r = lerp(r0, 0.035, f ** 0.66) * (1 + 0.10 * Math.sin(f * 21 + k)), near = Math.exp(-f * len * 1.15 / tree.r);
+        q.push({ x, y: grove.bedAt(x, z) + r * (0.62 - 1.75 * f * f + 0.55 * Math.sin(f * 7 + k * 1.3) * f * (1 - f)) + tree.r * 0.52 * near, z, r, h: 1 + 1.15 * near, w: 1 - 0.16 * near });
+      }
+      skin(q, fine ? 9 : 4, { far, upright: true, tiles: [1, 1.2], section: (an, p, run) => 1 + 0.09 * Math.sin(an * 4 + run * 1.7 + k) + 0.05 * Math.sin(an * 7 - run * 2.3) });
     }
 
     // Branches she can stand on: broad, worn flat on top, ribbed and knotted below, and forked at the tip.
     for (const id of tree.branches) {
-      const k = grove.branches[id], q = [], high = (k.a.y - tree.y) / H, n = [10, 24, 36][fine], ph = rnd() * 6;
+      const k = grove.branches[id], q = [], high = (k.a.y - tree.y) / H, n = [10, 18, 24][fine], ph = rnd() * 6;
       const e = pointOn(k, 1), dx = (k.b.x - k.a.x) / k.length, dz = (k.b.z - k.a.z) / k.length;
       // It starts round in the middle of the trunk and no wider than it, or its end would stick out on the other side.
       const inside = Math.min(k.ra * 1.5, (tree.r * (1 - 0.72 * high) * 1.2 * 0.9) / 1.65), first = (-0.7 * tree.r * (1 - 0.6 * high)) / k.length;
@@ -152,7 +121,7 @@ export function createWorld(ctx) {
       }
       for (const [f, l, r] of [[0.45, 0.05, 0.78], [0.95, 0.2, 0.5], [1.4, 0.46, 0.2], [1.8, 0.8, 0.06]]) q.push({ x: e.x + dx * f, y: e.y - k.rb + l, z: e.z + dz * f, r: k.rb * r, out: k.length + f });
       const knots = Array.from({ length: 3 }, () => [range(0.8, k.length * 0.9), range(2.6, 6.8), range(0.12, 0.24)]);
-      skin(q, [8, 18, 24][fine], {
+      skin(q, [8, 12, 18][fine], {
         walk: true, far,
         section: (an, p, run, i, c0, s0) => {
           const below = s0 > 0 ? Math.max(0, 1 - s0 * 2.4) : 1; if (!below || p.out === undefined) return 1;
@@ -165,7 +134,7 @@ export function createWorld(ctx) {
       for (const s of [-1, 1]) {
         const o = pointOn(k, s > 0 ? 0.84 : 0.96), a2 = Math.atan2(dz, dx) + s * range(0.45, 0.85), l = range(1.3, 2.3), r = k.rb * range(0.42, 0.6), lift = high > 0.6 ? range(0.35, 0.8) : range(0.1, 0.5), t = { x: o.x + Math.cos(a2) * l, y: o.y - k.rb * 0.8 + l * lift, z: o.z + Math.sin(a2) * l };
         if (firstLook(t.x, t.y, t.z, 0.8)) continue;
-        const line = bend({ x: o.x, y: o.y - k.rb, z: o.z }, { x: o.x + Math.cos(a2) * l * 0.55, y: o.y - k.rb * 0.9 + l * lift * 0.2, z: o.z + Math.sin(a2) * l * 0.55 }, t, [4, 9, 12][fine], r, 0.022, 0.08); skin(line, [4, 9, 9][fine], { far, slight: true, section: limb });
+        const line = bend({ x: o.x, y: o.y - k.rb, z: o.z }, { x: o.x + Math.cos(a2) * l * 0.55, y: o.y - k.rb * 0.9 + l * lift * 0.2, z: o.z + Math.sin(a2) * l * 0.55 }, t, [4, 8, 9][fine], r, 0.022, 0.08); skin(line, [4, 6, 9][fine], { far: few, slight: true, section: limb });
         puff(tree, t.x, t.y + 0.1, t.z, range(0.42, 0.72)); puff(tree, lerp(o.x, t.x, 0.68), lerp(o.y, t.y, 0.68) + 0.12, lerp(o.z, t.z, 0.68), range(0.28, 0.46));
       }
       puff(tree, e.x + dx * 1.7, e.y + 0.75, e.z + dz * 1.7, range(0.6, 0.95));
@@ -195,8 +164,8 @@ export function createWorld(ctx) {
     for (let i = 0; i < n; i++) {
       const an = ((i + range(-0.3, 0.3)) / n) * TAU, far = reach * (i % 3 ? range(0.82, 1.04) : range(0.42, 0.62)), from = H * range(0.5, 0.84), o = axisAt(tree, from);
       const a = { x: o.x, y: tree.y + from, z: o.z }, b = { x: c.x + Math.cos(an) * far, y: roof(far) - range(0.35, 1.0), z: c.z + Math.sin(an) * far };
-      const mid = { x: lerp(a.x, b.x, 0.55), y: lerp(a.y, b.y, 0.3), z: lerp(a.z, b.z, 0.55) }, fork = [1, 2, 3][fine], line = bend(a, mid, b, 6 * fork, tree.r * (big ? 0.15 : 0.22), 0.035, 0.24);
-      skin(line, [4, 9, 12][fine], { far, slight: true, section: limb });
+      const mid = { x: lerp(a.x, b.x, 0.55), y: lerp(a.y, b.y, 0.3), z: lerp(a.z, b.z, 0.55) }, fork = fine ? 2 : 1, line = bend(a, mid, b, 6 * fork, tree.r * (big ? 0.15 : 0.22), 0.035, 0.24);
+      skin(line, [4, 6, 9][fine], { far: few, slight: true, section: limb });
       puff(tree, b.x, b.y + 0.25, b.z, range(0.8, 1.35));
       for (let j = 2; j <= 6; j++) {
         const p = line[j * fork], forks = j === 6 ? 1 : 2;
@@ -221,7 +190,7 @@ export function createWorld(ctx) {
     const peak = axisAt(tree, H);
     for (const s of [-1, 1]) {
       const b = { x: c.x + s * 2.6, y: c.y + 0.5, z: c.z + 0.5 };
-      skin(bend({ x: peak.x - s * 0.3, y: c.y - 0.24, z: peak.z }, { x: c.x + s * 1.2, y: c.y - 0.3, z: c.z + 0.1 }, b, [6, 18, 27][fine], 0.24, 0.05, 0.04), [6, 12, 18][fine], { far, section: (an, p, run) => (Math.sin(an) > 0.5 ? 1 : limb(an, p, run)) });
+      skin(bend({ x: peak.x - s * 0.3, y: c.y - 0.24, z: peak.z }, { x: c.x + s * 1.2, y: c.y - 0.3, z: c.z + 0.1 }, b, fine ? 18 : 6, 0.24, 0.012, 0.04), fine ? 12 : 6, { far, section: (an, p, run) => (Math.sin(an) > 0.5 ? 1 : limb(an, p, run)) });
       for (const [d, y, r] of [[1.75, -0.25, 0.45], [2.3, 0.25, 0.42], [2.9, 0.62, 0.36], [2.5, -0.35, 0.6], [3.6, -0.3, 0.7]]) puff(tree, c.x + s * d + range(-0.2, 0.2), c.y + y, c.z + range(-0.2, 0.9), r);
     }
     for (let i = 0; i < 9; i++) { const an = (i / 9) * TAU + turn, d = range(1.5, 2.2); puff(tree, c.x + Math.cos(an) * d, c.y - range(0.55, 0.85), c.z + Math.sin(an) * d, range(0.4, 0.62)); }
@@ -315,37 +284,24 @@ export function createWorld(ctx) {
   const scatter = petalScatter(ctx, fine ? 1024 : 512);
   const woodMat = look.solid({
     map: bark.map, roughness: 0.82, ...(fine && { normalMap: bark.normal, normalScale: new THREE.Vector2(1.25, 1.25) }),
+    baked: !fine, // from the middle level up every pixel works out its own lantern light
     extra: Object.assign((s) => {
       Object.assign(s.uniforms, aim, { uPetal: { value: color.petal }, uBlush: { value: color.bloomMid }, uMoss: { value: new THREE.Color(art.wood.moss) }, uScatter: { value: scatter } });
-      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute float aWalk, aFold; varying vec3 vWalk; varying vec3 vMid; varying vec3 vUp; ${onAim}`)
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\n vec3 land = position - nextAt(uAimB.w); vMid = vec3(max(0.0, aWalk - 1.0), aFold, max(0.0, -aWalk)); vWalk = clamp(aWalk, 0.0, 1.0) * vec3(1.0, aimed(position, 1.2), uAimA.w * exp(-2.2 * dot(land, land))); vUp = normal;");
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute float aWalk, aFold; varying vec3 vWalk; varying vec2 vMid; varying vec3 vUp; ${onAim}`)
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed += normal * min(aWalk, 0.0) * smoothstep(2.2, 0.9, distance(position, cameraPosition)); vec3 land = position - nextAt(uAimB.w); vMid = vec2(max(0.0, aWalk - 1.0), aFold); vWalk = clamp(aWalk, 0.0, 1.0) * vec3(1.0, aimed(position, 1.2), uAimA.w * exp(-2.2 * dot(land, land))); vUp = normal;");
       s.fragmentShader = s.fragmentShader.replace("#include <common>", /* glsl */ `#include <common>
-        uniform vec3 uPetal, uBlush, uMoss, uDisc; uniform sampler2D uScatter; varying vec3 vWalk; varying vec3 vMid; varying vec3 vUp; float lie, satin, fold, nick = 1.0;`)
-        .replace("#include <normalmap_pars_fragment>", /* glsl */ `#include <normalmap_pars_fragment>
-        #ifdef USE_NORMALMAP
-          // Close by the bark has real depth: the line of sight is followed into its cracks until it meets wood.
-          vec2 sunk(vec2 uv, vec3 P, vec3 N, float near) {
-            vec3 px = dFdx(P), py = dFdy(P), q2 = cross(py, N), q1 = cross(N, px); vec2 ux = dFdx(uv), uy = dFdy(uv); float det = dot(px, q2);
-            if (near < 0.01 || abs(det) < 1e-12) return uv;
-            vec3 gu = (q2 * ux.x + q1 * uy.x) / det, gv = (q2 * ux.y + q1 * uy.y) / det, V = normalize(-P); float up = max(dot(V, N), 0.24); vec3 along = (V - N * dot(V, N)) / up;
-            vec2 go = -vec2(dot(gu, along), dot(gv, along)) * 0.050 * near / float(LAYS); float at = 1.0, h = textureGrad(map, uv, ux, uy).a, was = h, was0 = 1.0;
-            for (int i = 0; i < LAYS; i++) { if (h >= at) break; was = h; was0 = at; uv += go; at -= 1.0 / float(LAYS); h = textureGrad(map, uv, ux, uy).a; }
-            float a = h - at, b = was0 - was; return uv - go * (a > 0.0 && b > 0.0 ? a / (a + b) : 0.0);
-          }
-        #endif`)
+        uniform vec3 uPetal, uBlush, uMoss, uDisc; uniform sampler2D uScatter; varying vec3 vWalk; varying vec2 vMid; varying vec3 vUp; float lie, satin, fold, nick = 1.0; vec3 mapN;`)
         .replace("#include <map_fragment>", /* glsl */ `
-          float reach = length(vViewPosition);
-          if (vMid.z > 0.5 && reach < 2.2 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.9, 2.2, reach)) discard; // a twig in front of the lens
-          vec2 barkUv = vMapUv; fold = vMid.y;
+          fold = vMid.y;
           #ifdef USE_NORMALMAP
-            barkUv = sunk(vMapUv, -vViewPosition, normalize(vNormal), smoothstep(13.0, 6.0, reach)); nick = texture2D(normalMap, barkUv).a * 2.0;
+            { vec4 b2 = texture2D(normalMap, vMapUv); mapN = b2.xyz * 2.0 - 1.0; nick = b2.a * 2.0; }
           #endif
-          { vec4 b1 = texture2D(map, barkUv); vec3 n2 = texture2D(uNoise, barkUv * vec2(2.0, 1.7)).rgb;
+          { vec4 b1 = texture2D(map, vMapUv); vec3 n2 = texture2D(uNoise, vMapUv * vec2(2.0, 1.7)).rgb;
             // Large patches, worked out in space: a flat noise picture laid over a round trunk would smear down its sides.
             vec3 n1 = 0.5 + 0.15 * sin(vWorld * vec3(1.9, 1.3, 2.1) + 2.0 * sin(vWorld.yzx * 1.1)) + 0.09 * sin(vWorld.zxy * 4.3 + 2.0 * sin(vWorld.yzx * 2.7)) + 0.35 * (n2 - 0.5);
             diffuseColor.rgb = b1.rgb * b1.rgb * (0.80 + 0.62 * n1.r) * mix(0.62, 1.10, fold); // the crests are worn pale, the valleys keep their dark
             // Lichen: pale grey-green rings, on the side the rain comes from.
-            float patch0 = texture2D(uNoise, barkUv * vec2(1.7, 1.3) + 0.2).a; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.56, 0.42) * (0.55 + 0.75 * n2.g), smoothstep(0.70, 0.78, patch0 + 0.24 * (n2.g - 0.5)) * smoothstep(0.40, 0.60, n1.b) * 0.5);
+            float patch0 = texture2D(uNoise, vMapUv * vec2(1.7, 1.3) + 0.2).a; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.56, 0.42) * (0.55 + 0.75 * n2.g), smoothstep(0.70, 0.78, patch0 + 0.24 * (n2.g - 0.5)) * smoothstep(0.40, 0.60, n1.b) * 0.5);
             float top = smoothstep(0.25, 0.85, vUp.y);
             float damp = smoothstep(0.52, 0.68, n1.r + 0.20 * vUp.y + 0.10 * (1.0 - smoothstep(0.0, 5.0, vWorld.y - uFog.y)) + 0.12 * (n2.g - 0.5) + 0.10 * (1.0 - fold)) * smoothstep(-0.6, 0.3, vUp.y);
             diffuseColor.rgb = mix(diffuseColor.rgb, uMoss * (0.35 + 1.1 * n2.g) * (0.6 + 0.4 * b1.a), damp * 0.8);
@@ -369,7 +325,7 @@ export function createWorld(ctx) {
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(0.88, 0.40, satin);")
         .replace("#include <normal_fragment_maps>", /* glsl */ `
           #ifdef USE_NORMALMAP
-            vec3 mapN = texture2D(normalMap, barkUv).xyz * 2.0 - 1.0; mapN.xy *= normalScale * (1.0 - 0.8 * lie); normal = normalize(tbn * mapN);
+            mapN.xy *= normalScale * (1.0 - 0.8 * lie); normal = normalize(tbn * mapN);
           #endif`)
         .replace("#include <aomap_fragment>", /* glsl */ `
           { // Hardly any light finds its way into the valleys between the stems and into the cracks. And the blossom behind us
@@ -385,14 +341,13 @@ export function createWorld(ctx) {
             // The next branch: the petals on it turn the colour of the moon.
             outgoingLight += uDisc * (vWalk.y * (lie * 1.05 + 0.14 * smoothstep(0.0, 0.5, vMid.x) + 0.05) + vWalk.z * (0.6 + lie * 1.2)) * (0.85 + 0.15 * sin(uTime * 3.0)); }
           #include <opaque_fragment>`);
-    }, { key: "wood5" }),
+    }, { key: "wood6" }),
   });
-  if (fine) woodMat.defines.LAYS = [0, 12, 20][fine];
   // On phones, trees that stand together are one mesh.
   const groups = fine ? woods.map((w) => [w]) : [0, 1, 2, 3, 4, 5].map((k) => woods.filter((w) => Math.floor(((Math.atan2(w.tree.z, w.tree.x) + Math.PI) / TAU) * 5.999) === k)).filter((g) => g.length);
   const barks = groups.map((group) => {
     const geo = group.length > 1 ? merge(THREE, group.map((w) => w.geo)) : group[0].geo;
-    look.bake(geo);
+    if (!fine) look.bake(geo);
     geo.computeBoundingSphere();
     // Both versions share one index list, the full one first. Shadows always use the light one.
     const all = Array.from(geo.index.array), full = all.length;
@@ -416,7 +371,7 @@ export function createWorld(ctx) {
   });
 
   for (const k of byTree[guest.id]) { k[8] = Math.max(k[8], 0.10); k[10] = 1; } // nothing shades them
-  const extra = [cardMesh(byTree[guest.id], { x: AXIS, y: 5, z: -32 }).mesh, new THREE.Mesh(look.bake(bough) ?? bough, woodMat)];
+  const extra = [cardMesh(byTree[guest.id], { x: AXIS, y: 5, z: -32 }).mesh, new THREE.Mesh(fine ? bough : look.bake(bough), woodMat)];
   extra.forEach((m) => { m.visible = false; }); scene.add(extra[1]);
 
   // ---------- lanterns ----------
@@ -611,7 +566,7 @@ function barkMaps(paint, uniforms, size, art, THREE) {
       float fine = texture2D(uNoise, u * vec2(7.0, 9.0)).g, fibre = texture2D(uNoise, u * vec2(19.0, 1.0) + warp * vec2(0.9, 0.1) + warp2 * vec2(0.20, 0.03)).g, hair = texture2D(uNoise, u * vec2(37.0, 3.0) + warp * vec2(1.6, 0.1)).g;
       // The plates stand on end and lean with the flow of the wood.
       vec2 flow = u + vec2(warp.x * 0.10 + warp2.x * 0.022, warp.y * 0.05);
-      vec4 big = plates(flow * vec2(8.0, 3.0) + warp2 * vec2(0.26, 0.20) + (fine - 0.5) * vec2(0.20, 0.10), vec2(8.0, 3.0)), sm = plates(flow * vec2(17.0, 7.0) + warp2 * vec2(0.40, 0.30) + (fine - 0.5) * vec2(0.42, 0.16), vec2(17.0, 7.0));
+      vec4 big = plates(flow * vec2(10.0, 2.0) + warp2 * vec2(0.60, 0.26) + (fine - 0.5) * vec2(0.24, 0.08), vec2(10.0, 2.0)), sm = plates(flow * vec2(17.0, 7.0) + warp2 * vec2(0.40, 0.30) + (fine - 0.5) * vec2(0.42, 0.16), vec2(17.0, 7.0));
       float old = smoothstep(0.38, 0.58, n(u + 0.13)); // where the bark is old
       float plate = smoothstep(0.0, 0.46, big.x), chip = smoothstep(0.0, 0.40, sm.x), crack = 1.0 - smoothstep(0.02, 0.15, big.x), chink = (1.0 - smoothstep(0.02, 0.16, sm.x)) * (0.35 + 0.65 * old);
       // Layers have come off in steps, each a little lower.
@@ -624,8 +579,8 @@ function barkMaps(paint, uniforms, size, art, THREE) {
         scar = max(scar, step(0.55, h1(vec2(id.y, float(i)))) * step(0.50, h1(id + float(i) * 17.0)) * smoothstep(0.0, 0.10, (0.30 - 0.07 * float(i)) * (1.0 - x * x) * step(abs(x), 1.0) - abs(f.y + (fine - 0.5) * 0.2)));
       }
       scar *= (1.0 - crack) * (1.0 - chink) * smoothstep(0.2, 0.6, plate);
-      float h = 0.13 + 0.46 * pow(plate, 0.72) * (0.78 + 0.34 * big.y) + 0.15 * chip * (0.6 + 0.6 * sm.y) + 0.05 * (peel - 0.5) + 0.24 * (fibre - 0.5) + 0.14 * (hair - 0.5) + 0.05 * (fine - 0.5) + 0.07 * scar - 0.13 * chink;
-      vec3 c = mix(uCrack * 0.60, uCrack, smoothstep(0.04, 0.26, h)); c = mix(c, uBark, smoothstep(0.22, 0.56, h)); c = mix(c, uRidge, smoothstep(0.52, 0.90, h) * 0.72);
+      float h = 0.27 + 0.30 * pow(plate, 0.60) * (0.78 + 0.34 * big.y) + 0.12 * chip * (0.6 + 0.6 * sm.y) + 0.05 * (peel - 0.5) + 0.24 * (fibre - 0.5) + 0.14 * (hair - 0.5) + 0.05 * (fine - 0.5) + 0.07 * scar - 0.08 * chink;
+      vec3 c = mix(uCrack * 0.75, uCrack, smoothstep(0.04, 0.26, h)); c = mix(c, uBark, smoothstep(0.22, 0.56, h)); c = mix(c, uRidge, smoothstep(0.52, 0.90, h) * 0.72);
       c *= mix(vec3(1.10, 0.92, 0.86), vec3(0.97, 0.98, 1.03), smoothstep(0.30, 0.70, n(u * 2.0 + 0.3) * 0.5 + big.y * 0.5)); // some plates redder, some greyer
       c *= (0.72 + 0.62 * fibre) * (0.86 + 0.28 * hair) * (1.0 + 0.22 * smoothstep(0.25, 0.0, lip) - 0.20 * smoothstep(0.80, 1.0, lip)); c = mix(c, uRidge * vec3(1.0, 0.80, 0.72) * (0.75 + 0.35 * fine), scar * 0.62);
       gl_FragColor = vec4(sqrt(max(c, 0.0)), clamp(h, 0.0, 1.0));

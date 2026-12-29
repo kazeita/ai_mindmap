@@ -3,6 +3,7 @@ import { loadEngine } from "./device.js";
 import { STORY } from "./engine/story.js";
 import Novel from "./Novel.jsx";
 import Hud from "./Hud.jsx";
+import Fps from "./Fps.jsx";
 import "./sakura.css";
 
 const QUALITY = ["low", "mid", "high"];
@@ -69,6 +70,7 @@ export default function SakuraWolves({ active = true }) {
       )}
       {game && phase === "story" && <Novel game={game} onDone={() => game.begin()} />}
       {game && (phase === "play" || phase === "stolen") && <Hud game={game} phase={phase} levels={levels} />}
+      {game && new URLSearchParams(window.location.search).has("fps") && <Fps game={game} />}
     </div>
   );
 }

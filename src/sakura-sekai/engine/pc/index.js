@@ -18,14 +18,13 @@ import { createWolves } from "../wolves.js";
 import { createGirl } from "../girl.js";
 import { createStage } from "../stage.js";
 import { createCamera } from "../camera.js";
-import { createPetals } from "./petals.js";
-import { createSwarm } from "./swarm.js";
+import { createPetals } from "../petals.js";
 import { createTrail } from "../trail.js";
 import { createGarland } from "../garland.js";
 import { createRiver } from "../river.js";
 import { createLake } from "../lake.js";
 import { createSound } from "../sound.js";
-import { createPost } from "./post.js";
+import { createPost } from "../post.js";
 
 export const QUALITY = ["low", "mid", "high"];
 const MAX_RATIO = { low: 1.5, mid: 1.25, high: 1.75 };
@@ -102,7 +101,6 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   add("girl", createGirl);
   add("follow", createCamera); // ctx.camera is the three.js camera itself
   add("petals", createPetals);
-  add("swarm", createSwarm);
   add("trail", createTrail);
   add("garland", createGarland);
   add("river", createRiver);

@@ -2,9 +2,9 @@
 
 Read [BRIEF.md](BRIEF.md) first, then [ART.md](ART.md) and [STORY.md](STORY.md). Plain ES modules and three.js. Models, textures and sound are made in code, with one exception: the heroine, Ten-chan, is a model the client drew (see [Ten-chan](#ten-chan)). The game runs from day one; you replace the insides of your files and keep their edges.
 
-Each engine module exports `createX(ctx)` and returns `{ update(dt, t), resize?(w, h, ratio), dispose?() }`. They run in this order: palette, look, sky, world, player, rules, wolves, girl, stage, follow (`camera.js`), petals, swarm, sound, post.
+Each engine module exports `createX(ctx)` and returns `{ update(dt, t), resize?(w, h, ratio), dispose?() }`. They run in this order: palette, look, sky, world, player, rules, wolves, girl, stage, follow (`camera.js`), petals, sound, post.
 
-**Two versions.** Phones and tablets run `engine/`, a PC runs `engine/pc/`; `device.js` decides, and `?device=phone` or `?device=pc` in the address overrules it. `engine/pc/` holds only the files that differ (`clouds.js`, `loft.js`, `gates.js` and `swarm.js` exist only there) and takes the rest from `engine/`. The PC version on High has crashed a phone, so nothing in `engine/` may import from `engine/pc/`, and a change to a file with a namesake in the other folder may be needed twice.
+**Two versions.** Phones and tablets run `engine/`, a PC runs `engine/pc/`, the graphics engine called SakuraShiny (2.1); `device.js` decides, and `?device=phone` or `?device=pc` in the address overrules it. `engine/pc/` holds only the files that differ (`clouds.js`, `loft.js` and `gates.js` exist only there) and takes the rest from `engine/`. The PC version on High has crashed a phone, so nothing in `engine/` may import from `engine/pc/`, and a change to a file with a namesake in the other folder may be needed twice.
 
 Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. Models face -z. The moon hangs over the city, toward -z.
 
@@ -19,7 +19,7 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, …) |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
 | game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
-| petal-and-sound | `petals.js`, `swarm.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
+| petal-and-sound | `petals.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
 
 Only edit your own files. If you need something from someone else's, tell the producer in your report. Everyone works in the same folder at the same time: save files that load, and if the page breaks in a file that isn't yours, wait a minute and try again. A new file also goes into `domains.json`.
 
@@ -83,7 +83,6 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `petals.spiral(x, y, z, t, dt)`: two ribbons of petals that wind upward, for the title.
 - `trail.wave(x, z, reach, n)`: `n` flowers open on the water, from the middle outward. `garland.js` holds the buds along the branches; "land" opens those she lands on, "reset" closes all of them. Both use the one flower in `flower.js`.
 - `river.js` is the stream of petals from the old tree to the moon. It pours on "moon" and steps back while the circle closes. `river.course.at(u, out)` is a point on it, `u` from 0 to 1.
-- `swarm.js` moves its petals on the graphics card with two float textures, one step for every update. It listens to "land", "jump" and "moon", and reads the girl, the wolves and `shared.uWave`. Without float textures there is no swarm.
 - `loft.js` draws a skin over cross-sections along a curve: `skin(line, sides, options)`, then `done()` gives the geometry and its light version. Every trunk, root, bough, gate and stone lantern is made with it.
 - `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
 - `lake.ring(x, z, power)`: a ring on the water. The lake draws the world a second time from below its surface (`lake.reflect()`, before `post.render()`). **Layers:** what is on layer 0 is mirrored, what is on layer 1 only the real camera sees; put small and many things on layer 1. `shared.mirrored` is true during that pass.
@@ -102,7 +101,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 ## Graphics level and version
 
-The player picks Low, Medium or High on the title and the end card (`sakura.graphics` in localStorage). Another level makes the whole world again. Without a pick, `index.js` guesses from the graphics card and may go down by itself (`sakura.auto`); it never goes below what the player picked. `?quality=` wins over both. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
+The player picks Low, Medium or High on the title and the end card (`sakura.graphics` in localStorage). Another level makes the whole world again. Without a pick, `index.js` guesses from the graphics card and may go down by itself (`sakura.auto`); it never goes below what the player picked. `?quality=` wins over both. `?fps` shows how many pictures a second there are and how big they are drawn. The title shows when the site was built (`__BUILT__` in `vite.config.js`), so that nobody tests an old version by mistake.
 
 ## Budgets
 
@@ -112,7 +111,7 @@ The player picks Low, Medium or High on the title and the end card (`sakura.grap
 | triangles | 160k | 450k | 900k |
 | shadows, depth of field | no | yes | yes |
 
-These are for the whole game: `shot.mjs` prints both. The lake draws the world a second time, so on a branch low has about 280k triangles and 105 draw calls, mid 550k and 156, high 770k and 157, up to 1,020k when the whole forest is in view: over on low and mid. With the open flowers and the stream of petals, at the start of a run: low 360k and 128, mid 780k and 192, high 1,200k and 189. In the software renderer that costs 1 to 7% more time a frame than before them. The PC version, with lofted trees and gates, on a branch: low 420k and 129, mid 1,040k and 200, high 2,130k and 196, and building the world takes 1.7 s on mid and 3.4 s on high in this container: over the limit, so new geometry has to replace old. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
+These are for the whole game: `shot.mjs` prints both. The lake draws the world a second time, so on a branch low has about 280k triangles and 105 draw calls, mid 550k and 156, high 770k and 157, up to 1,020k when the whole forest is in view: over on low and mid. With the open flowers and the stream of petals, at the start of a run: low 360k and 128, mid 780k and 192, high 1,200k and 189. In the software renderer that costs 1 to 7% more time a frame than before them. The PC version, with lofted trees and gates, on a branch: mid 850k and 158, high 1,960k and 193, still over the limit, so new geometry has to replace old. Building its sky and world takes about 1.9 s on mid and 2.5 s on high in this container. Instancing, merged geometry and motion in the vertex shader. Nothing allocates per frame. Building the world must stay under about two seconds on a laptop. Textures up to 1024 (512 on low), and only a few.
 
 ## Rules
 
