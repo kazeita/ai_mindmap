@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { REWIND_TIME, createGame, starsFor } from "./game.js";
+import { REWIND_TIME, STILL_TIME, createGame, starsFor } from "./game.js";
 import { LEVELS, generate, makeFree, makeLevel } from "./levels.js";
 
 const FRAME = 1 / 60;
@@ -142,26 +142,96 @@ test("holding slows the pool to a fifth", () => {
   assert.equal(game.view().drags, 0);
 });
 
-test("a win never fires during a hold, and fires on release if the line is still there", () => {
+test("a line that forms while the player holds still wins, and the late release is harmless", () => {
+  for (const lane of [null, 0]) {
+    const game = createGame({ level: 1 });
+    solve(game, makeLevel(1));
+    run(game, 19);
+    game.press(lane);
+    assert.ok(run(game, 10, isOver));
+    const v = game.view();
+    assert.equal(v.phase, "won");
+    assert.ok(Math.abs(v.time - 20) < 0.01, "at the straightest moment");
+    assert.equal(v.slow, false);
+    assert.equal(v.held, null);
+    assert.equal(v.drags, 1);
+    assert.equal(v.win.stars, 3);
+    game.dragBy(1);
+    game.release();
+    assert.deepEqual(game.view(), v);
+  }
+});
+
+test("a win waits until 0.5 s after the press or the last speed change, at any frame rate", () => {
+  for (const dt of [1 / 144, FRAME, 0.07]) {
+    const game = createGame({ level: 1 });
+    const l = makeLevel(1);
+    const [lane] = l.offLanes;
+    game.press(lane);
+    game.dragBy(l.hidden[lane] - l.speeds[lane]);
+    game.release();
+    run(game, 19.99);
+    assert.equal(game.view().phase, "swimming");
+    game.press(null); // the line is there now, but the hold has only just begun
+    let real = 0;
+    while (!isOver(game.view())) { game.update(dt); real += dt; }
+    assert.equal(game.view().phase, "won");
+    assert.ok(real >= STILL_TIME - 1e-6 && real < STILL_TIME + dt + 1e-6, `won after ${real} s`);
+    assert.ok(game.view().win.gap <= game.view().tolerance);
+  }
+});
+
+test("an active drag never wins, even with a line in place", () => {
   const l = makeLevel(1);
   const game = createGame({ level: 1 });
   solve(game, l);
   run(game, 19.5);
-  game.press(null);
-  for (let i = 0; i < 200; i++) { // 0.6 s of pool time, past the best moment
+  const other = l.offLanes[0] === 0 ? 1 : 0;
+  let inTolerance = 0;
+  game.press(other);
+  for (let i = 0; i < 300; i++) { // 1 s of pool time around the best moment
+    if (i % 20 === 0) game.dragBy(i % 40 ? 0.05 : -0.05); // a change every third of a second
     game.update(FRAME);
-    assert.equal(game.view().phase, "swimming");
+    const v = game.view();
+    assert.equal(v.phase, "swimming");
+    if (v.strip.gap <= v.tolerance) inTolerance++;
   }
-  const { strip, tolerance } = game.view();
-  assert.ok(strip.gap <= tolerance);
+  assert.equal(inTolerance, 300);
   game.release();
   game.update(FRAME);
   assert.equal(game.view().phase, "won");
 });
 
-test("holding all the way to the wall rewinds instead of winning", () => {
+test("a changed speed in the winning hold counts as one drag", () => {
+  const l = makeLevel(1);
+  const [lane] = l.offLanes;
   const game = createGame({ level: 1 });
-  solve(game, makeLevel(1));
+  game.press(lane);
+  game.dragBy(l.hidden[lane] - l.speeds[lane]);
+  assert.ok(run(game, 120, isOver));
+  assert.equal(game.view().phase, "won");
+  assert.equal(game.view().drags, 1);
+  assert.equal(game.view().win.stars, 3);
+  game.release();
+  assert.equal(game.view().drags, 1);
+});
+
+test("keyboard changes while space is held also wait, and count once", () => {
+  const l = makeLevel(1);
+  const [lane] = l.offLanes;
+  const game = createGame({ level: 1 });
+  run(game, 1);
+  game.press(null);
+  game.select(lane);
+  const steps = Math.round((l.hidden[lane] - l.speeds[lane]) / 0.05);
+  for (let n = 0; n < Math.abs(steps); n++) game.nudge(Math.sign(steps) * 0.05);
+  assert.ok(run(game, 120, isOver));
+  assert.equal(game.view().phase, "won");
+  assert.equal(game.view().drags, 1);
+});
+
+test("a hold that reaches the wall without a line rewinds and ends", () => {
+  const game = createGame({ level: 1 });
   game.press(null);
   run(game, 300, isOver);
   assert.equal(game.view().phase, "rewinding");
