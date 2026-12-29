@@ -1,6 +1,6 @@
 // Best stars per level, kept in the browser.
 
-const KEY = "swimlanes.v1";
+const KEY = "boatlanes.v1";
 
 function browserStorage() {
   try { return globalThis.localStorage ?? null; } catch { return null; }

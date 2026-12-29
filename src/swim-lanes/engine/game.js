@@ -5,7 +5,7 @@ import { LANES, closestMoment, narrowestStrip } from "./line.js";
 import { makeFree, makeLevel, roundSpeed, timeToWall } from "./levels.js";
 
 export const SLOW = 0.2;          // pool speed while the player holds
-export const REWIND_TIME = 0.8;   // real seconds
+export const REWIND_TIME = 1.2;   // real seconds
 export const STILL_TIME = 0.5;    // real seconds without a speed change before a hold can win
 
 const EPS = 1e-9;
@@ -17,7 +17,7 @@ export function starsFor(drags, par) {
 
 export function createGame({ level, free, seed } = {}) {
   const setup = free ? makeFree(free, seed) : makeLevel(level);
-  const { starts, tolerance, off: par } = setup;
+  const { starts, tolerance, maxSlant, off: par } = setup;
   const locked = new Set(setup.locked);
 
   let phase, phaseTime, time, xs, speeds, win;
@@ -70,17 +70,17 @@ export function createGame({ level, free, seed } = {}) {
   function advance(dt, canWin) {
     const toWall = Math.max(0, timeToWall(xs, speeds));
     const span = Math.min(dt, toWall);
-    // The gap can't close faster than the fastest swimmer gains on the slowest, so most frames need no search.
+    // The gap can't close faster than the fastest boat gains on the slowest, so most frames need no search.
     const closing = (Math.max(...speeds) - Math.min(...speeds)) * span;
-    if (canWin && narrowestStrip(xs).gap - closing <= tolerance + EPS) {
-      const best = closestMoment(xs, speeds, span);
+    if (canWin && narrowestStrip(xs, maxSlant).gap - closing <= tolerance + EPS) {
+      const best = closestMoment(xs, speeds, span, maxSlant);
       const stillShrinking = best.t >= span - 1e-6 && span < toWall;
       // Still getting straighter: wait for a better moment, unless the wall ends it here.
       if (best.gap <= tolerance + EPS && !(stillShrinking && span > 0)) {
         swim(best.t);
         endHold();
         endNudge();
-        win = { ...narrowestStrip(xs), stars: starsFor(drags(), par), xs: [...xs] };
+        win = { ...narrowestStrip(xs, maxSlant), stars: starsFor(drags(), par), xs: [...xs] };
         phase = "won";
         phaseTime = 0;
         return dt - best.t;
@@ -167,8 +167,9 @@ export function createGame({ level, free, seed } = {}) {
         slow: Boolean(hold),
         held: hold ? hold.lane : null,
         selected,
-        swimmers: xs.map((x, lane) => ({ lane, x, speed: speeds[lane], locked: locked.has(lane) })),
-        strip: narrowestStrip(xs),
+        boats: xs.map((x, lane) => ({ lane, x, speed: speeds[lane], locked: locked.has(lane) })),
+        strip: narrowestStrip(xs, maxSlant),
+        maxSlant,
         tolerance,
         drags: drags(),
         par,
