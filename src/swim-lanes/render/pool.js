@@ -89,7 +89,7 @@ export function createPool(canvas, layout) {
     for (let i = 0; i < LANES; i++) {
       const drift = reduced ? 0 : clock * (3 + (i % 3))
       for (let k = 0; k < n; k++) {
-        const x = ((((k * 431 + i * 173 - drift) % span) + span) % span) - 70
+        const x = (((((k * span) / n + i * 173 - drift) % span) + span) % span) - 70
         const y = layout.y(i - 0.5) + lane * (0.25 + ((k * 29 + i * 17) % 32) / 62)
         ctx.moveTo(x, y)
         ctx.quadraticCurveTo(x + 16, y - 5, x + 32, y)
@@ -320,6 +320,7 @@ export function createPool(canvas, layout) {
   }
 
   function draw(view, dt, reduced = false) {
+    if (!shore) return // not measured yet
     clock += dt
     const won = view.phase === 'won'
     const xs = view.boats.map((s) => s.x)
@@ -387,8 +388,6 @@ export function createPool(canvas, layout) {
         bob: bobs[lane],
         still: reduced,
       })
-      ctx.globalAlpha = 1
-    })
       ctx.globalAlpha = 1
     })
   }
