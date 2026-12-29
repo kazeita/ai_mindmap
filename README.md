@@ -118,6 +118,16 @@ Progress is stored in the browser only.
 - The code lives in [`legacy/anime-guess`](legacy/anime-guess) with its old libraries (MUI 5, React Router 5, flatlist-react) and runs as a page of its own, at `/legacy/anime-guess/`, which the tab shows in a frame. That keeps the site's styles from changing how it looks. Its images are in `public/legacy/anime-guess`.
 - Keep it as the old code. Every change from the original is marked with a `Promes:` comment; the commit that copied it over unchanged is the baseline to diff against.
 
+## Swim Lanes
+
+`/swim-lanes` is a puzzle game: twelve swimmers in twelve lanes at uneven speeds. Drag a lane sideways to change its swimmer's speed, and get all twelve onto one straight line, at any angle, before anyone reaches the wall. Holding the water slows the pool down.
+
+- **Rules** are in [`src/swim-lanes/engine`](src/swim-lanes/engine): plain JavaScript with no drawing and no clock, tested by `npm test`. Levels are a table in `levels.js`, and each level always gives the same puzzle.
+- **Drawing** is in [`src/swim-lanes/render`](src/swim-lanes/render), all in code on one canvas. `layout.js` turns metres and lanes into pixels, `swimmer.js` draws a swimmer and `pool.js` draws everything else from `game.view()`.
+- The front of the cap is a swimmer's true position. Bodies are drawn larger than life so that the numbers can be read on a phone.
+- Levels 1 and 3 and free play are open. The other levels show as closed until they are balanced; `OPEN` in `SwimLanes.jsx` lists the open ones.
+- Devices that ask for reduced motion get no ripples, splashes or slow-motion win. The game pauses when you switch to another tab. Stars are kept in the browser.
+
 ## Search engines and AI assistants (GEO)
 
 The site is a single-page app, so without help every route would serve the same empty page to crawlers that don't run JavaScript, which includes most AI assistants. At build time [`scripts/seo.js`](scripts/seo.js) fixes that:

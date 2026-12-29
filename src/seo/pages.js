@@ -10,7 +10,7 @@ export const SITE = {
   name: "Promes",
   url: "https://promes.vercel.app",
   description:
-    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a 3D treetop chase, an anime personality quiz, a Japanese party game of embarrassing lines, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
+    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a swimming puzzle, a 3D treetop chase, an anime personality quiz, a Japanese party game of embarrassing lines, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
 };
 
 export const PAGES = [
@@ -264,6 +264,33 @@ export const PAGES = [
       "39 lines in six topics: sweet, romantic, daily words, horror, questions and fantasy.",
       "Japanese and English.",
       "Share the current line on X.",
+    ],
+  },
+  {
+    id: "swim",
+    path: "/swim-lanes",
+    name: "Swim Lanes",
+    title: "Swim Lanes · line up twelve swimmers",
+    description:
+      "A free browser puzzle game. Twelve swimmers share a pool at uneven speeds. Drag a lane to change its swimmer's speed until all twelve form one straight line, at any angle. No sign-up.",
+    type: "WebApplication",
+    category: "GameApplication",
+    summary: [
+      "Swim Lanes is a puzzle game about timing. Twelve swimmers cross a pool, one in each lane, at uneven speeds. Drag a lane sideways to make its swimmer faster or slower, and get all twelve onto one straight line at some moment before anyone reaches the wall.",
+      "The line can lean. Most swimmers are already on course for a hidden line, often a diagonal one, and the puzzle is to spot the few who are not. Any straight line counts, not only the hidden one.",
+    ],
+    facts: [
+      "The pool keeps moving while you play. Press and hold on the water to slow it down.",
+      "Swimmers with a padlock can't be changed. They are always on course, so they are the clue to where the line will form.",
+      "Using fewer drags earns more stars, up to three.",
+      "In free play you choose how many swimmers are off course and how straight the line has to be.",
+      "Works with a mouse, a finger or a keyboard.",
+      "Stars are saved in your browser; there is no account.",
+    ],
+    faq: [
+      ["How do you play Swim Lanes?", "Watch the arrows, find the swimmers who are too fast or too slow, and drag their lanes left or right to change their speed until all twelve line up."],
+      ["Does the line have to be straight across the pool?", "No. Any straight line wins, including diagonals that lean up to 2 metres per lane."],
+      ["Does Swim Lanes work on a phone?", "Yes. It is laid out for a phone held upright as well as for a computer."],
     ],
   },
 ];
