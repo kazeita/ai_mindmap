@@ -5,7 +5,7 @@ import { loadProgress, saveStars } from "./engine/progress.js";
 import { attachInput } from "./input.js";
 import { createLayout, LANES } from "./render/layout.js";
 import { createPool, CARD_AT } from "./render/pool.js";
-import "./swim-lanes.css";
+import "./boat-lanes.css";
 
 // Levels people can open. The rest are in the table but not balanced yet.
 const OPEN = [1, 3, 7];
@@ -16,7 +16,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function Stars({ count }) {
   return (
-    <span className="swim-stars" role="img" aria-label={`${count} of 3 stars`}>
+    <span className="boats-stars" role="img" aria-label={`${count} of 3 stars`}>
       {[1, 2, 3].map((n) => <span key={n} className={n <= count ? "is-on" : ""}>★</span>)}
     </span>
   );
@@ -33,7 +33,7 @@ function hint(play, hud) {
   return hud.leans ? "Line up all 12 boats, at any angle" : "Line up all 12 boats, straight across";
 }
 
-export default function SwimLanes({ active = true }) {
+export default function BoatLanes({ active = true }) {
   const stage = useRef(null);
   const canvas = useRef(null);
   const [play, setPlay] = useState({ level: OPEN[0] });
@@ -153,27 +153,27 @@ export default function SwimLanes({ active = true }) {
   const won = hud.phase === "won";
 
   return (
-    <div className="swim">
-      <header className="swim-top">
+    <div className="boats">
+      <header className="boats-top">
         <h1>{won ? "One line!" : play.free ? "Free play" : `Level ${play.level}`}</h1>
-        <p className="swim-hint">{won ? "" : hint(play, hud)}</p>
-        <p className="swim-drags">{won ? `${plural(hud.drags, "drag")}, par ${hud.par}` : `Drags ${hud.drags}, par ${hud.par}`}</p>
+        <p className="boats-hint">{won ? "" : hint(play, hud)}</p>
+        <p className="boats-drags">{won ? `${plural(hud.drags, "drag")}, par ${hud.par}` : `Drags ${hud.drags}, par ${hud.par}`}</p>
       </header>
 
-      <div className="swim-stage" ref={stage}>
+      <div className="boats-stage" ref={stage}>
         <canvas
           ref={canvas}
-          className="swim-pool"
+          className="boats-pool"
           tabIndex={0}
           role="application"
           aria-label="Water with 12 boats, one in each lane. Up and down pick a lane, left and right change its speed, space slows everything down."
         />
         {result && (
-          <div className={`swim-card is-${result.side}`} role="dialog" aria-label="Congrats!" onKeyDown={ignoreRepeats}>
+          <div className={`boats-card is-${result.side}`} role="dialog" aria-label="Congrats!" onKeyDown={ignoreRepeats}>
             <h2>Congrats!</h2>
             <Stars count={result.stars} />
             <p>All 12 in one line with {plural(result.drags, "drag")}.</p>
-            <div className="swim-row">
+            <div className="boats-row">
               <button onClick={again}>Play again</button>
               {play.free
                 ? <button className="is-main" autoFocus onClick={() => free()}>New boats</button>
@@ -185,8 +185,8 @@ export default function SwimLanes({ active = true }) {
         )}
       </div>
 
-      <footer className="swim-bottom">
-        <nav className="swim-levels" aria-label="Levels">
+      <footer className="boats-bottom">
+        <nav className="boats-levels" aria-label="Levels">
           {LEVELS.map(({ level }) => {
             const ready = OPEN.includes(level);
             const best = stars[level] ?? 0;
@@ -205,12 +205,12 @@ export default function SwimLanes({ active = true }) {
             );
           })}
         </nav>
-        <div className="swim-row">
+        <div className="boats-row">
           <button aria-current={!!play.free || undefined} onClick={() => free()}>Free play</button>
           <button onClick={again}>Restart</button>
         </div>
         {play.free && (
-          <div className="swim-free">
+          <div className="boats-free">
             <label>
               Off course <b>{options.off}</b>
               <input
@@ -232,7 +232,7 @@ export default function SwimLanes({ active = true }) {
           </div>
         )}
       </footer>
-      <p className="swim-quiet" aria-live="polite">
+      <p className="boats-quiet" aria-live="polite">
         {hud.lane !== null && `Lane ${hud.lane + 1}, ${hud.locked ? "locked, " : ""}${hud.speed.toFixed(2)} metres a second`}
       </p>
     </div>
