@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { createGame, QUALITY } from "./engine/index.js";
+import { loadEngine } from "./device.js";
 import { STORY } from "./engine/story.js";
 import Novel from "./Novel.jsx";
 import Hud from "./Hud.jsx";
 import "./sakura.css";
 
+const QUALITY = ["low", "mid", "high"];
 const CHOICE = "sakura.graphics"; // the graphics level the player has picked
 const picked = () => { try { return localStorage.getItem(CHOICE); } catch { return null; /* storage is off */ } };
 const built = typeof __BUILT__ === "string" ? new Date(__BUILT__).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -30,7 +31,9 @@ export default function SakuraWolves({ active = true }) {
   useEffect(() => {
     let g = null, off = null, here = true;
     // Making the world keeps the browser busy for a while, so let it draw the title first.
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
+      const { createGame } = await loadEngine(); // a phone and a PC get different ones
+      if (!here) return;
       const canvas = document.createElement("canvas"); canvas.className = "sakura-canvas"; root.current.prepend(canvas);
       g = createGame(canvas, { debug: new URLSearchParams(window.location.search).has("debug"), quality: level });
       off = g.ctx.events.on("phase", setPhase);
