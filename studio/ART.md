@@ -52,7 +52,7 @@ Buildings stay put; you see each light leave. Blossom takes the colour of the ni
 
 ## Trees
 
-Ridged bark, moss, great roots. Flowers no wider than Mio's hand, in thousands, glowing against the moon.
+Trunks are several stems grown together, with deep valleys between them, and climbing stems, burls and forked roots. Ridged bark whose cracks have real depth close by, moss. Flowers no wider than Mio's hand, in thousands, glowing against the moon.
 
 **Blossom is deep, never a pink cloud.** Every heap of flowers is painted from real ones in 80 layers: petals with veins, stamens with pollen, buds, bronze leaves. Four shadows lie on it, from large to small: the crowns above, the next heap, the heap itself, the flower beside it. Light that goes from petal to petal gets pinker, so shade is plum, the edge of the light rose, the top almost white. In the shade and far away the single flowers melt together, or they turn into a dot pattern. Small tufts grow straight out of the bark, never where she walks.
 
@@ -62,7 +62,13 @@ Things that floated up from the city hang where branches caught them: a vending 
 
 **A branch that holds her** is broad, covered in petals and lit along the top. Lanterns hang only from these. **The next branch:** its petals turn the moon's colour and float up.
 
+## Light in the air
+
+Only on a PC, like the lofted trunks and the towering clouds: phones keep the earlier look. From the middle level up, moonlight is followed through the air under the trees: it shows only where it falls through a gap, never as a veil over the picture. `post.js` holds it back; if contrast drops against the picture without it, it is too strong.
+
 ## City and sky
+
+Towering clouds stand on both sides of the moon, never over the gap. They are traced once, while the game loads.
 
 A modern city stands on the far shore and climbs the slopes behind it (001), so its lights show even on a phone: towers, traffic, wordless signs in cyan, pink and amber. Tower and wheel stand beside the moon, never in front of it.
 
