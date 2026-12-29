@@ -115,7 +115,7 @@ Dark violet glass, at least 75% solid, slanted ends, a hairline of light. White 
 
 ## Sound
 
-Music: plucked strings over soft chords in D, dreamy and never hurried. Every moon adds a voice: drum and shaker, flute, bells, choir. At a treetop only the chord is left while the circle closes; without the necklace it sounds as if behind a door. Everything is written for this game: a song from a video app may only be used there.
+Music: the theme song, `theme.mp3`, 162 beats a minute in D. The opening plays once, then eight bars go round. It is softer in the story, hushed at a treetop while the circle closes, and muffled at once when the necklace is gone. A caught moon rings out in the song's own key.
 
 Below: wind, creaking wood, a far city hum. Above: near silence and one chord; each moon adds a voice. A wolf is breath and a low note on its side.
 

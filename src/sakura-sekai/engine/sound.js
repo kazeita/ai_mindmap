@@ -1,42 +1,85 @@
-// What can be heard. For now that is the music (music.js), which follows the run: quieter in the story, near
-// silence at a treetop while the circle closes, one more voice for every moon, and muffled once the necklace is gone.
+// What can be heard. For now that is the theme song (theme.mp3), which follows the run: softer in the story,
+// hushed at a treetop while the circle closes, a run of high notes for a caught moon, and muffled once the necklace is gone.
 //   sound.mute(boolean)   the player's choice, kept for the next visit
-import { createMusic } from "./music.js";
+const THEME = new URL("../theme.mp3", import.meta.url).href;
+const CHOICE = "sakura.sound", LOUD = 0.75;
+// The song is 16.8 s and stops in the middle of a bar. Its opening is played once, then the eight bars up to
+// `end` go round. `fade` is how long the end melts into the notes before the start of those bars.
+const LOOP = { from: 0.3, end: 16.43, length: 11.897, fade: 0.06 };
+// How loud the song is and how much of its high notes is left, in Hz. `soon`: how fast it gets there.
+const MOOD = {
+  play: { gain: 1, high: 18000, soon: 0.35 }, story: { gain: 0.55, high: 9000, soon: 0.5 },
+  treetop: { gain: 0.3, high: 2200, soon: 0.4 }, stolen: { gain: 0.6, high: 600, soon: 0.15 },
+};
 
-const CHOICE = "sakura.sound", LOUD = 0.8;
+// The song with its join already mixed in, so that the browser can repeat it without a gap.
+function join(song) {
+  const rate = song.sampleRate, end = Math.round(LOOP.end * rate), back = Math.round(LOOP.length * rate), n = Math.round(LOOP.fade * rate);
+  for (let c = 0; c < song.numberOfChannels; c++) {
+    const d = song.getChannelData(c);
+    for (let i = 0; i < n; i++) { const k = i / n, at = end - n + i; d[at] = d[at] * (1 - k) + d[at - back] * k; }
+  }
+  return { start: (end - back) / rate, end: end / rate };
+}
 
 export function createSound(ctx) {
   const { events, state, debug } = ctx;
-  let ac = null, master = null, music = null, was = "", muted = false;
+  let ac = null, master = null, song = null, far = null, file = null, playing = false, was = null, muted = false;
   try { muted = localStorage.getItem(CHOICE) === "off"; } catch { /* storage is off */ }
+
+  // Someone who plays without sound never downloads the song.
+  const load = () => (file ??= fetch(THEME).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))));
+  if (!muted && !debug) load().catch(() => {});
 
   // A browser lets a page make sound only after a click, so it starts with the Start button.
   function start() {
     const Audio = window.AudioContext ?? window.webkitAudioContext;
-    if (ac || !Audio || debug) return;
+    if (!Audio || debug) return;
     try {
-      ac = new Audio({ latencyHint: "playback" });
-      const soft = ac.createDynamicsCompressor(); soft.threshold.value = -14; soft.ratio.value = 4; // many voices at once must not crackle
-      master = ac.createGain(); master.gain.value = 0; soft.connect(master); master.connect(ac.destination);
-      music = createMusic(ac, soft); loud(); ac.resume();
+      if (!ac) {
+        ac = new Audio({ latencyHint: "playback" });
+        master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+        far = ac.createBiquadFilter(); far.type = "lowpass"; far.Q.value = 0.3; far.connect(master);
+        song = ac.createGain(); song.connect(far); loud(); ac.resume();
+      }
+      if (!muted) sing();
     } catch { ac = null; } // no sound is better than no game
   }
-  const loud = () => master?.gain.setTargetAtTime(muted ? 0 : LOUD, ac.currentTime, 0.12);
+  async function sing() {
+    if (playing) return;
+    playing = true;
+    try {
+      const buffer = await ac.decodeAudioData((await load()).slice(0)), src = ac.createBufferSource(), loop = join(buffer);
+      src.buffer = buffer; src.loop = true; src.loopStart = loop.start; src.loopEnd = loop.end;
+      src.connect(song); src.start(0, LOOP.from);
+    } catch { playing = false; file = null; } // offline or closed: the next start tries again
+  }
+  const loud = () => { if (ac) master.gain.setTargetAtTime(muted ? 0 : LOUD, ac.currentTime, 0.12); };
+
+  // Notes of the song's own key, D. A perfect catch goes two notes higher.
+  function sparkle(perfect) {
+    for (const [i, hz] of [587.3, 740, 880, 1174.7, 1480, ...(perfect ? [1760, 2349.3] : [])].entries()) {
+      const at = ac.currentTime + 0.02 + i * 0.075, o = ac.createOscillator(), g = ac.createGain(), peak = 0.16 * (i > 4 ? 0.9 : 0.9 - i * 0.07);
+      o.frequency.value = hz; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + 0.005); g.gain.setTargetAtTime(0, at + 0.03, 0.5);
+      o.connect(g); g.connect(master); o.start(at); o.stop(at + 3); o.onended = () => { o.disconnect(); g.disconnect(); };
+    }
+  }
   const off = [
     events.on("story", start), events.on("begin", start),
-    events.on("moon", ({ perfect }) => music?.sparkle(ac.currentTime + 0.02, perfect)),
+    events.on("moon", ({ perfect }) => { if (ac && !muted) sparkle(perfect); }),
   ];
 
   return {
     get muted() { return muted; },
-    mute(yes) { muted = yes; try { localStorage.setItem(CHOICE, yes ? "off" : "on"); } catch { /* storage is off */ } loud(); },
+    mute(yes) { muted = yes; try { localStorage.setItem(CHOICE, yes ? "off" : "on"); } catch { /* storage is off */ } loud(); if (!yes && ac) sing(); },
     suspend() { ac?.suspend(); }, resume() { ac?.resume(); },
     update() {
       if (!ac) return;
-      const { phase, moons, watch } = state, now = `${phase} ${moons} ${watch}`;
-      if (now !== was) { was = now; music.mood({ moons, calm: phase === "play" && watch ? 1 : phase === "story" ? 0.45 : 0, far: phase === "stolen" ? 1 : 0 }); }
-      if (ac.state === "running" && !muted) music.play(ac.currentTime + 0.5); // far enough ahead for a slow device
+      const { phase, watch } = state, mood = MOOD[phase === "play" ? (watch ? "treetop" : "play") : phase === "stolen" ? "stolen" : "story"];
+      if (mood === was) return;
+      was = mood;
+      song.gain.setTargetAtTime(mood.gain, ac.currentTime, mood.soon); far.frequency.setTargetAtTime(mood.high, ac.currentTime, mood.soon);
     },
-    dispose() { off.forEach((f) => f?.()); ac?.close(); ac = null; },
+    dispose() { off.forEach((f) => f?.()); ac?.close().catch(() => {}); ac = null; },
   };
 }
