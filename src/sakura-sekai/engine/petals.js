@@ -27,22 +27,15 @@ export function petalPaint(look) {
     }`;
   const turn = `
     vec3 spin(vec3 p, vec3 a) { float c = cos(a.x), s = sin(a.x); p.yz = mat2(c, s, -s, c) * p.yz; c = cos(a.y); s = sin(a.y); p.xz = mat2(c, s, -s, c) * p.xz; c = cos(a.z); s = sin(a.z); p.xy = mat2(c, s, -s, c) * p.xy; return p; }`;
-  const beside = `
-    // 0 for a petal that would lie on Ten-chan in the picture.
-    float beside(vec3 p) {
-      vec3 to = p - cameraPosition; vec2 her = uGirl.xz - cameraPosition.xz; float far = max(length(her), 0.01), on = max(dot(to.xz, her) / far, 0.05);
-      float side = abs(to.x * her.y - to.z * her.x) / on, high = cameraPosition.y + to.y * far / on - uGirl.y; // where it is seen, measured at her distance
-      return 1.0 - step(on, far) * smoothstep(0.46, 0.30, side) * smoothstep(-0.15, 0.0, high) * smoothstep(1.80, 1.62, high);
-    }`;
-  return { outline, paint, turn, beside };
+  return { outline, paint, turn };
 }
 
 // Falling petals in a box that travels with the camera, moved on the graphics
-// card; the ones that react to her are in swarm.js. `burst` throws extra ones: a landing, a wolf breaking out of the blossom.
+// card. `burst` throws extra ones: a landing, a wolf breaking out of the blossom.
 export function createPetals(ctx) {
   const { THREE, scene, palette, shared, quality, look } = ctx;
   const { color, num } = palette, { uniforms } = look;
-  const COUNT = { low: 2400, mid: 4500, high: 7000 }[quality], BOX = 26, SPARKS = 1500, CLOSE = { low: 300, mid: 600, high: 900 }[quality], NEAR = { low: 6, mid: 10, high: 14 }[quality];
+  const COUNT = { low: 3000, mid: 7000, high: 11000 }[quality], BOX = 26, SPARKS = 1500, CLOSE = { low: 420, mid: 1300, high: 2100 }[quality], NEAR = { low: 6, mid: 10, high: 14 }[quality];
   const shape = (n) => {
     const g = new THREE.InstancedBufferGeometry();
     // Two triangles; the outline with its notch is cut out by the shader.
@@ -54,7 +47,14 @@ export function createPetals(ctx) {
     g.instanceCount = n;
     return g;
   };
-  const { outline, paint, turn, beside } = petalPaint(look);
+  const { outline, paint, turn } = petalPaint(look);
+  const beside = `
+    // 0 for a petal that would lie on Ten-chan in the picture.
+    float beside(vec3 p) {
+      vec3 to = p - cameraPosition; vec2 her = uGirl.xz - cameraPosition.xz; float far = max(length(her), 0.01), on = max(dot(to.xz, her) / far, 0.05);
+      float side = abs(to.x * her.y - to.z * her.x) / on, high = cameraPosition.y + to.y * far / on - uGirl.y; // where it is seen, measured at her distance
+      return 1.0 - step(on, far) * smoothstep(0.46, 0.30, side) * smoothstep(-0.15, 0.0, high) * smoothstep(1.80, 1.62, high);
+    }`;
   const tints = petalTints(color);
   const drift = { value: new THREE.Vector3() }, share = { value: 1 }, dry = { value: new THREE.Vector4(0, 0, 0, 1) }; // dry: no petal falls behind this plane, which is Grandma's room
   // box: they fill a cube that reaches this far from the camera; small, large: from half a petal's length to this.

@@ -1,6 +1,5 @@
 // The sky and the moon with its missing piece. What stands on the horizon is in valley.js.
 import { beadPoints } from "./look.js";
-import { createClouds } from "./clouds.js";
 import { SKY, createValley } from "./valley.js";
 
 export function createSky(ctx) {
@@ -15,17 +14,14 @@ export function createSky(ctx) {
   // Degrees across. On a phone held upright a moon this big would leave no room for anything else.
   const moonSize = () => num.moonSize * (ctx.camera.aspect < 1 ? 0.8 : 1);
 
-  const clouds = createClouds(ctx);
-  uniforms.uBillow = { value: clouds.billow }; // soft shapes in space, for whoever needs them
-
   // ---------- dome ----------
   // Drawn after the trees, on the far plane: only the sky you can see costs anything.
   const dome = new THREE.Mesh(new THREE.SphereGeometry(2000, ...(quality === "low" ? [24, 16] : [40, 24])), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { ...uniforms, ...own, ...clouds.uniforms }, defines: quality === "low" ? { LOW_LIGHT: "", FOLDS: 3 } : { FOLDS: 4 },
+    side: THREE.BackSide, depthWrite: false, uniforms: { ...uniforms, ...own, uHeap: { value: heaps(ctx.paint, uniforms, quality === "low" ? 2048 : 4096) } }, defines: quality === "low" ? { LOW_LIGHT: "", FOLDS: 3 } : { FOLDS: 4 },
     vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }",
     fragmentShader: /* glsl */ `
-      ${look.glsl.pars} ${SKY} ${clouds.glsl}
-      varying vec3 vD; uniform vec2 uMore;
+      ${look.glsl.pars} ${SKY}
+      varying vec3 vD; uniform sampler2D uHeap; uniform vec2 uMore;
       float h31(vec3 p) { p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
       vec3 stars(vec3 d, float n, float few) {
         vec3 p = d * n, id = floor(p); float s = h31(id);
@@ -103,8 +99,18 @@ export function createSky(ctx) {
           c = mix(c, mix(body, glow, clamp(lit * 0.75 + rim * (0.25 + 0.6 * pow(m, 4.0)), 0.0, 1.0)), cover * (0.80 - 0.2 * k));
         }
 
-        // Great clouds stand along the horizon.
-        vec4 heap = heaped(d, m); c = c * (1.0 - heap.a) + heap.rgb;
+        // Great clouds stand along the horizon, rose where the light reaches them and violet in their folds.
+        if (h > -0.02 && h < 0.33) {
+          vec2 at = vec2(turn / 6.28318 + 0.5, (h + 0.02) / 0.35); vec4 k = texture2D(uHeap, at);
+          float edge = 0.5 + 0.10 * (n4(vec2(turn * 5.0, h * 5.0)).a - 0.4), soft = max(fwidth(k.b), 0.03), cover = smoothstep(edge - soft, edge + soft, k.b);
+          vec2 bump = k.rg * 2.0 - 1.0; float round = sqrt(max(0.0, 1.0 - dot(bump, bump)));
+          vec2 way2 = normalize(vec2(-turn, 0.28 + 0.25 * abs(turn))); // toward the moon, and always a little from above
+          float lit = clamp(dot(bump, way2) * 0.62 + 0.30 * round + 0.10, 0.0, 1.0) * (0.55 + 0.45 * k.a);
+          vec3 fold = mix(uTop, uMid, 0.78) * (0.42 + 0.34 * round * k.a), rose = mix(uLow, uMoon, 0.5) * (0.42 + 0.50 * pow(m, 3.0));
+          vec3 o = mix(fold, mix(mix(uMid, uLow, 0.55) * 0.60, rose, smoothstep(0.42, 0.80, lit)), smoothstep(0.16, 0.46, lit));
+          o += uCity * uNums.y * (1.0 - 0.7 * uNums.w) * 0.20 * exp(-h * 14.0) * smoothstep(-0.35, 0.9, -d.z) + uMoon * smoothstep(edge + 0.16, edge, k.b) * (0.04 + 0.55 * pow(m, 5.0));
+          c = mix(c, mix(o, skyBase(vec3(d.x, 0.03, d.z)), 0.12 + 0.76 * exp(-max(h, 0.0) * 17.0)), cover * 0.95);
+        }
         gl_FragColor = vec4(c, 1.0);
       }`.replace("uDisc0()", "vec3(1.0, 0.95, 0.88)"),
   }));
@@ -121,60 +127,38 @@ export function createSky(ctx) {
   for (const [x, y] of beadPoints()) g.lineTo(x * B * 0.875, -y * B * 0.875);
   g.fill();
   const beadTex = new THREE.CanvasTexture(bead); beadTex.anisotropy = 4;
-  const face = moonFace(ctx.paint, uniforms, quality === "low" ? 1024 : 2048);
+  const face = moonFace(ctx.paint, uniforms, { low: 512, mid: 1024, high: 2048 }[quality]);
   const gap = { value: 1 }; // 1 while the piece is missing, 0 once the wolves have it back
-  const lean = { value: new THREE.Vector2() }; // how far to the side one looks into the cut: it changes as she climbs
   const moon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, defines: { CUTS: quality === "low" ? 10 : 24, ...(quality === "low" && { LOW_LIGHT: "" }) },
-    uniforms: { ...uniforms, ...own, ...clouds.uniforms, uDisc: { value: color.disc }, uFace: { value: face }, uBead: { value: beadTex }, uGap: gap, uLean: lean },
+    transparent: true, depthWrite: false,
+    uniforms: { ...uniforms, uDisc: { value: color.disc }, uFace: { value: face }, uBead: { value: beadTex }, uGap: gap, uNums: own.uNums, uHaze: { value: color.skyLow }, uNight: { value: color.skyTop }, uSea: { value: color.skyMid } },
     // Placed straight on the screen, so a wide view never stretches it into an egg.
     vertexShader: /* glsl */ `
-      uniform vec3 uMoonDir; uniform vec4 uNums; varying vec2 vP; varying vec3 vD;
+      uniform vec3 uMoonDir; uniform vec4 uNums; varying vec2 vP;
       void main() {
         vP = position.xy * 1.6;
         vec4 c = projectionMatrix * vec4(mat3(viewMatrix) * uMoonDir * 1800.0, 1.0);
         vec2 up = normalize(viewMatrix[1].xy + vec2(0.0, 1e-4));
         c.xy += vec2(up.y * vP.x + up.x * vP.y, -up.x * vP.x + up.y * vP.y) * tan(radians(uNums.z) * 0.5) * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * c.w;
-        vD = vec3(c.x / projectionMatrix[0][0], c.y / projectionMatrix[1][1], -c.w) * mat3(viewMatrix);
         gl_Position = c.xyww; // behind everything
       }`,
     fragmentShader: /* glsl */ `
-      ${look.glsl.pars} ${SKY} ${clouds.glsl}
-      uniform vec3 uDisc; uniform sampler2D uFace, uBead; uniform float uGap; uniform vec2 uLean; varying vec2 vP; varying vec3 vD;
-      float inCut(vec2 p) { return texture2D(uBead, (p - vec2(0.20, 0.10)) / 0.72 + 0.5).r; }
-      // The face of the moon. deep: how far below it, for the piece that comes back.
-      vec3 stone(vec2 p, float round1) {
-        vec4 f = texture2D(uFace, p * 0.5 + 0.5); // brightness, sea, light on the relief with every shadow in it, how open the ground is
-        vec3 c = uDisc * mix(1.62, 1.02, f.g); c = mix(c, uMid * 0.60 + uDisc * 0.55, f.g * 0.40);
-        c *= (0.66 + 0.70 * f.r) * (0.62 + 0.76 * f.b) * (0.78 + 0.26 * f.a);
-        return mix(c * vec3(0.90, 0.88, 1.02), c, smoothstep(0.2, 0.7, f.b)); // its shadows lean to violet
-      }
+      uniform vec3 uDisc, uHaze, uNight, uSea; uniform sampler2D uFace, uBead; uniform float uGap, uTime; varying vec2 vP;
       void main() {
-        float r = length(vP), aa = fwidth(r), in1 = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r), round1 = sqrt(max(0.0, 1.0 - r * r));
-        vec3 c = stone(vP, round1) * (0.80 + 0.20 * round1);
-        c = mix(c, uLow * 0.95, 0.36 * smoothstep(0.05, -1.05, vP.y)); // it rises out of the haze of the city
-        c += uDisc * 0.20 * pow(1.0 - round1, 3.0);
-        // The missing piece. A ray goes in where one looks and is followed until it meets the wall of the cut or comes out into the night behind.
-        float mouth = inCut(vP), open = smoothstep(0.44, 0.56, mouth);
-        if (mouth > 0.02 && uGap > 0.001) {
-          vec2 slope = (vP - vec2(0.20, 0.10)) * 0.22 + uLean; float was = mouth, at = 2.0, deep = 0.62 * uGap;
-          for (int i = 1; i <= CUTS; i++) {
-            float now = inCut(vP + slope * deep * float(i) / float(CUTS));
-            if (now < 0.5) { at = (float(i) - 1.0 + clamp((was - 0.5) / max(was - now, 1e-3), 0.0, 1.0)) / float(CUTS); break; }
-            was = now;
-          }
-          vec2 hit = vP + slope * deep * min(at, 1.0), e = vec2(0.012, 0.0), n = normalize(vec2(inCut(hit + e.xy) - inCut(hit - e.xy), inCut(hit + e.yx) - inCut(hit - e.yx)) + 1e-5);
-          // The wall: layer on layer of pale stone, lit from its mouth, and it shines a little itself.
-          float layer = texture2D(uNoise, vec2(at * deep * 2.6 + 0.02 * n.x, dot(hit, vec2(-n.y, n.x)) * 0.16)).r, line = smoothstep(0.35, 0.65, fract(at * deep * 9.0 + layer * 2.2)), grit = texture2D(uNoise, vec2(dot(hit, vec2(-n.y, n.x)) * 2.4, at * deep * 3.0)).g;
-          vec3 wall = mix(uDisc * vec3(1.95, 1.72, 1.40), mix(uDisc * vec3(0.92, 0.42, 0.36), uMid, 0.35) * 0.62, smoothstep(0.0, 1.0, at)) * (0.74 + 0.16 * line + 0.34 * grit) * (0.80 + 0.35 * dot(n, vec2(0.5, 0.86)));
-          vec2 q = vP * 34.0, id = floor(q); float star = step(0.90, hash2(id)) * smoothstep(0.24, 0.0, length(q - id - 0.5 + 0.5 * (vec2(hash2(id + 3.0), hash2(id + 7.0)) - 0.5))) * (0.6 + 0.4 * sin(uTime * 1.7 + hash2(id) * 60.0));
-          vec3 night = uTop * 0.30 + uMid * 0.10 * exp(-6.0 * (mouth - 0.5)) + vec3(1.0, 0.95, 0.9) * star * 1.3;
-          vec3 inside = at < 1.5 ? wall : uGap > 0.999 ? night : mix(stone(hit, round1) * 0.9, night, smoothstep(0.4, 1.0, uGap)); // the piece comes up from below
-          c = mix(c, inside, open * smoothstep(0.0, 0.06, uGap));
-          c += uDisc * (smoothstep(0.10, 0.5, mouth) - smoothstep(0.5, 0.95, mouth)) * (0.85 + 0.2 * sin(uTime * 1.3)) * smoothstep(0.0, 0.2, uGap); // its edge still burns
-        }
-        vec4 heap = heaped(normalize(vD), 1.0); // a few low clouds pass in front of it
-        c = c * (1.0 - heap.a) + heap.rgb;
+        float r = length(vP), aa = fwidth(r);
+        float in1 = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r), round1 = sqrt(max(0.0, 1.0 - r * r));
+        vec4 f = texture2D(uFace, vP * 0.5 + 0.5); // brightness, sea, light on the relief
+        vec3 c = uDisc * mix(1.16, 0.62, f.g); c = mix(c, uSea * 0.60 + uDisc * 0.36, f.g * 0.46);
+        c *= (0.74 + 0.60 * f.r) * (0.56 + 0.88 * f.b) * (0.84 + 0.16 * round1);
+        c = mix(c, uHaze * 0.95, 0.42 * smoothstep(0.15, -1.05, vP.y)); // it rises out of the haze of the city
+        c += uDisc * 0.16 * pow(1.0 - round1, 3.0);
+        // The missing piece: night shows through, the cut is as deep as the stone, and its edge still burns.
+        vec2 b = (vP - vec2(0.20, 0.10)) / 0.72 + 0.5;
+        float hole = texture2D(uBead, b).r * uGap, back = texture2D(uBead, b + vec2(-0.030, 0.036)).r * uGap;
+        float edge = smoothstep(0.12, 0.5, hole) - smoothstep(0.5, 0.92, hole), open = smoothstep(0.44, 0.56, hole), wall = open * (1.0 - smoothstep(0.40, 0.60, back));
+        c = mix(c, uNight * 0.45, open);
+        c = mix(c, uDisc * vec3(1.0, 0.80, 0.58) * (0.95 + 0.5 * f.b), wall);
+        c += uDisc * edge * (0.9 + 0.25 * sin(uTime * 1.3));
         float halo = exp(-max(r - 1.0, 0.0) * 5.0) * 0.38 * (1.0 - smoothstep(1.1, 1.6, r)); // opacity must stay under 1: this buffer doesn't clamp it
         gl_FragColor = vec4(mix(uDisc, c, in1), max(in1, halo));
       }`,
@@ -214,7 +198,6 @@ export function createSky(ctx) {
   return {
     gap, own, moonSize,
     update(dt) {
-      const eye = ctx.camera.position; lean.value.set(-0.10 - Math.max(-0.12, Math.min(0.12, (eye.x + 10) * 0.004)), 0.13 - Math.min(0.18, Math.max(0, eye.y) * 0.007));
       lift = num.lift < lift ? num.lift : Math.min(num.lift, lift + dt * 0.045);
       own.uNums.value.set(num.stars, num.cityPower, moonSize(), lift);
       own.uMore.value.set(num.aurora, num.galaxy);
@@ -226,72 +209,83 @@ export function createSky(ctx) {
   };
 }
 
-// The moon's face, fine enough to fill the screen. Red: brightness. Green: the dark seas. Blue: light and
-// shade on craters and hills, 0.5 is flat ground. Alpha: how much of the sky the ground sees. First a map of
-// heights is made, then from every point a ray is sent toward the light, and rays all round, over that map.
+// Heaped clouds all round the horizon, painted once: balls of four sizes piled
+// under an outline. Red and green: which way the surface looks. Blue: 0.5 is the
+// edge. Alpha: dark where two balls meet. x is the bearing, y 0.35 rad of height.
+function heaps(paint, uniforms, size) {
+  return paint.shader(size, /* glsl */ `
+    uniform sampler2D uNoise;
+    vec3 h3(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+    float bump(float x, float c, float w) { x = (x - c) / w; return exp(-x * x); }
+    float outline(float x) { // low by the moon, towers to both sides and behind
+      return 0.012 + 0.155 * bump(x, 0.98, 0.17) + 0.100 * bump(x, 1.36, 0.20) + 0.062 * bump(x, 0.66, 0.13) + 0.120 * bump(x, -1.34, 0.20) + 0.075 * bump(x, -1.02, 0.14) + 0.060 * bump(x, -1.72, 0.2)
+        + 0.190 * bump(x, 2.28, 0.26) + 0.10 * bump(x, 1.86, 0.18) + 0.150 * bump(x, -2.42, 0.28) + 0.05 * bump(x, 0.0, 0.5) * 0.4;
+    }
+    void main() {
+      vec2 p = vec2((vUv.x - 0.5) * 6.28318, vUv.y * 0.35 - 0.02);
+      p += (texture2D(uNoise, p * vec2(1.3, 2.6)).rg - 0.5) * 0.010 + (texture2D(uNoise, p * 6.0).rg - 0.5) * 0.004;
+      float best = -1.0, next = -1.0, inside = -0.03; vec3 sum = vec3(0.0, 0.001, 0.001); float s = 0.058;
+      for (int k = 0; k < 4; k++) {
+        vec2 home = floor(p / s);
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+          vec2 id = home + vec2(float(i), float(j)); vec3 r3 = h3(id + float(k) * 57.0 + 200.0);
+          vec2 c = (id + r3.xy) * s; float r = s * (0.62 + 0.55 * r3.z), roof = outline(c.x) * (0.80 + 0.35 * r3.x) - r * 0.55;
+          if (c.y > roof || (k > 0 && r3.y > 0.62)) continue;
+          vec2 d = (p - c) / r; float dd = length(d);
+          inside = max(inside, (1.0 - dd) * r);
+          if (dd >= 1.0) continue;
+          float front = sqrt(1.0 - dd * dd) * r + float(k) * 0.011 - c.y * 0.12 + r3.z * 0.012;
+          if (front > best) { next = best; best = front; } else next = max(next, front);
+          sum += vec3(d, 1.0) * exp(front * 130.0 - float(k) * 0.5); // balls melt into each other, or it looks like grapes
+        }
+        s *= 0.60;
+      }
+      gl_FragColor = vec4(sum.xy / sum.z * 0.5 + 0.5, clamp(0.5 + inside * 34.0, 0.0, 1.0), 0.45 + 0.55 * smoothstep(0.0, 0.012, best - next));
+    }`, { height: size / 16, uniforms: { uNoise: uniforms.uNoise } });
+}
+
+// The moon's face, fine enough to fill the screen. Red: brightness. Green: the dark
+// seas. Blue: light and shade on craters and hills, 0.5 is flat ground.
 function moonFace(paint, uniforms, size) {
-  const land = paint.shader(size, /* glsl */ `
+  return paint.shader(size, /* glsl */ `
     uniform sampler2D uNoise;
     vec3 h3(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
     float fbm(vec2 p) { return texture2D(uNoise, p).r * 0.50 + texture2D(uNoise, p * 2.03 + 0.31).r * 0.26 + texture2D(uNoise, p * 4.1 + 0.73).r * 0.14 + texture2D(uNoise, p * 8.3).g * 0.10; }
-    float ridged(vec2 p) { return texture2D(uNoise, p).a * 0.5 + texture2D(uNoise, p * 2.1 + 0.4).a * 0.28 + texture2D(uNoise, p * 4.3 + 0.8).a * 0.14 + texture2D(uNoise, p * 9.1).g * 0.08; }
-    // Craters of one size: a flat floor, terraces, a raised rim, and pale rays round a few. x: height, y: how pale.
+    // Craters of one size: a bowl, a raised rim, and pale rays round a few. x: height, y: how pale.
     vec2 craters(vec2 p, float wide, float share) {
       vec2 q = p / wide, id = floor(q), o = vec2(0.0);
       for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
         vec2 c = id + vec2(float(i), float(j)); vec3 r = h3(c + wide * 913.0 + 40.0); if (r.z > share) continue;
-        float k = fract(r.z * 71.3), R = 0.10 + 0.24 * k * k; vec2 d = q - c - 0.25 - 0.5 * r.xy; float an = atan(d.y, d.x), l = length(d) / R * (1.0 + 0.07 * sin(an * 3.0 + r.x * 9.0) + 0.045 * sin(an * 7.0 + r.y * 9.0) + 0.10 * (texture2D(uNoise, d * 1.7 + r.xy).r - 0.5)), old = 0.35 + 0.65 * fract(r.z * 197.0);
-        float bowl = l < 1.0 ? mix(-0.62, 0.40, smoothstep(0.45, 1.0, l)) - 0.05 * smoothstep(0.10, 0.0, abs(l - 0.78)) + 0.34 * smoothstep(0.20, 0.0, l) * step(0.55, k) : 0.40 * exp(-(l - 1.0) * 4.0) * (1.0 + 0.25 * sin(an * 23.0 + r.y * 30.0));
-        o.x += bowl * R * old;
-        o.y += (0.16 * smoothstep(1.5, 0.95, l) + step(0.80, fract(r.z * 313.0)) * smoothstep(5.5, 1.0, l) * (0.10 + 0.42 * smoothstep(0.35, 1.0, sin(an * (9.0 + floor(r.x * 8.0)) + r.y * 20.0 + 2.0 * texture2D(uNoise, d * 0.6).r)))) * old;
+        float k = fract(r.z * 71.3), R = 0.13 + 0.20 * k * k; vec2 d = q - c - 0.25 - 0.5 * r.xy; float an = atan(d.y, d.x), l = length(d) / R * (1.0 + 0.05 * sin(an * 3.0 + r.x * 9.0) + 0.03 * sin(an * 7.0 + r.y * 9.0));
+        o.x += (l < 1.0 ? mix(-0.60, 0.42, l * l * l) + 0.30 * smoothstep(0.24, 0.0, l) * step(0.5, k) : 0.42 * exp(-(l - 1.0) * 4.5)) * R;
+        o.y += 0.22 * smoothstep(1.35, 0.95, l) + step(0.72, fract(r.z * 313.0)) * smoothstep(3.6, 1.0, l) * (0.16 + 0.26 * smoothstep(0.2, 1.0, sin(an * (8.0 + floor(r.x * 7.0)) + r.y * 20.0)));
       }
       return o * vec2(wide, 1.0);
     }
-    // The seas lie where they lie on the real moon: whoever looks for the rabbit with its mortar finds it.
     float sea(vec2 p) {
-      const vec4 K[15] = vec4[15](vec4(-0.24, 0.50, 0.31, 1.0), vec4(0.28, 0.45, 0.185, 1.0), vec4(0.47, 0.15, 0.22, 1.05), vec4(0.80, 0.29, 0.115, 1.1), vec4(0.74, -0.10, 0.165, 0.85), vec4(0.53, -0.28, 0.11, 0.9), vec4(0.07, 0.21, 0.10, 0.7), vec4(-0.27, -0.37, 0.20, 0.8),
-        vec4(-0.60, -0.40, 0.12, 0.95), vec4(-0.70, 0.26, 0.30, 0.95), vec4(-0.62, -0.06, 0.27, 0.95), vec4(-0.40, -0.17, 0.15, 0.85), vec4(-0.05, 0.80, 0.09, 0.7), vec4(0.20, 0.78, 0.085, 0.6), vec4(-0.32, 0.77, 0.09, 0.7));
-      vec2 q = p + (vec2(fbm(p * 0.9 + 0.1), fbm(p * 0.9 + 0.6)) - 0.5) * 0.22 + (vec2(fbm(p * 3.1 + 0.3), fbm(p * 3.1 + 0.8)) - 0.5) * 0.07; float s = 0.0;
-      for (int i = 0; i < 15; i++) s = max(s, K[i].w * smoothstep(1.28, 0.74, length(q - K[i].xy) / K[i].z)) + 0.0;
-      return s * (0.72 + 0.9 * (fbm(p * 1.6 + 0.2) - 0.32));
+      float s = 0.0; vec2 q = p + (vec2(fbm(p * 0.5 + 0.1), fbm(p * 0.5 + 0.6)) - 0.5) * 0.42;
+      vec3 k[9]; k[0] = vec3(-0.34, 0.34, 0.31); k[1] = vec3(-0.08, 0.44, 0.22); k[2] = vec3(0.17, 0.30, 0.24); k[3] = vec3(-0.44, -0.02, 0.36); k[4] = vec3(-0.18, -0.16, 0.25); k[5] = vec3(0.33, 0.04, 0.19); k[6] = vec3(0.47, 0.22, 0.13); k[7] = vec3(-0.55, -0.32, 0.20); k[8] = vec3(0.10, -0.30, 0.15);
+      for (int i = 0; i < 9; i++) s += exp(-dot(q - k[i].xy, q - k[i].xy) / (k[i].z * k[i].z) * 1.5);
+      return smoothstep(0.50, 0.92, s + (fbm(p * 1.7) - 0.5) * 0.9);
     }
-    // Dust thrown over half the moon by the youngest craters, in long straight streaks.
-    float streaks(vec2 p, vec2 from, float far, float n) {
-      vec2 d = p - from; float l = length(d), an = atan(d.y, d.x), k = texture2D(uNoise, vec2(an * n / 6.28318, 0.17 + from.x)).r * 0.6 + texture2D(uNoise, vec2(an * n * 3.0 / 6.28318, 0.57 + from.y)).r * 0.4;
-      return smoothstep(0.50, 0.68, k) * exp(-l / far) * (0.55 + 0.9 * fbm(p * 2.3)) + 0.9 * exp(-l * l / (far * far * 0.006));
+    vec2 relief(vec2 p, float dark) { // x: height, y: how pale
+      vec2 o = craters(p + 0.4, 0.74, 0.34) + craters(p + 3.1, 0.34, 0.34) + craters(p + 7.7, 0.16, 0.45) + craters(p + 1.3, 0.075, 0.6) + craters(p + 5.9, 0.036, 0.7);
+      o.x = o.x * mix(1.0, 0.45, dark) + (fbm(p * 1.1) - 0.5) * 0.10 * (1.0 - 0.8 * dark) + (texture2D(uNoise, p * 3.7).a - 0.5) * 0.012;
+      return o;
     }
     void main() {
       // A ball, not a plate: everything crowds together toward the rim.
       vec2 p = vUv * 2.0 - 1.0; float r = min(length(p), 0.999); vec2 s = p * asin(r) / max(r, 1e-4) * 0.92;
-      float dark = clamp(sea(s), 0.0, 1.0); vec2 a = craters(s + 0.4, 0.74, 0.20) + craters(s + 3.1, 0.38, 0.26) + craters(s + 7.7, 0.18, 0.46) + craters(s + 1.3, 0.085, 0.62) + craters(s + 5.9, 0.040, 0.75) + craters(s + 2.2, 0.019, 0.8) * 0.8;
-      // Highlands are broken and rough; the seas are frozen lava with long low wrinkles.
-      float hills = (ridged(s * 0.9) - 0.5) * 0.060 + (fbm(s * 3.1) - 0.5) * 0.030, wrinkle = smoothstep(0.80, 0.98, texture2D(uNoise, s * 0.7 + 0.2).a) * 0.012;
-      float h = a.x * mix(1.0, 0.40, dark) + mix(hills, wrinkle - 0.030, dark);
-      float dust = streaks(s, vec2(-0.11, -0.66), 0.62, 3.0) + 0.55 * streaks(s, vec2(-0.33, 0.17), 0.18, 4.0) + 0.45 * streaks(s, vec2(-0.60, 0.13), 0.13, 4.0) + 0.6 * streaks(s, vec2(-0.66, 0.39), 0.09, 4.0) + 0.4 * streaks(s, vec2(0.60, 0.52), 0.12, 4.0);
-      float bright = 0.56 + 0.80 * (fbm(s * 1.3 + 0.4) - 0.5) + a.y * 0.55 + dust * 0.42 + (texture2D(uNoise, s * 6.1).g - 0.5) * 0.18;
-      gl_FragColor = vec4(h, bright, dark * (1.0 - 0.55 * min(dust, 1.0)), 1.0);
-    }`, { half: true, small: false, uniforms: { uNoise: uniforms.uNoise } });
-  const face = paint.shader(size, /* glsl */ `
-    uniform highp sampler2D land; float h(vec2 p) { return texture2D(land, p).r; }
-    void main() {
-      vec4 a = texture2D(land, vUv); float px = ${(1 / size).toFixed(8)};
-      vec2 g = vec2(h(vUv + vec2(px, 0.0)) - h(vUv - vec2(px, 0.0)), h(vUv + vec2(0.0, px)) - h(vUv - vec2(0.0, px))) / (4.0 * px);
-      vec3 N = normalize(vec3(-g, 1.0)), L = normalize(vec3(-0.55, 0.80, 0.52)); vec2 way = normalize(L.xy); float rise = L.z / length(L.xy);
-      // The shadow: does anything stand higher than the ray that leaves here toward the light?
-      float lit = 1.0; for (int i = 1; i <= 40; i++) { float d = float(i) * 0.0014 * (1.0 + float(i) * 0.06); lit = min(lit, 1.0 + (a.r + d * 2.0 * rise - h(vUv + way * d)) / (0.012 + 0.10 * d)); }
-      float shut = 0.0; for (int k = 0; k < 10; k++) { float an = float(k) * 0.62832, top = 0.0; vec2 w = vec2(cos(an), sin(an)); for (int i = 1; i <= 7; i++) { float d = float(i * i) * 0.0011; top = max(top, (h(vUv + w * d) - a.r) / (d * 2.0)); } shut += top / sqrt(1.0 + top * top); }
-      float sun = max(dot(N, L), 0.0) / L.z; // 1 on flat ground
-      gl_FragColor = vec4(clamp(a.g, 0.0, 1.0), clamp(a.b, 0.0, 1.0), clamp(0.5 * mix(0.35, 1.0, clamp(lit, 0.0, 1.0)) * mix(1.0, sun, 0.85), 0.0, 1.0), clamp(1.0 - shut / 10.0 * 1.4, 0.0, 1.0));
-    }`, { sharp: 8, uniforms: { land: { value: land } } });
-  paint.free(land);
-  return face;
+      float dark = sea(s); vec2 a = relief(s, dark), e = normalize(vec2(-0.55, 0.8)) * 0.006; float tilt = (relief(s + e, dark).x - relief(s - e, dark).x) / 0.012;
+      float bright = 0.62 + 0.55 * (fbm(s * 1.3 + 0.4) - 0.5) + a.y * 0.75 + (texture2D(uNoise, s * 6.1).g - 0.5) * 0.22;
+      gl_FragColor = vec4(clamp(bright, 0.0, 1.0), dark * (0.78 + 0.5 * (fbm(s * 2.1 + 0.9) - 0.5)), clamp(0.5 - tilt * 0.27, 0.0, 1.0), 1.0);
+    }`, { sharp: 8, uniforms: { uNoise: uniforms.uNoise } });
 }
 
 // Paints textures once, at the start, on the graphics card: much quicker than
 // pixel by pixel in here, and fine enough to look at from close by.
 //   paint.shader(size, "void main(){ … vUv … }", { uniforms })   a pattern
 //   paint.scene(size, scene, { empty: [r, g, b], ready })         a picture of real shapes, seen from +z, x and y 0..1
-//   paint.volume(size, "void main(){ … vec3(vUv, uSlice) … }")   a block of numbers, drawn one slice after the other
 //   paint.free(texture)                                          for a picture that was only needed to make others
 // Both return a texture. `empty` is the colour under transparent pixels, so edges don't go dark. `ready` runs
 // just before the scene is drawn. More options: half (numbers finer than a colour), repeat, sharp, small (false: no smaller copies).
@@ -309,12 +303,6 @@ function createPainter({ THREE, renderer }) {
     // Smooth edges need four times the memory, so shapes are drawn on a canvas that is thrown away afterwards.
     const rough = job.scene && new THREE.WebGLRenderTarget(width, height, { samples: 4, type: texture.type, format: texture.format });
     job.ready?.();
-    if (job.slices) {
-      quad.material = cover(`uniform float uSlice;\n${job.fragment}`, { uSlice: { value: 0 }, ...job.uniforms }); flat.add(quad);
-      for (let z = 0; z < job.slices; z++) { quad.material.uniforms.uSlice.value = (z + 0.5) / job.slices; renderer.setRenderTarget(job.target, z); renderer.render(flat, cam); }
-      quad.material.dispose(); quad.removeFromParent(); renderer.setRenderTarget(before);
-      return;
-    }
     renderer.setRenderTarget(rough || job.target);
     if (job.empty) { quad.material = cover("uniform vec3 e; void main(){ gl_FragColor = vec4(e, 0.0); }", { e: { value: new THREE.Vector3(...job.empty) } }); job.scene.add(quad); }
     else { quad.material = cover(job.fragment, job.uniforms); flat.add(quad); }
@@ -337,18 +325,11 @@ function createPainter({ THREE, renderer }) {
     draw(job);
     return job.target.texture;
   }
-  function volume(size, fragment, uniforms) {
-    const job = { fragment, uniforms, slices: size, target: new THREE.WebGL3DRenderTarget(size, size, size, { depthBuffer: false }) }, t = job.target.texture;
-    t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter;
-    made.push(job); draw(job);
-    return t;
-  }
   const again = () => made.forEach(draw); // a phone may drop everything on the card while the tab is away
   renderer.domElement.addEventListener("webglcontextrestored", again);
   return {
     shader: (size, fragment, { uniforms, ...options } = {}) => add({ fragment, uniforms }, size, options),
     scene: (size, scene, { empty = [0, 0, 0], ready, ...options } = {}) => add({ scene, empty, ready }, size, options),
-    volume: (size, fragment, { uniforms } = {}) => volume(size, fragment, uniforms),
     free(...textures) { for (const j of made) if (textures.includes(j.target.texture)) j.target.dispose(); }, // it is painted again if it has to be
     dispose() { renderer.domElement.removeEventListener("webglcontextrestored", again); made.forEach((j) => j.target.dispose()); },
   };

@@ -2,14 +2,13 @@
 // rope and paper round the old tree, stepping stones, rocks, and dumplings set out
 // for the moon. All of it is one mesh with one material.
 import { AXIS, axisAt, GATE, HOUSE, housePoint, mulberry } from "./grove.js";
-import { createGates, HUNG } from "./gates.js";
 import { buildHouse } from "./house.js";
 import { walkPath } from "./ground.js";
 import { merge } from "./world.js";
 
 const TAU = Math.PI * 2;
 // What a surface is made of, beside its colour: moss may grow on it, it stays clean, it glows, or it is paper in the wind.
-const MOSSY = 0, TRODDEN = 0.05, UPRIGHT = 0.14, ACROSS = 0.18, CLEAN = 0.25, ROPE = 0.3, THATCH = 0.38, GILT = 0.46, GLOW = 0.55, PAPER = -1; // UPRIGHT and ACROSS: wood, and which way its grain runs
+const MOSSY = 0, TRODDEN = 0.05, UPRIGHT = 0.14, ACROSS = 0.18, CLEAN = 0.25, ROPE = 0.3, THATCH = 0.38, GLOW = 0.55, PAPER = -1; // UPRIGHT and ACROSS: wood, and which way its grain runs
 
 export function createShrine(ctx, ground) {
   const { THREE, scene, look, art, quality, grove } = ctx, { heightAt } = grove, fine = { low: 0, mid: 1, high: 2 }[quality];
@@ -21,10 +20,9 @@ export function createShrine(ctx, ground) {
   function add(geo, colour, kind, { at = [0, 0, 0], turn = [0, 0, 0], hard = false, sway } = {}) {
     let g = geo;
     if (hard && g.index) { g = g.toNonIndexed(); g.computeVertexNormals(); }
-    const fold = g.attributes.aFold; g.deleteAttribute("aFold"); g.deleteAttribute("aWalk");
     o.position.set(...at); o.rotation.set(...turn); o.updateMatrix(); g.applyMatrix4(o.matrix).applyMatrix4(place);
     const n = g.attributes.position.count, a = new Float32Array(n * 4); tone.set(colour);
-    for (let i = 0; i < n; i++) { const k = fold ? fold.getX(i) : 1; a.set([tone.r * k, tone.g * k, tone.b * k, kind], i * 4); }
+    for (let i = 0; i < n; i++) a.set([tone.r, tone.g, tone.b, kind], i * 4);
     g.setAttribute("aTone", new THREE.BufferAttribute(a, 4));
     g.setAttribute("aSway", new THREE.BufferAttribute(Float32Array.from({ length: n }, (_, i) => (sway?.(i) ?? 0) * size), 1));
     g.deleteAttribute("uv");
@@ -36,11 +34,35 @@ export function createShrine(ctx, ground) {
   const post = (top, bottom, h, sides = 6) => new THREE.CylinderGeometry(top, bottom, h, sides, 1);
 
   // ---------- the gates ----------
-  // One that she walks through, and one out in the lake, as tall as a house of ten floors, that the moon rises behind.
-  const GREAT = { x: AXIS, z: -168, size: 7 }, gates = createGates(ctx, { put: add, kinds: { UPRIGHT, ACROSS, CLEAN, GLOW, GILT, MOSSY, THATCH }, rope, paper, tassel });
-  place.makeTranslation(GATE.x, 0, GATE.z); gates.gate({ half: GATE.half, wood: WOOD, dark: 0x3d3342, stone: STONE });
-  size = GREAT.size; place.makeScale(size, size, size).setPosition(GREAT.x, 0, GREAT.z); gates.gate({ half: GATE.half, wood: 0x33223c, dark: 0x1c1428, stone: 0x241c34, great: true }); // it has to stand dark before the moon
-  place.identity(); size = 1;
+  // The same gate twice: one that she walks through, and one out in the lake, as tall
+  // as a house of ten floors, that the moon rises behind.
+  function gate(cx, cz, s, wood = WOOD, stone = STONE) {
+    const { half } = GATE, x = 0, y = 0, z = 0;
+    place.makeScale(s, s, s).setPosition(cx, 0, cz); size = s;
+    for (const s of [-1, 1]) {
+      const px = x + s * half;
+      add(post(0.27, 0.34, 0.34, 16), stone, MOSSY, { at: [px, 0.13, z] });
+      add(new THREE.CylinderGeometry(0.145, 0.19, 4.25, [10, 14, 18][fine], 6), wood, UPRIGHT, { at: [px - s * 0.09, y + 2.2, z], turn: [0, 0, s * 0.042] });
+      add(box(0.5, 0.09, 0.34), wood, ACROSS, { at: [px - s * 0.17, y + 4.18, z], hard: true });
+    }
+    add(box(half * 2 + 1.15, 0.25, 0.16), wood, ACROSS, { at: [x, y + 3.36, z], hard: true });
+    for (const s of [-1, 1]) add(box(0.10, 0.12, 0.26), wood, CLEAN, { at: [x + s * (half + 0.02), y + 3.5, z], hard: true }); // wedges
+    // Two beams on top; they rise toward their ends.
+    for (const [w, h, d, up, lift] of [[half * 2 + 1.5, 0.2, 0.32, 4.32, 0.13], [half * 2 + 2.15, 0.2, 0.5, 4.52, 0.2]]) {
+      const g = box(w, h, d, 14), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const u = (p.getX(i) / w) * 2; p.setY(i, p.getY(i) + lift * u * u); if (Math.abs(u) > 0.99) p.setX(i, p.getX(i) + Math.sign(u) * p.getY(i) * 0.4); }
+      add(g, wood, ACROSS, { at: [x, y + up, z], hard: true });
+    }
+    add(box(0.42, 0.72, 0.09), 0x4a3b48, CLEAN, { at: [x, y + 3.88, z + 0.1], turn: [0.1, 0, 0], hard: true });
+    add(box(0.32, 0.6, 0.03), 0x8d7682, CLEAN, { at: [x, y + 3.88, z + 0.155], turn: [0.1, 0, 0], hard: true });
+    add(new THREE.CircleGeometry(0.105, 24), 0xffe6b0, GLOW, { at: [x, y + 3.95, z + 0.18], turn: [0.1, 0, 0] }); // the moon it was built for
+    const hang = []; for (let i = 0; i <= 26; i++) { const u = (i / 26) * 2 - 1; hang.push(V(x + u * (half - 0.16), y + 3.13 - 0.34 * (1 - u * u), z + 0.14)); }
+    rope(hang, (t) => 0.035 + 0.055 * Math.sin(Math.PI * t) ** 0.7);
+    for (const u of [-0.62, -0.21, 0.21, 0.62]) paper(V(x + u * (half - 0.16), y + 3.10 - 0.34 * (1 - u * u), z + 0.2), 0, 0.92);
+    for (const u of [-0.42, 0, 0.42]) tassel(V(x + u * (half - 0.16), y + 3.10 - 0.34 * (1 - u * u), z + 0.14));
+    place.identity(); size = 1;
+  }
+  gate(GATE.x, GATE.z, 1); gate(AXIS, -168, 7, 0x20142c, 0x241c34); // far out it has to stand dark before the moon
 
   // ---------- rope, paper, straw ----------
   function rope(points, thick, closed = false) {
@@ -84,16 +106,23 @@ export function createShrine(ctx, ground) {
   }
 
   // ---------- stone lanterns ----------
-  for (const l of grove.lamps) if (l.stone) gates.lantern(l.x, l.y - 1.24, l.z, range(0, TAU), STONE);
+  for (const l of grove.lamps) {
+    if (!l.stone) continue;
+    const { x, z } = l, y = l.y - 1.24, spin = range(0, TAU), put = (g, up, options) => add(g, STONE, MOSSY, { at: [x, y + up, z], turn: [0, spin, 0], hard: true, ...options });
+    put(post(0.27, 0.33, 0.2), 0.06); put(post(0.17, 0.24, 0.1), 0.2); put(post(0.115, 0.15, 0.66, 10), 0.56, { hard: false }); put(post(0.155, 0.155, 0.06, 10), 0.58, { hard: false });
+    put(post(0.31, 0.16, 0.17), 0.97); put(post(0.25, 0.25, 0.045), 1.07);
+    for (let k = 0; k < 6; k++) { const a = spin + (k / 6) * TAU; add(box(0.055, 0.31, 0.055), STONE, MOSSY, { at: [x + Math.sin(a) * 0.19, y + 1.24, z + Math.cos(a) * 0.19], turn: [0, a, 0], hard: true }); } // open between six posts, with a small light inside
+    put(post(0.16, 0.42, 0.17), 1.47); put(post(0.42, 0.40, 0.035), 1.375); put(post(0.05, 0.15, 0.07), 1.58); put(new THREE.SphereGeometry(0.075, 8, 6), 1.67, { hard: false });
+  }
 
   // ---------- stones ----------
   // A ball with pieces struck off.
   function rock(x, z, r, tall = 0.8, sink = 0.3) {
-    const more = r > 0.34 ? fine : 0, g = new THREE.SphereGeometry(1, [8, 18, 28][more], [6, 12, 18][more]), p = g.attributes.position, cuts = Array.from({ length: 9 }, () => [V(range(-1, 1), range(-0.4, 1), range(-1, 1)).normalize(), range(0.62, 0.86)]), v = V(), wide = range(0.85, 1.25), y = heightAt(x, z);
+    const more = r > 0.34 ? fine : 0, g = new THREE.SphereGeometry(1, [7, 10, 13][more], [5, 7, 9][more]), p = g.attributes.position, cuts = Array.from({ length: 9 }, () => [V(range(-1, 1), range(-0.4, 1), range(-1, 1)).normalize(), range(0.62, 0.86)]), v = V(), wide = range(0.85, 1.25), y = heightAt(x, z);
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
       const k = 1 + 0.10 * Math.sin(v.x * 3.1 + x) * Math.cos(v.z * 2.7 + z) + 0.05 * Math.sin(v.y * 7 + v.x * 5 + x);
-      v.multiplyScalar(k * (more ? 1 + 0.018 * Math.sin(v.x * 13 + z) * Math.sin(v.y * 11 + x) + 0.014 * Math.sin(v.z * 19 + v.x * 7) : 1)); for (const [n, d] of cuts) { const over = v.dot(n) - d; if (over > 0) v.addScaledVector(n, -over * 0.9); }
+      v.multiplyScalar(k); for (const [n, d] of cuts) { const over = v.dot(n) - d; if (over > 0) v.addScaledVector(n, -over * 0.9); }
       p.setXYZ(i, v.x * r * wide, v.y * r * tall, (v.z * r) / wide);
     }
     g.computeVertexNormals();
@@ -206,7 +235,7 @@ export function createShrine(ctx, ground) {
             // Stones that stand in the water are dark and shine up to where it splashes.
             if (kind < 0.06) soaked = smoothstep(0.17, 0.05, p.y + (n1.r - 0.5) * 0.14);
             diffuseColor.rgb *= 1.0 - 0.58 * soaked; }`)
-        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.24, soaked); if (vTone.a > 0.42 && vTone.a < 0.5) roughnessFactor = 0.34;")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.24, soaked);")
         .replace("#include <normal_fragment_maps>", fine ? /* glsl */ `#include <normal_fragment_maps>
           { float near = 1.0 - smoothstep(6.0, 18.0, length(vViewPosition)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
             vec2 dh = vec2(dFdx(bumps), dFdy(bumps)) * 0.012 * near; normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }` : "#include <normal_fragment_maps>")
@@ -214,18 +243,9 @@ export function createShrine(ctx, ground) {
           { float edge = 1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), high = smoothstep(-0.1, 0.8, dot(normalize(vUp), uKeyDir)); vec3 V = normalize(vWorld - cameraPosition);
             outgoingLight += uMoon * uMoonPower * pow(edge, 3.0) * 0.22 * high * (0.35 + 0.65 * broken);
             if (vTone.a < -0.5) outgoingLight += vTone.rgb * uMoon * uMoonPower * (0.14 + 0.75 * pow(max(dot(V, uMoonDir), 0.0), 4.0)) * (0.4 + 0.6 * broken); // paper and plumes let light through
-            if (vTone.a > 0.5) outgoingLight += vTone.rgb * uLamp * (vWorld.z < -90.0 ? 1.9 * (0.55 + 0.45 * abs(dot(normalize(vNormal), normalize(vViewPosition)))) : 0.8);
-            else if (vTone.a > 0.42) { // gilded: it shows the evening round it
-              vec3 R = reflect(V, inverseTransformDirection(normal, viewMatrix)); float up = smoothstep(-0.25, 0.55, R.y + 0.12 * (texture2D(uNoise, vWorld.xy * 0.7).g - 0.5));
-              outgoingLight += vTone.rgb * (mix(uLamp * 0.55, uSky * uSkyPower * 0.9, up) + uMoon * uMoonPower * 0.9 * pow(max(dot(R, uMoonDir), 0.0), 5.0)) * (0.35 + 0.65 * broken); }
-            if (vWorld.z < -90.0) { // the great gate: its own lanterns shine on it from inside, and the moon wraps round its edges
-              float warm = 0.0; ${HUNG.map((l) => `{ vec3 v = vec3(${[GREAT.x + l.x * GREAT.size, l.y * GREAT.size, GREAT.z].map((n) => n.toFixed(2)).join(", ")}) - vWorld; float d = length(v); warm += (0.35 + 0.65 * max(dot(v / d, inverseTransformDirection(normal, viewMatrix)), 0.0)) / (1.0 + d * d * 0.045); }`).join(" ")}
-              if (vTone.a < 0.5) outgoingLight += (vTone.rgb + 0.05) * uLamp * warm * 5.0;
-              outgoingLight += uMoon * uMoonPower * pow(edge, 2.6) * 0.22; } }
+            if (vTone.a > 0.4) outgoingLight += vTone.rgb * uLamp * 0.8; }
           #include <opaque_fragment>`);
-      // Far out the air would turn it into a ghost.
-      s.fragmentShader = s.fragmentShader.replace("gl_FragColor.rgb = atmosphere(gl_FragColor.rgb, vWorld);", "gl_FragColor.rgb = mix(gl_FragColor.rgb, atmosphere(gl_FragColor.rgb, vWorld), vWorld.z < -90.0 ? 0.62 : 1.0);");
-    }, { key: "stuff4" }),
+    }, { key: "stuff3" }),
   });
   for (const list of groups.values()) {
     const all = look.bake(merge(THREE, list)), mesh = new THREE.Mesh(all, stuff);
