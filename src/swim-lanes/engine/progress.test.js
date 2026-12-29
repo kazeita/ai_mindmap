@@ -11,7 +11,7 @@ test("the best stars are kept", () => {
   assert.deepEqual(saveStars(1, 1, s), { 1: 2, 3: 3 });
   assert.deepEqual(saveStars(1, 3, s), { 1: 3, 3: 3 });
   assert.deepEqual(loadProgress(s), { 1: 3, 3: 3 });
-  assert.deepEqual(Object.keys(s.items), ["swimlanes.v1"]);
+  assert.deepEqual(Object.keys(s.items), ["boatlanes.v1"]);
 });
 
 test("no storage, broken storage and broken data all just mean no stars yet", () => {
@@ -19,6 +19,6 @@ test("no storage, broken storage and broken data all just mean no stars yet", ()
   assert.deepEqual(loadProgress(null), {});
   assert.deepEqual(loadProgress(broken), {});
   assert.deepEqual(saveStars(1, 2, broken), { 1: 2 });
-  assert.deepEqual(loadProgress(fake({ "swimlanes.v1": "{oops" })), {});
-  assert.deepEqual(loadProgress(fake({ "swimlanes.v1": '{"stars":{"1":3,"2":"x"}}' })), { 1: 3 });
+  assert.deepEqual(loadProgress(fake({ "boatlanes.v1": "{oops" })), {});
+  assert.deepEqual(loadProgress(fake({ "boatlanes.v1": '{"stars":{"1":3,"2":"x"}}' })), { 1: 3 });
 });

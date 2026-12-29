@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { REWIND_TIME, STILL_TIME, createGame, starsFor } from "./game.js";
+import { MAX_SLANT, narrowestStrip } from "./line.js";
 import { LEVELS, generate, makeFree, makeLevel } from "./levels.js";
 
 const FRAME = 1 / 60;
@@ -15,7 +16,7 @@ function run(game, seconds, until = () => false) {
 const isOver = (v) => v.phase !== "swimming";
 
 function drag(game, lane, to) {
-  const { speed } = game.view().swimmers[lane];
+  const { speed } = game.view().boats[lane];
   game.press(lane);
   game.dragBy(to - speed);
   game.release();
@@ -40,7 +41,7 @@ test("restoring the hidden speeds always wins, with three stars", () => {
 });
 
 test("a diagonal wins, leaning either way, and so does straight across", () => {
-  for (const [level, slant] of [[1, 10], [2, -12], [4, 0]]) {
+  for (const [level, slant] of [[7, 12], [8, -15], [4, 0]]) {
     const game = createGame({ level });
     solve(game, makeLevel(level));
     run(game, 30, isOver);
@@ -51,8 +52,8 @@ test("a diagonal wins, leaning either way, and so does straight across", () => {
 
 test("a line other than the hidden one wins too", () => {
   // Everyone at one speed keeps the starts' shape, so aim all 12 at a new diagonal instead.
-  const game = createGame({ free: { off: 12, tolerance: 3 }, seed: 5 });
-  const { starts, slant } = makeFree({ off: 12, tolerance: 3 }, 5);
+  const game = createGame({ free: { off: 12, tolerance: 3, diagonal: true }, seed: 5 });
+  const { starts, slant } = makeFree({ off: 12, tolerance: 3, diagonal: true }, 5);
   let found = null;
   for (let time = 12; time <= 30 && !found; time += 0.5) {
     for (let b = -1.8; b <= 1.8 && !found; b += 0.1) {
@@ -70,7 +71,53 @@ test("a line other than the hidden one wins too", () => {
   assert.ok(Math.abs(game.view().win.b - slant / 11) > 0.2);
 });
 
-test("12 swimmers just outside the tolerance do not win", () => {
+test("a clean diagonal wins on level 7 and in diagonal free play, but not where lines go straight across", () => {
+  const free = (diagonal) => ({ free: { off: 2, tolerance: 3, diagonal }, seed: 3 });
+  for (const [setup, wins] of [[{ level: 1 }, false], [{ level: 3 }, false], [{ level: 7 }, true], [free(false), false], [free(true), true]]) {
+    const name = JSON.stringify(setup);
+    const game = createGame(setup);
+    const { starts, locked } = setup.free ? makeFree(setup.free, setup.seed) : makeLevel(setup.level);
+    // Aim every boat that can move at a lean of 0.6 m or more per lane, through the locked ones where there are any.
+    let aim = null;
+    for (let time = 10; time <= 30 && !aim; time += 0.25) {
+      for (let b = -1.8; b <= 1.8 && !aim; b += 0.05) {
+        if (Math.abs(b) < 0.6) continue;
+        for (let a = 5; a <= 48 && !aim; a += 0.5) {
+          const v = game.view().boats.map((s, i) => (locked.includes(i) ? s.speed : (a + b * i - starts[i]) / time));
+          const at = v.map((n, i) => starts[i] + n * time);
+          if (v.every((n) => n >= 0.5 && n <= 2.5) && at.every((x, i) => x < 48 && Math.abs(x - a - b * i) < 0.6)) aim = { v, time };
+        }
+      }
+    }
+    if (!aim) {
+      // The locks of level 3 meet straight across, so nobody can build a clean diagonal there.
+      assert.equal(setup.level, 3);
+      continue;
+    }
+    aim.v.forEach((v, i) => { if (!locked.includes(i)) drag(game, i, v); });
+    let leaned = false;
+    run(game, 40, (v) => {
+      leaned ||= narrowestStrip(v.boats.map((s) => s.x), MAX_SLANT).gap <= v.tolerance;
+      return isOver(v);
+    });
+    assert.ok(leaned, `${name} did form a diagonal`);
+    assert.equal(game.view().phase, wins ? "won" : "rewinding", name);
+  }
+});
+
+test("where lines go straight across, the strip and the win never lean", () => {
+  const game = createGame({ level: 3 });
+  assert.equal(game.view().maxSlant, 0);
+  run(game, 60, (v) => { assert.ok(Object.is(v.strip.b, 0)); return isOver(v); });
+  game.restart();
+  solve(game, makeLevel(3));
+  run(game, 30, isOver);
+  assert.ok(Object.is(game.view().win.b, 0));
+  assert.equal(createGame({ level: 7 }).view().maxSlant, MAX_SLANT);
+  assert.equal(createGame({ free: { off: 3, tolerance: 3 }, seed: 1 }).view().maxSlant, 0);
+});
+
+test("12 boats just outside the tolerance do not win", () => {
   // Level 1 with its one lane left a little off: the dip in the gap is then just that lane's miss.
   const l = makeLevel(1);
   const [lane] = l.offLanes;
@@ -112,7 +159,7 @@ test("left alone, a level ends at the wall, rewinds and starts over", () => {
     const first = game.view();
     assert.ok(run(game, 60, isOver));
     assert.equal(game.view().phase, "rewinding");
-    assert.ok(Math.max(...game.view().swimmers.map((s) => s.x)) <= 50.001);
+    assert.ok(Math.max(...game.view().boats.map((s) => s.x)) <= 50.001);
     game.update(REWIND_TIME / 2);
     assert.equal(game.view().phase, "rewinding");
     game.update(REWIND_TIME - game.view().phaseTime);
@@ -123,7 +170,7 @@ test("left alone, a level ends at the wall, rewinds and starts over", () => {
 test("a rewind puts back the speeds and the drag count", () => {
   const game = createGame({ level: 3 });
   const first = game.view();
-  drag(game, 0, 2.5);
+  drag(game, 1, 2.5);
   assert.equal(game.view().drags, 1);
   run(game, 60, isOver);
   game.update(REWIND_TIME - game.view().phaseTime);
@@ -244,12 +291,12 @@ test("a hold that reaches the wall without a line rewinds and ends", () => {
 
 test("one drag is press to release with a changed speed", () => {
   const game = createGame({ level: 1 });
-  const { speed } = game.view().swimmers[0];
+  const { speed } = game.view().boats[0];
   const up = speed < 2 ? 1 : -1;
   game.press(0);
   game.dragBy(up * 0.3);
   game.dragBy(up * 0.1);
-  assert.ok(Math.abs(game.view().swimmers[0].speed - speed - up * 0.1) < 1e-9, "measured from the press");
+  assert.ok(Math.abs(game.view().boats[0].speed - speed - up * 0.1) < 1e-9, "measured from the press");
   assert.equal(game.view().drags, 0);
   game.release();
   assert.equal(game.view().drags, 1);
@@ -271,18 +318,18 @@ test("speeds snap to 0.05 and stay between 0.5 and 2.5", () => {
   const game = createGame({ level: 1 });
   game.press(4);
   game.dragBy(9);
-  assert.equal(game.view().swimmers[4].speed, 2.5);
+  assert.equal(game.view().boats[4].speed, 2.5);
   game.dragBy(-9);
-  assert.equal(game.view().swimmers[4].speed, 0.5);
+  assert.equal(game.view().boats[4].speed, 0.5);
   game.dragBy(0.333);
-  const v = game.view().swimmers[4].speed;
+  const v = game.view().boats[4].speed;
   assert.ok(Math.abs(v * 20 - Math.round(v * 20)) < 1e-9);
 });
 
 test("a locked lane can be held, but its speed stays and it costs no drag", () => {
   const game = createGame({ level: 3 });
   const lane = makeLevel(3).locked[0];
-  const { speed, locked } = game.view().swimmers[lane];
+  const { speed, locked } = game.view().boats[lane];
   assert.equal(locked, true);
   game.press(lane);
   game.dragBy(0.5);
@@ -291,7 +338,7 @@ test("a locked lane can be held, but its speed stays and it costs no drag", () =
   game.release();
   game.select(lane);
   game.nudge(0.05);
-  assert.equal(game.view().swimmers[lane].speed, speed);
+  assert.equal(game.view().boats[lane].speed, speed);
   assert.equal(game.view().drags, 0);
 });
 
@@ -301,7 +348,7 @@ test("stars: par, par + 2, then any line", () => {
   for (const [extra, stars] of [[0, 3], [2, 2], [4, 1]]) {
     const game = createGame({ level: 1 });
     const other = l.offLanes[0] === 0 ? 1 : 0;
-    const { speed } = game.view().swimmers[other];
+    const { speed } = game.view().boats[other];
     for (let i = 0; i < extra; i++) drag(game, other, i % 2 ? speed : speed + 0.2);
     solve(game, l);
     run(game, 30, isOver);
@@ -316,10 +363,10 @@ test("keyboard changes to one lane count as one drag until another lane is picke
   assert.equal(game.view().drags, 0);
   game.select(2);
   assert.equal(game.view().selected, 2);
-  const { speed } = game.view().swimmers[2];
+  const { speed } = game.view().boats[2];
   const step = speed < 2 ? 0.05 : -0.05;
   for (let i = 0; i < 4; i++) game.nudge(step);
-  assert.ok(Math.abs(game.view().swimmers[2].speed - speed - 4 * step) < 1e-9);
+  assert.ok(Math.abs(game.view().boats[2].speed - speed - 4 * step) < 1e-9);
   assert.equal(game.view().drags, 1);
   for (let i = 0; i < 4; i++) game.nudge(-step);
   assert.equal(game.view().drags, 0, "back where it was");
@@ -353,7 +400,7 @@ test("a won game stands still and ignores the player until restart", () => {
   game.dragBy(1);
   game.update(3);
   const v = game.view();
-  assert.deepEqual(v.swimmers.map((s) => s.x), win.xs);
+  assert.deepEqual(v.boats.map((s) => s.x), win.xs);
   assert.equal(v.slow, false);
   assert.ok(v.phaseTime >= 3);
   game.restart();
@@ -378,7 +425,7 @@ test("changing a snapshot does not change the game", () => {
   const game = createGame({ level: 1 });
   const before = game.view();
   const v = game.view();
-  v.swimmers[0].x = 99;
+  v.boats[0].x = 99;
   v.rings[0] = 99;
   assert.deepEqual(game.view(), before);
 });

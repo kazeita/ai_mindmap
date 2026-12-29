@@ -1,7 +1,7 @@
-// The level table, and the generator that turns a row of it into 12 swimmers.
+// The level table, and the generator that turns a row of it into 12 boats.
 // Same row and seed, same level, always.
 
-import { LANES, closestMoment, mostInStrip } from "./line.js";
+import { LANES, MAX_SLANT, closestMoment, mostInStrip } from "./line.js";
 
 export const POOL = 50;           // metres
 export const MIN_SPEED = 0.5;     // m/s
@@ -10,27 +10,28 @@ export const SPEED_STEP = 0.05;
 
 const MEET_TIME = 20;             // seconds until the hidden line forms
 const LEAD = 42;                  // metres, where the leading end of the hidden line sits
-const FIX_BY = 8;                 // every swimmer can still be fixed this many seconds in
-const LOCK_DRIFT = 0.3;           // m/s, how clearly three locked swimmers cross their line
+const FIX_BY = 8;                 // every boat can still be fixed this many seconds in
+const LOCK_DRIFT = 0.3;           // m/s, how clearly three locked boats cross their line
 const MAX_TRIES = 20000;
 
 export const roundSpeed = (v) =>
   Math.min(MAX_SPEED, Math.max(MIN_SPEED, Math.round(Math.round(v / SPEED_STEP) * SPEED_STEP * 100) / 100));
 
-// off: swimmers knocked off course, also the par. slant: metres from lane 1 to lane 12.
+// off: boats knocked off course, also the par. slant: metres from lane 1 to lane 12.
+// maxSlant: how far a winning line may lean, in metres per lane. 0 means straight across only.
 // rings: show where the 12 are meant to meet.
-// The seeds of levels 1 and 3 are hand picked: clear mistakes, and locks spread across the pool.
+// The seeds of levels 1, 3 and 7 are hand picked: clear mistakes, and locks spread across the pool.
 export const LEVELS = [
-  { level: 1, off: 1, locks: 0, tolerance: 3, slant: 10, rings: true, seed: 5 },
-  { level: 2, off: 2, locks: 0, tolerance: 3, slant: -12, rings: true, seed: 2 },
-  { level: 3, off: 2, locks: 3, tolerance: 3, slant: 14, rings: false, seed: 1248 },
-  { level: 4, off: 3, locks: 3, tolerance: 3, slant: 0, rings: false, seed: 4 },
-  { level: 5, off: 3, locks: 3, tolerance: 2.5, slant: -16, rings: false, seed: 5 },
-  { level: 6, off: 4, locks: 3, tolerance: 2.5, slant: 16, rings: false, seed: 6 },
-  { level: 7, off: 4, locks: 4, tolerance: 2.5, slant: -20, rings: false, seed: 7 },
-  { level: 8, off: 5, locks: 4, tolerance: 2.5, slant: 20, rings: false, seed: 8 },
-  { level: 9, off: 5, locks: 4, tolerance: 2, slant: -20, rings: false, seed: 9 },
-  { level: 10, off: 6, locks: 4, tolerance: 2, slant: 20, rings: false, seed: 10 },
+  { level: 1, off: 1, locks: 0, tolerance: 3, slant: 0, maxSlant: 0, rings: true, seed: 580 },
+  { level: 2, off: 2, locks: 0, tolerance: 3, slant: 0, maxSlant: 0, rings: true, seed: 2 },
+  { level: 3, off: 2, locks: 3, tolerance: 3, slant: 0, maxSlant: 0, rings: false, seed: 269 },
+  { level: 4, off: 3, locks: 3, tolerance: 3, slant: 0, maxSlant: 0, rings: false, seed: 4 },
+  { level: 5, off: 3, locks: 3, tolerance: 2.5, slant: 0, maxSlant: 0, rings: false, seed: 5 },
+  { level: 6, off: 4, locks: 3, tolerance: 2.5, slant: 0, maxSlant: 0, rings: false, seed: 6 },
+  { level: 7, off: 4, locks: 4, tolerance: 2.5, slant: 12, maxSlant: MAX_SLANT, rings: true, seed: 1017 },
+  { level: 8, off: 5, locks: 4, tolerance: 2.5, slant: -15, maxSlant: MAX_SLANT, rings: false, seed: 8 },
+  { level: 9, off: 5, locks: 4, tolerance: 2, slant: 18, maxSlant: MAX_SLANT, rings: false, seed: 9 },
+  { level: 10, off: 6, locks: 4, tolerance: 2, slant: -20, maxSlant: MAX_SLANT, rings: false, seed: 10 },
 ];
 
 // What free play accepts.
@@ -51,13 +52,13 @@ const SPEEDS = Array.from({ length: 41 }, (_, i) => roundSpeed(MIN_SPEED + i * S
 
 export const timeToWall = (xs, speeds) => Math.min(...xs.map((x, i) => (POOL - x) / speeds[i]));
 
-// How fast the middle one of three swimmers leaves the straight line through the other two, in m/s.
+// How fast the middle one of three boats leaves the straight line through the other two, in m/s.
 export function lockDrift([i, j, k], speeds) {
   return Math.abs((k - i) * (speeds[j] - speeds[i]) - (j - i) * (speeds[k] - speeds[i])) / (k - i);
 }
 
 function build(row, random) {
-  const { off, locks, tolerance, slant } = row;
+  const { off, locks, tolerance, slant, maxSlant } = row;
   const pick = (list) => list[Math.floor(random() * list.length)];
   const shuffled = (list) => {
     const out = [...list];
@@ -92,7 +93,7 @@ function build(row, random) {
     if (needed < MIN_SPEED || needed > MAX_SPEED) return null;
   }
 
-  // Three of the locked swimmers have to line up only once, and clearly.
+  // Three of the locked boats have to line up only once, and clearly.
   let locked = [];
   if (locks > 0) {
     for (let i = 0; i < 40 && !locked.length; i++) {
@@ -105,14 +106,14 @@ function build(row, random) {
 
   // Left alone, the opening speeds must not make a line.
   const end = timeToWall(starts, speeds);
-  if (closestMoment(starts, speeds, end).gap <= tolerance + 0.01) return null;
+  if (closestMoment(starts, speeds, end, maxSlant).gap <= tolerance + 0.01) return null;
   if (off < 7) {
-    // And no knocked-off swimmer may fit in with the others by chance.
+    // And no knocked-off boat may fit in with the others by chance.
     // Between two samples no pair closes by more than 0.1 m, so the wider strip leaves no blind spot.
     const step = 0.1;
     for (let t = 0; t < end + step; t += step) {
       const at = Math.min(t, end);
-      if (mostInStrip(starts.map((x, i) => x + speeds[i] * at), tolerance + 0.1) > LANES - off) return null;
+      if (mostInStrip(starts.map((x, i) => x + speeds[i] * at), tolerance + 0.1, maxSlant) > LANES - off) return null;
     }
   }
 
@@ -136,11 +137,12 @@ export function makeLevel(level) {
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
-export function makeFree({ off = 3, tolerance = 3 } = {}, seed = 1) {
+// Straight across unless diagonal is on. A diagonal leans at least 6 m, so that the slant shows.
+export function makeFree({ off = 3, tolerance = 3, diagonal = false } = {}, seed = 1) {
   const count = clamp(Math.round(off), FREE.minOff, FREE.maxOff);
   const width = clamp(tolerance, count === 12 ? 3 : FREE.minTolerance, FREE.maxTolerance);
-  // One in eight goes straight across. The rest lean at least 6 m, so that the slant shows.
   const random = seededRandom(seed ^ 0x5eed);
-  const lean = random(), size = 6 + Math.round(random() * 14), way = random() < 0.5 ? -1 : 1;
-  return generate({ level: null, off: count, locks: 0, tolerance: width, slant: lean < 1 / 8 ? 0 : way * size, rings: false }, seed);
+  const size = 6 + Math.round(random() * 14), way = random() < 0.5 ? -1 : 1;
+  const line = diagonal ? { slant: way * size, maxSlant: MAX_SLANT } : { slant: 0, maxSlant: 0 };
+  return generate({ level: null, off: count, locks: 0, tolerance: width, ...line, rings: false }, seed);
 }
