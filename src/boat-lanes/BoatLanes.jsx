@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createGame } from "./engine/game.js";
-import { FREE, LEVELS } from "./engine/levels.js";
+import { FREE, LEVELS, freeTolerance, minFreeTolerance } from "./engine/levels.js";
 import { loadProgress, saveStars } from "./engine/progress.js";
 import { attachInput } from "./input.js";
-import { createLayout, LANES } from "./render/layout.js";
+import { createLayout } from "./render/layout.js";
 import { createPool, CARD_AT } from "./render/pool.js";
 import "./boat-lanes.css";
 
@@ -37,7 +37,7 @@ export default function BoatLanes({ active = true }) {
   const stage = useRef(null);
   const canvas = useRef(null);
   const [play, setPlay] = useState({ level: OPEN[0] });
-  const [options, setOptions] = useState({ off: 4, tolerance: 3, diagonal: false });
+  const [options, setOptions] = useState({ off: 4, tolerance: freeTolerance(false), diagonal: false });
   const [stars, setStars] = useState(loadProgress);
   const [hud, setHud] = useState({ phase: "swimming", drags: 0, par: 0, leans: false, held: false, lane: null, locked: false, speed: 0 });
   const [result, setResult] = useState(null); // { stars, drags, par, side }
@@ -140,8 +140,9 @@ export default function BoatLanes({ active = true }) {
   };
   const free = (change = {}) => {
     const next = { ...options, ...change };
-    // With the whole pool off course there is less time per boat, so allow a looser line.
-    if (next.off === LANES) next.tolerance = Math.max(3, next.tolerance);
+    // Straight-across and diagonal lines each have their own usual width.
+    if ("diagonal" in change) next.tolerance = freeTolerance(next.diagonal);
+    next.tolerance = Math.max(next.tolerance, minFreeTolerance(next.off, next.diagonal));
     setOptions(next);
     setPlay({ free: next, seed: newSeed() });
   };
@@ -221,7 +222,7 @@ export default function BoatLanes({ active = true }) {
             <label>
               Line within <b>{options.tolerance} m</b>
               <input
-                type="range" min={FREE.minTolerance} max={FREE.maxTolerance} step={0.5} value={options.tolerance}
+                type="range" min={minFreeTolerance(options.off, options.diagonal)} max={FREE.maxTolerance} step={0.5} value={options.tolerance}
                 onChange={(e) => free({ tolerance: Number(e.target.value) })}
               />
             </label>
