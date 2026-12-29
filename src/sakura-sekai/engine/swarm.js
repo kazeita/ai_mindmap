@@ -107,6 +107,7 @@ export function createSwarm(ctx) {
   renderer.domElement.addEventListener("webglcontextrestored", again);
 
   return {
+    size: N, get target() { return now; }, // for checks
     update(dt) {
       if (dt <= 0) return;
       const g = state.girl, step = Math.min(dt, 1 / 24);

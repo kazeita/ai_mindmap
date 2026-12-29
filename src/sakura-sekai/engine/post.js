@@ -17,7 +17,7 @@ export function createPost(ctx) {
   main.depthTexture.type = THREE.UnsignedIntType;
   const LEVELS = low ? 4 : 6;
   const down = Array.from({ length: LEVELS }, () => target()), up = Array.from({ length: LEVELS - 1 }, () => target());
-  const shaft = target(), blur = low ? null : target(), nook = low ? null : target(), calm = low ? null : target(), mist = low ? null : target({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), haze = low ? null : target({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const shaft = target(), blur = low ? null : target(), nook = low ? null : target(), calm = low ? null : target(), mist = low || !half ? null : target({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), haze = low || !half ? null : target({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   // The last picture of the night before, see `freeze`.
   const before = target({ type: THREE.UnsignedByteType }), beforeAt = new THREE.Matrix4(), toWorld = new THREE.Matrix4(), front = new THREE.Vector4(0, 0, 0, -1);
 
@@ -96,11 +96,11 @@ export function createPost(ctx) {
         float grove = smoothstep(46.0, 30.0, length(p.xz)), puff = texture(uBillow, p * vec3(0.055, 0.09, 0.055) + vec3(uTime * 0.006, 0.0, uTime * 0.004)).b;
         float gap = printedOnce(p), shade = moonLeft(p);
         // Only what falls through a gap under the crowns shows as a shaft. In the open there is nothing dark to show it.
-        lit += len * grove * gap * (1.0 - 0.80 * shade) * (0.35 + 1.3 * smoothstep(0.30, 0.65, puff)) * smoothstep(1.0, 5.0, at);
+        lit += len * grove * gap * smoothstep(0.92, 0.45, shade) * (0.35 + 1.3 * smoothstep(0.30, 0.65, puff)) * smoothstep(1.0, 5.0, at);
         veil += len * exp(-max(p.y, 0.0) * 2.1) * smoothstep(0.42, 0.72, puff) * smoothstep(5.0, 16.0, at) * (0.35 + 0.65 * gap); // mist that lies on the water
       }
-      vec3 c1 = uMoon * uMoonPower * lit * (0.0065 + 0.034 * pow(m, 3.0)) + mix(uMist, uMoon, 0.4) * veil * (0.010 + 0.03 * pow(m, 4.0));
-      gl_FragColor = vec4(min(c1, vec3(0.85)), dot(V, ahead) * far);
+      vec3 c1 = uMoon * uMoonPower * lit * (0.0040 + 0.017 * pow(m, 3.0)) + mix(uMist, uMoon, 0.4) * veil * (0.0022 + 0.006 * pow(m, 4.0));
+      gl_FragColor = vec4(min(c1, vec3(0.45)), dot(V, ahead) * far);
     }`, { MARCH: quality === "high" ? 22 : 14, LOW_LIGHT: "" });
   // Sixteen neighbours make one smooth value, but only those that lie as deep, or light would leak over every edge.
   const still = mist && pass({ tex: { value: mist.texture } }, /* glsl */ `
