@@ -4,7 +4,8 @@
 //
 //   const loft = createLoft(THREE, { far: true })
 //   loft.skin(line, sides, options)   line: [{ x, y, z, r, w, h }], r the size there, w and h stretch it sideways and upward
-//     section(angle, p, run, i)       how far the skin is from the middle at an angle, in r (0: to the side, a quarter turn: up)
+//     section(angle, p, run, i, cos, sin)   how far the skin is from the middle at an angle, in r (0: to the side, a quarter turn: up),
+//                or two numbers, sideways and upward, for shapes with corners. p.lean: how far the end of a beam is cut at a slant
 //     walk       wood she can stand on: broad and worn flat on top. Its top never moves, or her feet would sink in
 //     upright    sections keep their upper side up, for roots and beams. Without it they turn as little as possible
 //     tiles, swirl   how often the texture goes round, how many metres it is tall, and how far it turns with every metre
@@ -18,21 +19,35 @@
 const TAU = Math.PI * 2;
 
 // ---------- cross-sections ----------
-// A squared beam with worn edges: w and h are half its width and height, worn 0..1.
-export const beam = (w, h, worn = 0.25) => { const p = 2 / Math.max(0.05, worn); return (a) => (Math.abs(Math.cos(a) / w) ** p + Math.abs(Math.sin(a) / h) ** p) ** (-1 / p); };
-// One shape turns into the next. t: 0..1
-export const morph = (a, b, t) => (an, ...rest) => a(an, ...rest) * (1 - t) + b(an, ...rest) * t;
+const two = [0, 0], soft = (v, k) => Math.sign(v) * Math.abs(v) ** k;
+// A squared beam: w and h are half its width and height, worn 0 (sharp) to 1 (round). ridge: how far the middle of its
+// top stands up like a roof, wider: how much wider it is on top.
+export const beam = (w, h, worn = 0.22, ridge = 0, wider = 0) => (a, p, run, i, c, s) => {
+  two[0] = soft(c, worn) * w; two[1] = soft(s, worn) * h; two[0] *= 1 + wider * (two[1] / h);
+  if (two[1] > 0 && ridge) two[1] += ridge * (1 - Math.abs(two[0]) / (w * (1 + wider))) * (two[1] / h);
+  return two;
+};
+// n corners, with sides that are straight at bulge 0, hollow below it and round at 1. point: the corners reach out this much further.
+export const corners = (n, bulge = 0, point = 0) => (a) => {
+  const u = (((a / TAU) * n) % 1 + 1) % 1 - 0.5, flat = Math.cos(Math.PI / n) / Math.cos((u * TAU) / n); // u: 0 in the middle of a side
+  return flat + (1 - flat) * bulge + point * (Math.abs(u) * 2) ** 3;
+};
+// Closes both ends of a line with a flat face.
+export const capped = (line) => { const a = line[0], b = line[line.length - 1]; return [{ ...a, r: a.r * 0.001 }, { ...a, r: a.r * 0.96 }, ...line, { ...b, r: b.r * 0.96 }, { ...b, r: b.r * 0.001 }]; };
 
 export function createLoft(THREE) {
   let P = [], U = [], W = [], I = [], J = [], seams = [];
+  const same = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) < 1e-5;
   const v = new THREE.Vector3(), t0 = new THREE.Vector3(), n0 = new THREE.Vector3(), b0 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
   function skin(line, sides, { section, walk = false, upright = walk, thin = false, slight = thin, far = 2, tiles, swirl = 0 } = {}) {
     const start = P.length / 3, rings = line.length, [around, tall] = tiles ?? (walk ? [Math.max(2, Math.round(line[0].r * 8)), 1.15] : [Math.max(1, Math.round(line[0].r * 4.4)), 1.5]);
     let run = 0;
     for (let i = 0; i < rings; i++) {
-      const p = line[i], prev = line[Math.max(0, i - 1)], next = line[Math.min(rings - 1, i + 1)];
-      t0.set(next.x - prev.x, next.y - prev.y, next.z - prev.z).normalize();
+      const p = line[i], prev = line[Math.max(0, i - 1)]; let a = i, b = i;
+      while (a > 0 && same(line[a], p)) a--;
+      while (b < rings - 1 && same(line[b], p)) b++; // a closed end has several rings in one place
+      t0.set(line[b].x - line[a].x, line[b].y - line[a].y, line[b].z - line[a].z).normalize();
       if (upright) { n0.crossVectors(up, t0); if (n0.lengthSq() < 1e-6) n0.set(1, 0, 0); n0.normalize(); }
       else {
         if (!i) { b0.set(0, 1, 0); if (Math.abs(t0.y) > 0.8) b0.set(1, 0, 0); n0.crossVectors(b0, t0); }
@@ -43,8 +58,12 @@ export function createLoft(THREE) {
       const w = p.w ?? 1, h = p.h ?? 1;
       for (let k = 0; k <= sides; k++) {
         const an = ((k % sides) / sides) * TAU, c = Math.cos(an), s = Math.sin(an);
-        const side = walk ? c * 1.65 : c * w, lift = walk && s > 0 ? 1 - (1 - s) ** 2.3 : s * h, r = p.r * (section ? section(an, p, run, i, c, s) : 1);
-        v.set(0, 0, 0).addScaledVector(n0, side * r).addScaledVector(b0, lift * (walk && s > 0 ? p.r : r));
+        const cut = section ? section(an, p, run, i, c, s) : 1;
+        if (cut === two) v.set(0, 0, 0).addScaledVector(n0, two[0] * w * p.r).addScaledVector(b0, two[1] * h * p.r).addScaledVector(t0, two[1] * h * p.r * (p.lean ?? 0));
+        else {
+          const side = walk ? c * 1.65 : c * w, lift = walk && s > 0 ? 1 - (1 - s) ** 2.3 : s * h, r = p.r * cut;
+          v.set(0, 0, 0).addScaledVector(n0, side * r).addScaledVector(b0, lift * (walk && s > 0 ? p.r : r));
+        }
         P.push(p.x + v.x, p.y + v.y, p.z + v.z);
         U.push((k / sides) * around + swirl * run, run / tall); W.push(walk ? 1 + (s > 0 ? 1 - Math.abs(c) : 0) : slight ? -1 : 0);
         if (!i || !k) continue;
