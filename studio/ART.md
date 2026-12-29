@@ -115,7 +115,7 @@ Dark violet glass, at least 75% solid, slanted ends, a hairline of light. White 
 
 ## Sound
 
-Music: the theme song, `theme.mp3`, 162 beats a minute in D. The opening plays once, then eight bars go round. It is softer in the story, hushed at a treetop while the circle closes, and muffled at once when the necklace is gone. A caught moon rings out in the song's own key.
+Music: the theme song, `theme.mp3`, 162 beats a minute in D. Every run begins with its opening, then eight bars go round. It is softer in the story, hushed at a treetop while the circle closes, and muffled at once when the necklace is gone. A caught moon rings out in the song's own key.
 
 Below: wind, creaking wood, a far city hum. Above: near silence and one chord; each moon adds a voice. A wolf is breath and a low note on its side.
 

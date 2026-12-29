@@ -9,7 +9,7 @@ const LOOP = { from: 0.3, end: 16.43, length: 11.897, fade: 0.06 };
 // How loud the song is and how much of its high notes is left, in Hz. `soon`: how fast it gets there.
 const MOOD = {
   play: { gain: 1, high: 18000, soon: 0.35 }, story: { gain: 0.55, high: 9000, soon: 0.5 },
-  treetop: { gain: 0.3, high: 2200, soon: 0.4 }, stolen: { gain: 0.6, high: 600, soon: 0.15 },
+  treetop: { gain: 0.4, high: 2200, soon: 0.4 }, stolen: { gain: 0.6, high: 600, soon: 0.15 },
 };
 
 // The song with its join already mixed in, so that the browser can repeat it without a gap.
@@ -24,7 +24,7 @@ function join(song) {
 
 export function createSound(ctx) {
   const { events, state, debug } = ctx;
-  let ac = null, master = null, song = null, far = null, file = null, playing = false, was = null, muted = false;
+  let ac = null, master = null, song = null, far = null, file = null, tape = null, voice = null, busy = false, was = null, muted = false;
   try { muted = localStorage.getItem(CHOICE) === "off"; } catch { /* storage is off */ }
 
   // Someone who plays without sound never downloads the song.
@@ -40,19 +40,23 @@ export function createSound(ctx) {
         ac = new Audio({ latencyHint: "playback" });
         master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
         far = ac.createBiquadFilter(); far.type = "lowpass"; far.Q.value = 0.3; far.connect(master);
-        song = ac.createGain(); song.connect(far); loud(); ac.resume();
+        song = ac.createGain(); song.connect(far); loud();
       }
-      if (!muted) sing();
+      ac.resume(); if (!muted) sing(true);
     } catch { ac = null; } // no sound is better than no game
   }
-  async function sing() {
-    if (playing) return;
-    playing = true;
+  // The story and every run begin with the opening of the song (again); without that it goes on where it is.
+  async function sing(again) {
+    if (busy || (voice && !again)) return;
+    busy = true;
     try {
-      const buffer = await ac.decodeAudioData((await load()).slice(0)), src = ac.createBufferSource(), loop = join(buffer);
-      src.buffer = buffer; src.loop = true; src.loopStart = loop.start; src.loopEnd = loop.end;
-      src.connect(song); src.start(0, LOOP.from);
-    } catch { playing = false; file = null; } // offline or closed: the next start tries again
+      if (!tape) { const buffer = await ac.decodeAudioData((await load()).slice(0)); tape = { buffer, ...join(buffer) }; }
+      const src = ac.createBufferSource(), g = ac.createGain(), now = ac.currentTime;
+      if (voice) { voice.g.gain.setTargetAtTime(0, now, 0.04); voice.src.stop(now + 0.3); }
+      src.buffer = tape.buffer; src.loop = true; src.loopStart = tape.start; src.loopEnd = tape.end;
+      src.connect(g); g.connect(song); src.start(0, LOOP.from); src.onended = () => g.disconnect(); voice = { src, g };
+    } catch { file = null; } // offline or closed: the next start tries again
+    busy = false;
   }
   const loud = () => { if (ac) master.gain.setTargetAtTime(muted ? 0 : LOUD, ac.currentTime, 0.12); };
 
