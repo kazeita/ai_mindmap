@@ -124,11 +124,21 @@ export function createGame(canvas, { debug = false, quality } = {}) {
   observer.observe(canvas);
   resize();
 
+  // A caught moon: the new night runs out over a still picture of the old one (post.js). Once the camera turns away
+  // from that picture the wave hurries to its end, or the old night would hang in the wrong part of the sky.
+  const caught = new THREE.Quaternion();
+  ctx.events.on("moon", () => caught.copy(camera.quaternion));
+  function hurry(dt) {
+    const turned = camera.quaternion.angleTo(caught);
+    if (turned > 0.03) ctx.post.update(dt * Math.min(12, turned * 120));
+  }
+
   function update(dt) {
     ctx.state.time += dt;
     ctx.shared.uTime.value = ctx.state.time;
     ctx.shared.uGirl.value.copy(ctx.state.girl);
     for (const m of modules) m.update(dt, ctx.state.time);
+    hurry(dt);
     ctx.input.endFrame();
   }
 
