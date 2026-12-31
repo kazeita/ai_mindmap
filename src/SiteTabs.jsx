@@ -16,6 +16,7 @@ export const TABS = [
   { id: "anime-guess", path: "/anime-guess", label: "Anime Guess", title: pageById["anime-guess"].title, badge: "New" },
   { id: "nomikai-serifu", path: "/nomikai-serifu", label: "飲み会の台詞", title: pageById["nomikai-serifu"].title, badge: "New" },
   { id: "boats", path: "/boat-lanes", label: "Boat Lanes", title: pageById.boats.title, badge: "New" },
+  { id: "square-cup", path: "/square-cup", label: "Square Cup", title: pageById["square-cup"].title, badge: "New" },
 ];
 
 export const tabForPath = (path) =>

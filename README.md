@@ -128,6 +128,15 @@ Progress is stored in the browser only.
 - Levels 1, 3 and 7 and free play are open. The other levels show as closed until they are balanced; `OPEN` in `BoatLanes.jsx` lists the open ones.
 - Devices that ask for reduced motion get no ripples, bobbing or slow-motion win. The game pauses when you switch to another tab. Stars are kept in the browser.
 
+## Square Cup
+
+`/square-cup` is a physics toy: hold to pour squares of colored glass into a giant cup above the clouds, and three of a color in a line pop.
+
+- It is a standalone page in [`public/games/square-cup`](public/games/square-cup), shown inside the site; `/games/square-cup/index.html` also works on its own. It sits under `games/` because the build writes the tab's own page to `/square-cup/index.html`.
+- `index.html` holds the rules and controls, `scene.js` draws everything with WebGL 2 (without it the game falls back to flat squares), and `matter.min.js` is the matter-js 0.20.0 physics library (MIT).
+- `clouds.webp` looks odd on purpose: its red, green and blue channels hold sunlight, sky light and coverage, so one image serves day and night.
+- Day or night follows the device's light or dark theme. The game stops while another tab is open. Nothing is saved.
+
 ## Search engines and AI assistants (GEO)
 
 The site is a single-page app, so without help every route would serve the same empty page to crawlers that don't run JavaScript, which includes most AI assistants. At build time [`scripts/seo.js`](scripts/seo.js) fixes that:
