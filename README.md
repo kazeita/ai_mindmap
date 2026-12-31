@@ -135,7 +135,9 @@ Progress is stored in the browser only.
 - It is a standalone page in [`public/games/square-cup`](public/games/square-cup), shown inside the site; `/games/square-cup/index.html` also works on its own. It sits under `games/` because the build writes the tab's own page to `/square-cup/index.html`.
 - `index.html` holds the rules and controls, `scene.js` draws everything with WebGL 2 (without it the game falls back to flat squares), and `matter.min.js` is the matter-js 0.20.0 physics library (MIT).
 - `clouds.webp` looks odd on purpose: its red, green and blue channels hold sunlight, sky light and coverage, so one image serves day and night.
-- Day or night follows the device's light or dark theme. The game stops while another tab is open. Nothing is saved.
+- Day or night follows the device's light or dark theme. The game stops while another tab is open.
+- Pops within two seconds of each other chain (×2, ×3…), which makes the bursts bigger but adds nothing to the count. The small square beside the held one is the next color.
+- The best is the most squares popped before the first spill, kept in the browser (`square-cup-best`). Empty starts a new run.
 
 ## Search engines and AI assistants (GEO)
 

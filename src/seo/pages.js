@@ -308,11 +308,13 @@ export const PAGES = [
     ],
     facts: [
       "It counts the squares you pop, the squares you spill and how full the cup is. There is no timer and no way to lose.",
+      "Your best is the most squares popped before the first spill. It is kept in your browser; there is no account.",
+      "Pops that follow each other within two seconds make a chain (×2, ×3 and so on) with bigger bursts.",
+      "A small square beside the one you hold shows which color comes next.",
       "Squares come in four colors and three sizes.",
       "Shake jolts everything in the cup; Empty opens the floor and starts the counts again.",
       "By day the sun shines through the glass; if your device uses a dark theme, it is a moonlit night.",
       "Works with a mouse, a finger or a keyboard.",
-      "Nothing is saved: reloading the page starts a new cup.",
     ],
     faq: [
       ["How do you play Square Cup?", "Press and hold above the cup to pour, and move sideways to aim. Get three squares of one color touching in a line to pop them."],

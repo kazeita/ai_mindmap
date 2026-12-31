@@ -16,7 +16,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--sky);color:#fff;font:400 17px/1.3 Marcellus,Optima,Candara,"Palatino Linotype",serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none;outline:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
 header{position:fixed;inset:0 0 auto;height:130px;pointer-events:none;text-align:center}
 header>*{position:absolute;transition:opacity .5s}
 #intro{inset:20px 16px auto}
@@ -27,6 +27,7 @@ dl div{position:absolute;top:22px;display:flex;flex-direction:column-reverse;gap
 dt{font-size:15px;line-height:1.2}dd{margin:0;font-size:26px;line-height:1}
 .full{left:20px;text-align:left}.spilt{right:20px;text-align:right}
 .popped{inset:16px 0 auto;top:16px}.popped dd{font-size:72px}
+.shout{position:fixed;z-index:1;translate:-50% -50%;pointer-events:none;white-space:nowrap;line-height:1;text-shadow:0 2px 14px #06142acc,0 0 3px #06142a99}
 .fresh dl,body:not(.fresh) #intro{opacity:0}
 @media(max-height:540px){.popped{top:10px}.popped dd{font-size:44px}#intro{top:8px}h1{font-size:34px}p{margin:2px 0 0}}
 footer{position:fixed;inset:auto 0 0;padding:0 12px 18px;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none}
@@ -45,7 +46,7 @@ footer hr{width:8px;border:0;margin:0}
   <div id="intro"><h1>Square cup</h1><p>Hold to pour. Three of a color in a line pop.</p></div>
   <dl>
     <div class="full"><dt>Full</dt><dd id="full">0%</dd></div>
-    <div class="popped"><dt>Popped</dt><dd id="pop">0</dd></div>
+    <div class="popped"><dt>Popped<span id="best"></span></dt><dd id="pop">0</dd></div>
     <div class="spilt"><dt>Spilled</dt><dd id="out">0</dd></div>
   </dl>
 </header>
@@ -81,7 +82,9 @@ Composite.add(world, [
   floor
 ]);
 
-let squares = [], spilled = 0, popped = 0, bits = [], size = 70, colour = 2;
+let squares = [], spilled = 0, popped = 0, bits = [], size = 70, colour = 2, next = 0;
+let chain = 0, lastPop = -9, best = 0, goal = 0;    // goal is the best this run has to beat
+try { best = goal = Number(localStorage.getItem('square-cup-best')) || 0; } catch {}
 let aim = {x: 85, y: -370}, pouring = false, poured = false, wait = 0, held = 1;
 let doorOpen = false, door = 0;          // door is the floor's swing, 0 shut to 1 open
 let W, H, roof, scale, ox, oy, level = 0, clock = 0;
@@ -123,7 +126,8 @@ function pour() {
   Body.setVelocity(b, {x: (Math.random() - .5) * 1.5, y: 3});
   Body.setAngularVelocity(b, (Math.random() - .5) * .08);
   // Repeats are favoured a little, so you get runs of a colour to aim with.
-  if (Math.random() > .35) colour = Math.floor(Math.random() * TINTS.length);
+  colour = next;
+  if (Math.random() > .35) next = Math.floor(Math.random() * TINTS.length);
   held = 0; tell();
   if (!poured) { poured = true; document.body.classList.remove('fresh'); }
   return true;
@@ -164,30 +168,50 @@ function match() {
   for (const b of squares) b.due = hit.has(b) ? (b.due || 0) + 1 : 0;
   const gone = squares.filter(b => b.due > 36);
   if (!gone.length) return;
-  for (const b of gone) { Composite.remove(world, b); burst(b); }
+  chain = clock - lastPop < 2 ? chain + 1 : 1;   // pops that follow each other within two seconds
+  lastPop = clock;
+  for (const b of gone) { Composite.remove(world, b); burst(b, Math.min(chain, 5)); }
+  if (chain > 1) shout('×' + chain, gone.reduce((n, b) => n + b.position.x, 0) / gone.length,
+    gone.reduce((n, b) => n + b.position.y, 0) / gone.length, Math.min(96, 40 + chain * 12));
   squares = squares.filter(b => !gone.includes(b));
   popped += gone.length;
+  if (!spilled && popped > best) {         // the best counts only what pops before the first spill
+    if (goal && best <= goal) shout('New best', 0, -CH * .8, 40);
+    best = popped;
+    try { localStorage.setItem('square-cup-best', best); } catch {}
+  }
   if (!still.matches) $('pop').animate({scale: [1.22, 1]}, {duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)'});
   wake();                                  // whatever rested on them should drop
 }
 
 // Loose pieces of light. kind: 0 shard, 1 spark, 2 ring, 3 flash, 5 puff of cloud.
 function bit(kind, x, y, s, c, life, more) { bits.push({kind, x, y, s, c, life, age: 0, vx: 0, vy: 0, a: 0, va: 0, g: 0, seed: Math.random() * 90, ...more}); }
-function burst(b) {
-  const {x, y} = b.position, s = b.s, k = Math.sqrt(s / 70), any = n => (Math.random() - .5) * n;
-  bit(3, x, y, s * 1.9, b.c, 45);
-  bit(2, x, y, s * 1.35, b.c, 50);
+// Words that rise from a spot in the cup and fade.
+function shout(text, x, y, px) {
+  const el = document.createElement('div');
+  el.className = 'shout'; el.textContent = text; el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = `font-size:${px}px;left:${Math.max(px, Math.min(W - px, ox + x * scale))}px;top:${Math.max(roof + px / 2, oy + y * scale)}px`;
+  document.body.append(el);
+  el.animate(still.matches ? {opacity: [1, 1, 0]} : {opacity: [0, 1, 1, 0], scale: [.5, 1.15, 1, 1], transform: ['none', 'none', 'none', 'translateY(-46px)'], offset: [0, .12, .3, 1]},
+    {duration: 1300, easing: 'ease-out'}).onfinish = () => el.remove();
+}
+// n is the place in a chain: later pops burst bigger.
+function burst(b, n) {
+  const {x, y} = b.position, s = b.s, k = Math.sqrt(s / 70) * (.8 + n * .2), wide = .75 + n * .25, any = n => (Math.random() - .5) * n;
+  bit(3, x, y, s * 1.9 * wide, b.c, 45);
+  bit(2, x, y, s * 1.35 * wide, b.c, 50);
   if (still.matches) return;
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 5 + n * 4; i++) {
     const a = i * .698 + any(.6), v = (1 + Math.random() * 2) * k;
     bit(0, x + Math.cos(a) * s * .25, y + Math.sin(a) * s * .25, s * (.05 + Math.random() * .08), b.c, 70 + Math.random() * 50,
       {vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, a: any(6), va: any(.3), g: .035});
   }
-  for (let i = 0; i < 6; i++)
+  for (let i = 0; i < 2 + n * 4; i++)
     bit(1, x + any(s), y + any(s), (6 + Math.random() * 11) * k, b.c, 60 + Math.random() * 70, {vx: any(.5), vy: -.25 - Math.random() * .5});
 }
 function empty() {
-  spilled = popped = 0;
+  spilled = popped = chain = 0; lastPop = -9; goal = best;
+  for (const b of squares) b.old = true;   // what is still falling belongs to the last run
   if (doorOpen) return;
   doorOpen = true;
   Composite.remove(world, floor);
@@ -208,7 +232,7 @@ function step() {
     }
     if (b.position.y < bottom) return true;
     Composite.remove(world, b);
-    if (!doorOpen) spilled++;
+    if (!doorOpen && !b.old) spilled++;
     return false;
   });
   if (doorOpen && door >= 1 && !squares.some(b => Math.abs(b.position.x) < HALF + 40)) {
@@ -228,6 +252,7 @@ function score() {
   level += (full - level) * (still.matches ? 1 : .08);
   $('pop').textContent = popped;
   $('out').textContent = spilled;
+  $('best').textContent = best ? ` · No-spill best ${best}` : '';
   $('full').textContent = Math.round(full * 100) + '%';
 }
 
@@ -252,6 +277,8 @@ function frame() {
     const top = p.y + size / 2 + 6, end = drop(p) - 4;
     if (ok && end > top) put(behind, 4, p.x, (top + end) / 2, 1.1 / scale, 0, colour, 0, poured ? .55 : .95, 0, (end - top) / 2);
     put(behind, 0, p.x, p.y, size / 2 * grow, 0, colour, 4, (ok ? .96 : .35) * grow);
+    const gap = size / 2 + 24, room = p.x + gap + 14 < W / 2 / scale;      // the small one beside it comes next
+    put(behind, 0, p.x + (room ? gap : -gap), p.y + size / 2 - 11, 11, 0, next, 9, .96);
   }
   for (const p of bits) {
     const out = 1 - p.age, list = p.kind === 5 ? ahead : behind;
