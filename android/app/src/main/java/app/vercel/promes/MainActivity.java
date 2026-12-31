@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.CookieManager;
@@ -42,6 +43,7 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenDone;
     private ValueCallback<Uri[]> pickDone;
     private byte[] toSave;
+    private long lastCrash;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -108,13 +110,21 @@ public class MainActivity extends Activity {
             view.loadDataWithBaseURL(BuildConfig.START_URL, page, "text/html", "utf-8", BuildConfig.START_URL);
         }
 
-        // The page ran out of memory (the 3D games can). Start it again instead of closing the app.
+        // The page ran out of memory (the 3D games can). Start it again instead of closing the app,
+        // unless it only just did: a page that always fails must not restart forever.
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             leaveFullscreen();
             root.removeView(view);
             view.destroy();
+            long now = SystemClock.elapsedRealtime();
+            boolean again = lastCrash > 0 && now - lastCrash < 60_000;
+            lastCrash = now;
             openWeb();
+            if (again) {
+                finish();
+                return true;
+            }
             Toast.makeText(MainActivity.this, R.string.restarted, Toast.LENGTH_LONG).show();
             return true;
         }

@@ -33,5 +33,6 @@ Open a link on the phone, then open the downloaded file. The first time, Android
 - **Add an app:** add a line to [`apps.json`](apps.json) and an icon at `app/src/<key>/res/drawable/ic_app.xml` (keep it inside the middle 66 of the 108 units). `npm test` fails if a tab has no app.
 - **Don't change a `key`** after people have installed the app: Android would see it as a different app.
 - **Build:** `gradle -p android assembleRelease` with the Android SDK installed, or let [the workflow](../.github/workflows/android.yml) do it. Pull requests get the APKs as a download on the run; `main` publishes them to the links above.
+- **Check:** the workflow also opens every app on an Android emulator ([`try-apps.sh`](try-apps.sh)) and keeps the screenshots on the run.
 - **In-app mode:** the apps add `PromesApp/` to the user agent, and the site hides its tab bar when it sees it ([`src/in-app.js`](../src/in-app.js)).
 - **Signing:** `sideload.keystore` is in the repository so that every build can update the last one. It proves nothing about who built an APK, so only install files from the links above. Going on the Play Store would need a private key.

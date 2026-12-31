@@ -33,10 +33,31 @@ jobs:
           name: android-apps
           path: apks
 
+  # Opens every app on a real Android system and keeps a screenshot of each.
+  try:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apps
+          path: apks
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: bash android/try-apps.sh apks shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screenshots
+          path: shots
+
   # Puts the files at fixed addresses, which android/README.md links to.
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    needs: [build, try]
     runs-on: ubuntu-latest
     permissions:
       contents: write
