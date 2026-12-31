@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Square cup</title>
+<meta name="description" content="Hold to pour squares of colored glass into a giant cup above the clouds. Three of a color in a line pop.">
+<link rel="canonical" href="https://promes.vercel.app/games/square-cup/index.html">
+<meta property="og:title" content="Square Cup">
+<meta property="og:description" content="Hold to pour squares of colored glass into a giant cup above the clouds. Three of a color in a line pop.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" as="image" href="clouds.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#2c83c8,#06142a);--ink:light-dark(#123e66,#e6f3fa);--glass:light-dark(#ffffffa8,#16384fb0);--edge:light-dark(#ffffff,#a9d4e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:#fff;font:400 17px/1.3 Marcellus,Optima,Candara,"Palatino Linotype",serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none;outline:none}
+header{position:fixed;inset:0 0 auto;height:130px;pointer-events:none;text-align:center}
+header>*{position:absolute;transition:opacity .5s}
+#intro{inset:20px 16px auto}
+h1{margin:0;font-size:clamp(42px,11vw,54px);font-weight:400;line-height:1.05}
+p{margin:6px 0 0}
+dl{inset:0;margin:0}
+dl div{position:absolute;top:22px;display:flex;flex-direction:column-reverse;gap:4px}
+dt{font-size:15px;line-height:1.2}dd{margin:0;font-size:26px;line-height:1}
+.full{left:20px;text-align:left}.spilt{right:20px;text-align:right}
+.popped{inset:16px 0 auto;top:16px}.popped dd{font-size:72px}
+.fresh dl,body:not(.fresh) #intro{opacity:0}
+@media(max-height:540px){.popped{top:10px}.popped dd{font-size:44px}#intro{top:8px}h1{font-size:34px}p{margin:2px 0 0}}
+footer{position:fixed;inset:auto 0 0;padding:0 12px 18px;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none}
+button{pointer-events:auto;min-width:44px;height:44px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:3px solid #ff3f7e;outline-offset:2px}
+.act{padding:0 18px;background:var(--glass);border:1px solid var(--edge);border-radius:5px}
+.act:active{translate:0 2px}
+.s i{display:block;width:var(--w);height:var(--w);border:1px solid var(--ink);border-radius:7%;background:var(--glass)}
+.s[aria-pressed=true] i{border-color:var(--edge);background:linear-gradient(170deg,color-mix(in srgb,var(--held),#fff 35%),var(--held) 45% 70%,color-mix(in srgb,var(--held),#fff 45%));box-shadow:0 5px 12px color-mix(in srgb,var(--held),transparent 45%)}
+footer hr{width:8px;border:0;margin:0}
+</style>
+</head>
+<body class="fresh">
+<canvas id="c" tabindex="0" aria-label="Giant square cup. Hold anywhere to pour squares. Three of one color in a line pop. With a keyboard, use the left and right arrows to aim and hold Space to pour."></canvas>
+<header>
+  <div id="intro"><h1>Square cup</h1><p>Hold to pour. Three of a color in a line pop.</p></div>
+  <dl>
+    <div class="full"><dt>Full</dt><dd id="full">0%</dd></div>
+    <div class="popped"><dt>Popped</dt><dd id="pop">0</dd></div>
+    <div class="spilt"><dt>Spilled</dt><dd id="out">0</dd></div>
+  </dl>
+</header>
+<footer>
+  <button class="s" id="s20" aria-label="Small squares" style="--w:14px"><i></i></button>
+  <button class="s" id="s40" aria-label="Medium squares" style="--w:24px"><i></i></button>
+  <button class="s" id="s70" aria-label="Large squares" style="--w:38px"><i></i></button>
+  <hr>
+  <button class="act" id="shake">Shake</button>
+  <button class="act" id="empty">Empty</button>
+</footer>
+<script src="matter.min.js"></script>
+<script src="scene.js"></script>
+<script>
+{
+const {Engine, Bodies, Body, Composite, Events, Query, Sleeping} = Matter;
+const $ = id => document.getElementById(id);
+const cv = $('c');
+
+// World units come straight from the wireframe: cup 315 x 288, squares about 70.
+// Origin is the middle of the cup's floor; up is negative y.
+const CW = 315, CH = 288, HALF = CW / 2, STEP = 1000 / 120;
+const TINTS = [[1, .66, .10], [.16, .34, 1], [1, .18, .46], [.06, .78, .56]];       // honey, cobalt, raspberry, jade: each a step apart in brightness too
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+
+const engine = Engine.create({enableSleeping: true, positionIterations: 8, velocityIterations: 6});
+const world = engine.world;
+const solid = {isStatic: true, friction: .5};
+const floor = Bodies.rectangle(0, 40, CW + 10, 80, solid);
+Composite.add(world, [
+  Bodies.rectangle(-HALF - 4, -CH / 2, 8, CH, solid),
+  Bodies.rectangle(HALF + 4, -CH / 2, 8, CH, solid),
+  floor
+]);
+
+let squares = [], spilled = 0, popped = 0, bits = [], size = 70, colour = 2;
+let aim = {x: 85, y: -370}, pouring = false, poured = false, wait = 0, held = 1;
+let doorOpen = false, door = 0;          // door is the floor's swing, 0 shut to 1 open
+let W, H, roof, scale, ox, oy, level = 0, clock = 0;
+
+function resize() {
+  if (!innerWidth || !innerHeight) return;   // the site hides this frame while another tab is open
+  W = innerWidth; H = innerHeight;
+  roof = H < 540 ? 78 : 112;               // room for the numbers; the held square stays below it
+  scale = Math.max(.3, Math.min(W / 385, (H - roof - 113) / (CH + 130)));
+  ox = W / 2; oy = H - 96;
+}
+
+function add(x, y, s, c, angle = 0) {
+  const b = Bodies.rectangle(x, y, s, s, {
+    angle, friction: .35, frictionStatic: .6, restitution: .12, density: .001, sleepThreshold: 50
+  });
+  b.s = s; b.c = c; b.seed = Math.random() * 90; b.glint = 0;
+  squares.push(b);
+  Composite.add(world, b);
+  return b;
+}
+
+// Where the next square leaves your hand: always above the rim and on screen.
+function spout() {
+  const edge = W / 2 / scale - size / 2 - 4;
+  return {
+    x: Math.max(-edge, Math.min(edge, aim.x)),
+    y: Math.max((roof - 6 - oy) / scale + size / 2, Math.min(aim.y, -CH - size / 2 - 14))
+  };
+}
+function clear(p) {
+  const r = size / 2 + 1;
+  return !Query.region(squares, {min: {x: p.x - r, y: p.y - r}, max: {x: p.x + r, y: p.y + r}}).length;
+}
+function pour() {
+  const p = spout();
+  if (squares.length > 450 || !clear(p)) return false;
+  const b = add(p.x, p.y, size, colour);
+  Body.setVelocity(b, {x: (Math.random() - .5) * 1.5, y: 3});
+  Body.setAngularVelocity(b, (Math.random() - .5) * .08);
+  // Repeats are favoured a little, so you get runs of a colour to aim with.
+  if (Math.random() > .35) colour = Math.floor(Math.random() * TINTS.length);
+  held = 0; tell();
+  if (!poured) { poured = true; document.body.classList.remove('fresh'); }
+  return true;
+}
+function wake() { squares.forEach(b => Sleeping.set(b, false)); }
+function shake() {
+  wake();
+  for (const b of squares) {
+    Body.setVelocity(b, {x: (Math.random() - .5) * 9, y: -2 - Math.random() * 4});
+    Body.setAngularVelocity(b, (Math.random() - .5) * .2);
+  }
+}
+
+// A hard knock makes the edge of the glass glint.
+Events.on(engine, 'collisionStart', e => {
+  for (const {bodyA: a, bodyB: b} of e.pairs) {
+    const hit = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+    if (hit > 4) for (const q of [a, b]) if (q.s) q.glint = Math.max(q.glint, Math.min(.7, hit / 14));
+  }
+});
+
+// Three or more of one colour pop when they touch in a roughly straight line
+// and have stopped tumbling. "due" is the short swell of light before the pop.
+const near = (a, b) => a !== b && a.c === b.c &&
+  Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y) < (a.s + b.s) / 2 * 1.22;
+function match() {
+  const calm = squares.filter(b => b.speed < 1.2 && Math.abs(b.position.x) < HALF + 8);
+  const hit = new Set();
+  for (const m of calm) {
+    const n = calm.filter(b => near(m, b));
+    for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) {
+      const ax = n[i].position.x - m.position.x, ay = n[i].position.y - m.position.y;
+      const bx = n[j].position.x - m.position.x, by = n[j].position.y - m.position.y;
+      const cos = (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by));
+      if (cos < -.88) hit.add(n[i]).add(m).add(n[j]);   // within about 28 degrees of straight
+    }
+  }
+  for (const b of squares) b.due = hit.has(b) ? (b.due || 0) + 1 : 0;
+  const gone = squares.filter(b => b.due > 36);
+  if (!gone.length) return;
+  for (const b of gone) { Composite.remove(world, b); burst(b); }
+  squares = squares.filter(b => !gone.includes(b));
+  popped += gone.length;
+  if (!still.matches) $('pop').animate({scale: [1.22, 1]}, {duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)'});
+  wake();                                  // whatever rested on them should drop
+}
+
+// Loose pieces of light. kind: 0 shard, 1 spark, 2 ring, 3 flash, 5 puff of cloud.
+function bit(kind, x, y, s, c, life, more) { bits.push({kind, x, y, s, c, life, age: 0, vx: 0, vy: 0, a: 0, va: 0, g: 0, seed: Math.random() * 90, ...more}); }
+function burst(b) {
+  const {x, y} = b.position, s = b.s, k = Math.sqrt(s / 70), any = n => (Math.random() - .5) * n;
+  bit(3, x, y, s * 1.9, b.c, 45);
+  bit(2, x, y, s * 1.35, b.c, 50);
+  if (still.matches) return;
+  for (let i = 0; i < 9; i++) {
+    const a = i * .698 + any(.6), v = (1 + Math.random() * 2) * k;
+    bit(0, x + Math.cos(a) * s * .25, y + Math.sin(a) * s * .25, s * (.05 + Math.random() * .08), b.c, 70 + Math.random() * 50,
+      {vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, a: any(6), va: any(.3), g: .035});
+  }
+  for (let i = 0; i < 6; i++)
+    bit(1, x + any(s), y + any(s), (6 + Math.random() * 11) * k, b.c, 60 + Math.random() * 70, {vx: any(.5), vy: -.25 - Math.random() * .5});
+}
+function empty() {
+  spilled = popped = 0;
+  if (doorOpen) return;
+  doorOpen = true;
+  Composite.remove(world, floor);
+  wake();
+}
+
+function step() {
+  clock += STEP / 1000;
+  if (pouring && !doorOpen && --wait <= 0) wait = pour() ? 4 + size * .28 : 2;
+  Engine.update(engine, STEP);
+  const bottom = (H - oy) / scale + 80;
+  squares = squares.filter(b => {
+    b.glint *= .95;
+    if (b.position.y > 46 && !b.sunk) {    // into the cloud
+      b.sunk = true;
+      if (!still.matches) for (let i = -1; i < 2; i += 2)
+        bit(5, b.position.x + i * b.s * .4, 46, b.s * .9 + 16, b.c, 110, {vx: i * .35, vy: -.28});
+    }
+    if (b.position.y < bottom) return true;
+    Composite.remove(world, b);
+    if (!doorOpen) spilled++;
+    return false;
+  });
+  if (doorOpen && door >= 1 && !squares.some(b => Math.abs(b.position.x) < HALF + 40)) {
+    doorOpen = false;
+    Composite.add(world, floor);
+  }
+  if (!doorOpen) match();
+  held = Math.min(1, held + .06);
+  for (const p of bits) { p.age += 1 / p.life; p.x += p.vx; p.y += p.vy; p.vy += p.g; p.a += p.va; }
+  bits = bits.filter(p => p.age < 1);
+  door = Math.max(0, Math.min(1, door + (doorOpen ? 1 : -1) * (still.matches ? 1 : .05)));
+}
+
+function score() {
+  const inside = squares.filter(b => Math.abs(b.position.x) < HALF && b.position.y > -CH && b.position.y < 0);
+  const full = Math.min(1, inside.reduce((n, b) => n + b.s * b.s, 0) / (CW * CH));
+  level += (full - level) * (still.matches ? 1 : .08);
+  $('pop').textContent = popped;
+  $('out').textContent = spilled;
+  $('full').textContent = Math.round(full * 100) + '%';
+}
+
+// How far the held square would fall before touching something.
+function drop(p) {
+  let y = Math.abs(p.x) < HALF - 2 ? 0 : 60;
+  if (Math.abs(Math.abs(p.x) - HALF - 4) < size / 2) y = -CH;
+  for (const b of squares) if (Math.abs(b.position.x - p.x) < (size + b.s) / 2) y = Math.min(y, b.position.y - b.s * .55);
+  return y;
+}
+
+function frame() {
+  const behind = [], ahead = [], light = [];
+  const put = (list, kind, x, y, half, a, c, seed, alpha, glow = 0, len = 0) => list.push(x, y, half, a, ...TINTS[c], seed, kind, alpha, glow, len);
+  for (const b of squares) {
+    const {x, y} = b.position, due = (b.due || 0) / 36;
+    put(light, 0, x, y, b.s / 2, 0, b.c, 0, 1, 0, 1 + due * 2);
+    put(behind, 0, x, y, b.s / 2 * (still.matches ? 1 : 1 + due * due * .07), b.angle, b.c, b.seed, 1, Math.max(b.glint, due));
+  }
+  if (!doorOpen) {
+    const p = spout(), ok = clear(p), t = 1 - held, grow = still.matches ? 1 : 1 - t * t * t * .6;
+    const top = p.y + size / 2 + 6, end = drop(p) - 4;
+    if (ok && end > top) put(behind, 4, p.x, (top + end) / 2, 1.1 / scale, 0, colour, 0, poured ? .55 : .95, 0, (end - top) / 2);
+    put(behind, 0, p.x, p.y, size / 2 * grow, 0, colour, 4, (ok ? .96 : .35) * grow);
+  }
+  for (const p of bits) {
+    const out = 1 - p.age, list = p.kind === 5 ? ahead : behind;
+    if (p.kind === 0) put(list, 0, p.x, p.y, p.s, p.a, p.c, p.seed, Math.min(1, out * 2), .35);
+    else if (p.kind === 1) put(list, 1, p.x, p.y, p.s, 0, p.c, 0, Math.sin(out * Math.PI) * (.6 + .4 * Math.sin(p.age * 30 + p.seed)));
+    else if (p.kind === 2) put(list, 2, p.x, p.y, p.s * (still.matches ? .8 : 1 - out * out * .65), 0, p.c, 0, out, 0, .05 * out);
+    else if (p.kind === 3) { put(list, 3, p.x, p.y, p.s, 0, p.c, 0, out * out); put(light, 0, p.x, p.y, p.s * .5, 0, p.c, 0, out, 0, 3); }
+    else put(list, 5, p.x, p.y, p.s * (1 + p.age * .5), 0, p.c, 0, Math.min(1, p.age * 6) * out * .85);
+  }
+  return {time: clock, scale, ox, oy, night: dark(), calm: still.matches, door, level, behind, ahead, light};
+}
+
+function setSize(n) {
+  size = n; held = 0;
+  for (const k of [20, 40, 70]) $('s' + k).setAttribute('aria-pressed', k === n);
+}
+function point(e) { aim = {x: (e.clientX - ox) / scale, y: (e.clientY - oy) / scale}; }
+
+function tell() { document.body.style.setProperty('--held', `rgb(${TINTS[colour].map(v => Math.round(v * 255))})`); }
+
+const system = matchMedia('(prefers-color-scheme:dark)');
+const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : system.matches; };
+
+cv.addEventListener('pointerdown', e => { point(e); cv.setPointerCapture(e.pointerId); pouring = true; wait = 0; });
+cv.addEventListener('pointermove', point);
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, () => pouring = false);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('blur', () => pouring = false);
+cv.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') aim.x = spout().x - 14;
+  else if (e.key === 'ArrowRight') aim.x = spout().x + 14;
+  else if (e.key === ' ') { if (!e.repeat) { pouring = true; wait = 0; } }
+  else return;
+  e.preventDefault();
+});
+addEventListener('keyup', e => { if (e.key === ' ') pouring = false; });
+for (const k of [20, 40, 70]) $('s' + k).onclick = () => setSize(k);
+$('shake').onclick = shake;
+$('empty').onclick = empty;
+addEventListener('resize', resize);
+
+// Without WebGL 2 there is no sky or glass, but the game still plays.
+function plain() {
+  const g = cv.getContext('2d'), d = Math.min(devicePixelRatio || 1, 2);
+  return {draw(w, h, _, f) {
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+    g.translate(f.ox, f.oy); g.scale(f.scale, f.scale);
+    for (let i = 0; i < f.behind.length; i += 12) {
+      const [x, y, half, a, red, green, blue, , kind, alpha] = f.behind.slice(i, i + 12);
+      if (kind) continue;
+      g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = alpha * .78;
+      g.fillStyle = `rgb(${red * 255},${green * 255},${blue * 255})`; g.fillRect(-half, -half, half * 2, half * 2);
+      g.globalAlpha = alpha; g.strokeStyle = '#fff'; g.lineWidth = 1 / f.scale; g.strokeRect(-half, -half, half * 2, half * 2);
+      g.restore();
+    }
+    const s = f.door * 1.72, w2 = HALF * 2 + 9;
+    g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath();
+    g.moveTo(-w2 / 2, -CH); g.lineTo(-w2 / 2, 5); g.lineTo(-w2 / 2 + Math.cos(s) * w2, 5 + Math.sin(s) * w2);
+    g.moveTo(w2 / 2, 5); g.lineTo(w2 / 2, -CH); g.stroke();
+  }};
+}
+const scene = makeScene(cv, {HALF, CH}) || plain();
+let last = 0, owed = 0, slow = 0, sharp = Math.min(devicePixelRatio || 1, 2);
+const away = () => window.frameElement?.getClientRects().length === 0;   // a hidden frame still gets animation frames
+function loop(now) {
+  if (away()) { last = now; requestAnimationFrame(loop); return; }   // another tab of the site is open: stand still
+  const took = now - last;
+  owed += Math.min(50, took); last = now;
+  while (owed >= STEP) { step(); owed -= STEP; }
+  score();
+  scene.draw(W, H, sharp, frame());
+  slow = took > 24 ? slow + 1 : Math.max(0, slow - 2);     // a slow machine gets a softer picture, not a slower game
+  if (slow > 45 && sharp > .6) { sharp = Math.max(.6, sharp * .75); slow = 0; }
+  requestAnimationFrame(loop);
+}
+function start(d) {
+  resize(); tell();
+  setSize(d?.size || 70);
+  if (d?.list) {
+    const old = ['#ff8a1a', '#3f8cff', '#ff86c8', '#14b39c'];      // squares saved by the first version
+    spilled = d.spilled; popped = d.popped || 0; poured = d.poured;
+    document.body.classList.toggle('fresh', !poured);
+    for (const [x, y, s, c, a] of d.list) add(x, y, s, typeof c === 'number' ? c : Math.max(0, old.indexOf(c)), a);
+  } else {
+    add(-HALF + 46, -35, 70, 0);
+    add(-HALF + 126, -35, 70, 1);
+  }
+  requestAnimationFrame(n => { last = n; loop(n); });
+}
+if (scene.clouds) {
+  const img = new Image();
+  img.onload = () => scene.clouds(img);
+  img.src = 'clouds.webp';
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({size, spilled, popped, poured, list: squares.map(b => [b.position.x, b.position.y, b.s, b.c, b.angle])}));
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>

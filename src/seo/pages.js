@@ -10,7 +10,7 @@ export const SITE = {
   name: "Promes",
   url: "https://promes.vercel.app",
   description:
-    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a boat puzzle, a 3D treetop chase, an anime personality quiz, a Japanese party game of embarrassing lines, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
+    "Promes is a collection of small, free web apps: an AI problem-solving map, a fair team maker for pickup games, a science trivia game, a naval gunnery game, a boat puzzle, a glass-square stacking game, a 3D treetop chase, an anime personality quiz, a Japanese party game of embarrassing lines, a calendar maker, a morning page, a YOASOBI music player and two short stories.",
 };
 
 export const PAGES = [
@@ -292,6 +292,34 @@ export const PAGES = [
       ["Does the line have to be straight across?", "In the early levels, yes. In the later levels, and in free play with diagonal lines on, any straight line counts, leaning up to 2 metres per lane."],
       ["Does Boat Lanes work on a phone?", "Yes. It is laid out for a phone held upright as well as for a computer."],
     ],
+  },
+  {
+    id: "square-cup",
+    path: "/square-cup",
+    name: "Square Cup",
+    title: "Square Cup · pour glass squares, pop three in a line",
+    description:
+      "A free browser physics toy. Hold to pour squares of colored glass into a giant cup above the clouds. They tumble, stack and spill, and three of a color in a line pop. No sign-up.",
+    type: "WebApplication",
+    category: "GameApplication",
+    summary: [
+      "Square Cup is a physics toy with a match-three twist. Hold anywhere to pour squares of colored glass into a giant square cup that stands in a sea of clouds. The squares tumble, stack and can spill over the rim.",
+      "When three or more squares of one color touch in a line and settle, they pop, and whatever rested on them drops.",
+    ],
+    facts: [
+      "It counts the squares you pop, the squares you spill and how full the cup is. There is no timer and no way to lose.",
+      "Squares come in four colors and three sizes.",
+      "Shake jolts everything in the cup; Empty opens the floor and starts the counts again.",
+      "By day the sun shines through the glass; if your device uses a dark theme, it is a moonlit night.",
+      "Works with a mouse, a finger or a keyboard.",
+      "Nothing is saved: reloading the page starts a new cup.",
+    ],
+    faq: [
+      ["How do you play Square Cup?", "Press and hold above the cup to pour, and move sideways to aim. Get three squares of one color touching in a line to pop them."],
+      ["Can you play Square Cup with a keyboard?", "Yes. The left and right arrow keys aim, and holding Space pours."],
+      ["Does Square Cup work on a phone?", "Yes. Hold a finger on the screen to pour and slide it to aim."],
+    ],
+    textUrl: "/games/square-cup/index.html",
   },
 ];
 

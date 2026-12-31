@@ -134,6 +134,11 @@ function Site() {
           </Suspense>
         )}
       </div>
+      <div className="site-view is-game" hidden={active !== 'square-cup'}>
+        {visited.has('square-cup') && (
+          <iframe className="site-story-frame" src="/games/square-cup/index.html" title="Square Cup" />
+        )}
+      </div>
     </>
   )
 }

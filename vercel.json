@@ -57,6 +57,10 @@
       "destination": "/boat-lanes/index.html"
     },
     {
+      "source": "/square-cup",
+      "destination": "/square-cup/index.html"
+    },
+    {
       "source": "/((?!api/|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
