@@ -139,6 +139,10 @@ Progress is stored in the browser only.
 - Pops within two seconds of each other chain (×2, ×3…), which makes the bursts bigger but adds nothing to the count. The small square beside the held one is the next color.
 - The best is the most squares popped before the first spill, kept in the browser (`square-cup-best`). Empty starts a new run.
 
+## Android apps
+
+Every tab can also be installed as its own Android app: download links and build notes are in [`android/README.md`](android/README.md). When you add a tab, add it to `android/apps.json` too.
+
 ## Search engines and AI assistants (GEO)
 
 The site is a single-page app, so without help every route would serve the same empty page to crawlers that don't run JavaScript, which includes most AI assistants. At build time [`scripts/seo.js`](scripts/seo.js) fixes that:

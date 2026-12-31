@@ -4,6 +4,7 @@ import App from './App.jsx'
 import AppV2 from './AppV2.jsx'
 import SiteTabs, { tabForPath } from './SiteTabs.jsx'
 import { syncHead } from './seo/pages.js'
+import { IN_APP } from './in-app.js'
 
 const DraftBoard = lazy(() => import('./draft-board/DraftBoard.jsx'))
 const EndlessWay = lazy(() => import('./stories/EndlessWay.jsx'))
@@ -52,7 +53,7 @@ function Site() {
 
   return (
     <>
-      <SiteTabs active={active} onNavigate={navigate} />
+      {!IN_APP && <SiteTabs active={active} onNavigate={navigate} />}
       <div className="site-view" hidden={active !== 'map'}>
         {visited.has('map') && <AppV2 />}
       </div>

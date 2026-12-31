@@ -6,7 +6,7 @@
   --gold:#e9c46a;
   --gold-deep:#b88a2e;
   --display:"Fraunces Variable",Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;
-  min-height:calc(100vh - 53px);padding:44px 24px 110px;color:var(--cream);overflow-x:clip; /* halos may reach past the edge */
+  min-height:calc(100vh - var(--tabs-h));padding:44px 24px 110px;color:var(--cream);overflow-x:clip; /* halos may reach past the edge */
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
   background-color:#17132f;
   background-image:

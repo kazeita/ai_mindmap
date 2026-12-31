@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline">Can\'t reach the app. Is the phone online?</string>
+    <string name="retry">Try again</string>
+    <string name="saved">Saved</string>
+    <string name="not_saved">The file could not be saved</string>
+    <string name="no_app">No app can open this link</string>
+    <string name="restarted">The phone ran out of memory, so the app started again</string>
+</resources>
