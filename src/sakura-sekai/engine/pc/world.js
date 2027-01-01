@@ -11,7 +11,7 @@ import { createProps } from "./props.js";
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export function createWorld(ctx) {
+export async function createWorld(ctx) {
   const { THREE, scene, grove, palette, look, art, quality, state, events, paint } = ctx;
   const { color } = palette, { uniforms } = look;
   const rnd = mulberry(404), range = (a, b) => a + rnd() * (b - a);
@@ -68,7 +68,7 @@ export function createWorld(ctx) {
   };
   const small = () => 0.34 + 0.85 * rnd() ** 2.4; // many little clumps, a few big ones
 
-  const woods = grove.trees.map((tree) => {
+  const grow = (tree) => {
     const big = tree.id === 0, H = tree.height, c = tree.crown, turn = rnd() * 6, far = fine ? 3 : 2, few = fine === 2 ? 3 : 2; // few: the same for thin limbs, which have fewer sides
     const joints = tree.branches.map((id) => grove.branches[id]).map((b) => ({ y: b.a.y - tree.y - b.ra, x: (b.b.x - b.a.x) / b.length, z: (b.b.z - b.a.z) / b.length }));
     const at = axisAt(tree, H * 0.72); tree.middle = { x: at.x, y: tree.y + H * 0.66, z: at.z };
@@ -194,20 +194,21 @@ export function createWorld(ctx) {
     for (let i = 0; i < 6; i++) { const an = (i / 6) * TAU + turn, d = reach * 0.66; clouds.push({ x: c.x + Math.cos(an) * d, y: roof(d) - 0.7, z: c.z + Math.sin(an) * d, r: reach * 0.32, h: 0.9, tree: tree.id }); }
 
     return { ...loft.done(), tree };
-  });
+  };
+  const woods = []; for (const tree of grove.trees) { woods.push(grow(tree)); await ctx.breathe(); }
 
-  // Two boughs that are only in the picture behind the title. They hang into its corners from
+  // Three boughs that are only in the picture behind the title. They frame the moon, and hang from
   // trees that aren't there. [from, bent toward, to, thickness]
   const guest = { id: grove.trees.length, middle: { x: AXIS - 6, y: 7, z: -29 } };
   for (const [a, m, b, r] of [
-    [[-6.6, 6.2, -28.6], [-4.4, 6.1, -31.0], [-1.3, 3.9, -34.2], 0.15], [[-6.4, 4.4, -29.6], [-5.0, 4.9, -31.4], [-3.9, 3.7, -33.0], 0.08], [[7.4, 6.4, -32.4], [5.6, 6.6, -34.0], [2.9, 5.35, -35.2], 0.11],
+    [[-5.7, 4.75, -29.0], [-3.5, 5.0, -30.7], [-0.9, 3.15, -33.3], 0.13], [[-5.8, 3.3, -29.4], [-4.7, 3.9, -30.4], [-3.25, 3.3, -31.9], 0.07], [[4.65, 5.05, -33.4], [3.8, 5.2, -33.7], [2.0, 3.8, -34.3], 0.09],
   ].map((k) => k.map((p) => (p.length ? { x: AXIS + p[0], y: p[1], z: p[2] } : p)))) {
     const f = [1, 2, 3][fine], line = bend(a, m, b, 12 * f, r, 0.022, 0.12); skin(line, [8, 12, 18][fine], { section: limb });
     for (let i = 1; i <= 12; i++) for (const s of [-1, 1]) {
-      const p = line[i * f], l = range(0.3, 0.85), an = rnd() * TAU, e = { x: p.x + Math.cos(an) * l, y: p.y + s * range(0.02, 0.42), z: p.z + Math.sin(an) * l * 0.7 };
-      skin(bend(p, { x: (p.x + e.x) / 2, y: p.y + s * 0.05, z: (p.z + e.z) / 2 }, e, [2, 4, 6][fine], 0.026, 0.01, 0.03), [3, 5, 6][fine], { thin: true });
-      puff(guest, e.x, e.y, e.z, small() * 0.62);
-      if (rnd() < 0.5) puff(guest, p.x + range(-0.12, 0.12), p.y + range(-0.1, 0.2), p.z, small() * 0.5);
+      const p = line[i * f], l = range(0.3, 0.85), an = rnd() * TAU, e = { x: p.x + Math.cos(an) * l, y: p.y + s * range(0.02, 0.42), z: p.z + Math.sin(an) * l * 0.7 }, part = (t) => ({ x: lerp(p.x, e.x, t), y: lerp(p.y, e.y, t), z: lerp(p.z, e.z, t) });
+      skin(bend(p, { ...part(0.4), y: p.y + s * 0.05 }, part(0.75), [2, 4, 6][fine], 0.026, 0.01, 0.03), [3, 5, 6][fine], { thin: true }); // it ends inside its flowers
+      puff(guest, e.x, e.y, e.z, small() * 0.75);
+      if (rnd() < 0.8) puff(guest, p.x + range(-0.12, 0.12), p.y + range(-0.1, 0.2), p.z, small() * 0.5);
     }
   }
   const bough = loft.done().geo;
@@ -258,6 +259,7 @@ export function createWorld(ctx) {
   // 80 layers of blossom stand between the moon and everything below, see canopy.js. The title's boughs don't count.
   look.canopy.fill(byTree.slice(0, guest.id).flat());
   const outer = (cards) => cards.filter((k) => k.length > 15 && Math.hypot(k[15], k[16], k[17]) > 0.7); // where a gust finds petals to take, see drift.js
+  await ctx.breathe();
   const beams = createBeams(ctx);
   scene.add(beams);
 
@@ -332,7 +334,9 @@ export function createWorld(ctx) {
             // Thin wood stands in the middle of petals, and their light lies on it from all sides.
             outgoingLight += mix(uBlush, uPetal, 0.3) * vec3(0.72, 0.60, 0.86) * vThin * (0.10 + 0.16 * above) * own;
             // The next branch: the petals on it turn the colour of the moon.
-            outgoingLight += uDisc * (vWalk.y * (lie * 1.05 + 0.14 * smoothstep(0.0, 0.5, vMid.x) + 0.05) + vWalk.z * (0.6 + lie * 1.2)) * (0.85 + 0.15 * sin(uTime * 3.0)); }
+            outgoingLight += uDisc * (vWalk.y * (lie * 1.05 + 0.14 * smoothstep(0.0, 0.5, vMid.x) + 0.05) + vWalk.z * (0.6 + lie * 1.2)) * (0.85 + 0.15 * sin(uTime * 3.0));
+            // At the very rim of a triangle some values run past their end. Less than no light would be a black speck after the glow.
+            outgoingLight = max(outgoingLight, vec3(0.0)); }
           #include <opaque_fragment>`);
     }, { key: "wood8" }),
   });
@@ -367,6 +371,8 @@ export function createWorld(ctx) {
   const extra = [cardMesh(byTree[guest.id], { x: AXIS, y: 5, z: -32 }).mesh, new THREE.Mesh(fine ? bough : look.bake(bough), woodMat)];
   const shedding = [...grove.trees.map((t) => ({ ...t.crown, cards: outer(byTree[t.id]) })), { x: AXIS, y: 5, z: -32, cards: outer(byTree[guest.id]), on: false, by: null }], drift = createDrift(ctx, shedding);
   extra.forEach((m) => { m.visible = false; }); scene.add(extra[1]);
+
+  await ctx.breathe();
 
   // ---------- lanterns ----------
   // Hung under branches; a few small ones sit in each crown and burn until the moon has been watched from there.
@@ -515,7 +521,7 @@ export function createWorld(ctx) {
     dispose() { leakMap.dispose(); props.dispose(); drift.dispose(); },
   };
   ctx.world = world; // props.js already needs it
-  const props = createProps(ctx);
+  await ctx.breathe(); const props = createProps(ctx);
   world.maps = props.maps; // the shape of the islands, for lake.js
   // The trees and everything built throw their shadow once, for good.
   const still = [];

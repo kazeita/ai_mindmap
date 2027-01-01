@@ -7,17 +7,20 @@ const files = new Map(), watchers = new Set();
 // Bytes here and bytes in all, of everything that has been asked for.
 export function progress() {
   let got = 0, all = 0;
-  for (const f of files.values()) { got += f.got; all += f.all; }
+  for (const f of files.values()) { got += Math.max(f.got, f.had); all += f.all; }
   return { got, all };
 }
 export function onProgress(fn) { watchers.add(fn); return () => watchers.delete(fn); }
+const tell = () => { for (const fn of watchers) fn(); };
 
 // Starts a download, or joins the one that is running.
 export function grab(name) {
   let file = files.get(name);
   if (!file?.data) {
-    files.set(name, file = { got: 0, all: SIZE[name] });
-    file.data = receive(URLS[name], file, () => { for (const fn of watchers) fn(); });
+    // What was here once stays counted: another graphics level asks again, and gets the browser's own copy.
+    const had = file?.whole ? file.all : 0;
+    files.set(name, file = { got: 0, had, all: had || SIZE[name] });
+    file.data = receive(URLS[name], file, tell); tell(); // how much is coming is known before the first byte is here
     file.data.catch(() => { file.data = null; }); // the next one who asks tries again
   }
   return file.data;
@@ -34,6 +37,6 @@ export async function receive(url, file, tell, get = fetch) {
     if (done) break;
     parts.push(value); file.got += value.length; file.all = Math.max(file.all, file.got); tell();
   }
-  file.all = file.got; tell();
+  file.all = file.got; file.whole = true; tell();
   return new Blob(parts).arrayBuffer();
 }

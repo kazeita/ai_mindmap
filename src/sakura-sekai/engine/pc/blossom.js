@@ -109,10 +109,10 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       float m1 = max(dot(V, uMoonDir), 0.0), m2 = max(dot(V, uKeyDir), 0.0), through = sqrt(layers) * (0.55 * m1 * m1 * m1 * m1 + 0.45 * m2 * m2) * (0.5 + 0.5 * min(out1, 1.4));
       if (bush) vShade = mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * (0.46 + 0.40 * above) + uMoon * uMoonPower * layers * side * 0.6;
       else {
-        float here = 0.20 + above * 0.12 + 0.70 * pow(layers + 0.002, 0.7) * (0.10 + 0.62 * side) + 0.12 * N.y + through * 0.16;
+        float here = 0.18 + above * 0.12 + 0.68 * pow(layers + 0.002, 0.7) * (0.10 + 0.62 * side) + (N.y > 0.0 ? 0.27 : 0.17) * N.y + through * 0.16;
         // Every spray has a light top and its own shade below, also where no moon gets to, and no two clumps are alike.
         here -= 0.20 * (aimed(p, 8.0) - vM.x); // round the next branch the others step back a little
-        vShade = vec3(here * mix(0.62, 1.0, smoothstep(0.35, 1.05, out1)) + 0.30 * puff.y / max(size, 0.01) + 0.32 * (tip - 0.62) + 0.10 * (aKind.y / 255.0 - 0.5), through, 0.0);
+        vShade = vec3(here * mix(0.62, 1.0, smoothstep(0.35, 1.05, out1)) + 0.40 * puff.y / max(size, 0.01) + 0.62 * (tip - 0.58) + 0.22 * (aKind.y / 255.0 - 0.5), through, 0.0);
       }
       vAir = atmosphere(vec3(0.0), P); vClear = atmosphere(vec3(1.0), P) - vAir;
       gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
@@ -128,9 +128,10 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       float al = t.a * (1.0 + lod * 0.22); al = clamp((al - 0.42) / max(fwidth(al), 1e-4) + 0.5, 0.0, 1.0);
       if (al < 0.05 || mix(one, 0.75, wood) > vFx.y * 1.1) discard; // flowers go one at a time
       // Plum, lilac, pink, pale pink: petals hand the light on to each other, so the shade has colour too.
-      float lit = clamp(vShade.x + (t.r - 0.80) * 0.50 + (one - 0.5) * 0.16 + vFx.x * 0.24, 0.15 * smoothstep(14.0, 4.0, vFx.z), 1.0), through = vShade.y; // right in front of the camera never quite dark
-      vec3 c = mix(mix(uShadeC, uLitC, 0.25) * vec3(0.38, 0.24, 0.44), mix(uShadeC, uLitC, 0.35) * vec3(0.85, 0.55, 0.74), smoothstep(0.0, 0.20, lit));
-      c = mix(c, uMidC * vec3(1.02, 0.92, 0.97), smoothstep(0.16, 0.46, lit)); c = mix(c, uLitC, smoothstep(0.46, 0.96, lit));
+      float low = 0.10 * smoothstep(14.0, 4.0, vFx.z), lit = vShade.x + (t.r - 0.80) * 0.50 + (one - 0.5) * 0.40 + vFx.x * 0.24 - low, through = vShade.y; // right in front of the camera never quite dark,
+      lit = min(low + 0.5 * (lit + sqrt(lit * lit + 0.02)), 1.0); // and no hard end either: a crown in full shade would be one flat colour
+      vec3 c = mix(mix(uShadeC, uLitC, 0.25) * vec3(0.38, 0.24, 0.44), mix(uShadeC, uLitC, 0.35) * vec3(0.80, 0.54, 0.82), smoothstep(0.0, 0.20, lit));
+      c = mix(c, uMidC * vec3(1.02, 0.92, 0.97), smoothstep(0.14, 0.50, lit)); c = mix(c, uLitC, smoothstep(0.34, 0.96, lit)); // the steps overlap: where the scale goes flat, a whole crown gets one even pink
       // From afar single flowers melt together, so the big shapes stay clear.
       float calm = smoothstep(5.0, 18.0, vFx.z) * 0.6;
       c *= mix(vec3(1.0), vec3(0.98, 0.50, 0.68), min(t.g, 0.8) * (1.0 - calm) * (0.45 + 0.45 * lit)) * mix(0.02 + 1.10 * t.r, 0.96, calm); // the heart of a flower is a deeper pink
@@ -142,7 +143,7 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       // Lanterns: gold turns to peach on the petals, or the trees would burn.
       o += mix(c, uLitC * t.r, 0.30 * (1.0 - wood)) * mix(uLamp, vec3(1.0, 0.60, 0.62), 0.5) * uLampPower * (vFx.w * (0.45 + 0.5 * t.r) + vM.y) * 0.45;
       // Where the next jump goes the moon is inside the blossom: its colour, and no shade at all. Among pale crowns white alone would get lost.
-      o = mix(o, mix(uDisc, vec3(1.0), 0.15) * (0.22 + 1.75 * t.r * t.r), vM.x * 0.95 * (1.0 - wood) * (1.0 - bush));
+      o = mix(o, mix(uDisc, vec3(1.0), 0.30) * (0.22 + 1.75 * t.r * t.r), vM.x * 0.95 * (1.0 - wood) * (1.0 - bush));
       gl_FragColor = vec4(o * vClear + vAir, al);
     }`;
   const mat = new THREE.ShaderMaterial({ uniforms: own, vertexShader, fragmentShader, alphaToCoverage: true, defines: fine ? {} : { LOW_LIGHT: "" } });

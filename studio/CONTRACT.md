@@ -2,7 +2,7 @@
 
 Read [BRIEF.md](BRIEF.md) first, then [ART.md](ART.md) and [STORY.md](STORY.md). Plain ES modules and three.js. Models, textures and sound are made in code, with one exception: the heroine, Ten-chan, is a model the client drew (see [Ten-chan](#ten-chan)). The game runs from day one; you replace the insides of your files and keep their edges.
 
-Each engine module exports `createX(ctx)` and returns `{ update(dt, t), resize?(w, h, ratio), dispose?() }`. They run in this order: palette, look, sky, world, player, rules, wolves, girl, stage, follow (`camera.js`), petals, sound, post.
+Each engine module exports `createX(ctx)` and returns `{ update(dt, t), resize?(w, h, ratio), dispose?() }`. They run in this order: palette, look, sky, world, player, rules, wolves, girl, stage, follow (`camera.js`), petals, sound, post. On a PC they are made one after the other with a pause in between, and a `createX` may be async: call `await ctx.breathe()` after every 100 ms or so of work, or the bar on the title stands still.
 
 **Two versions.** Phones and tablets run `engine/`, a PC runs `engine/pc/`, the graphics engine called SakuraShiny (2.1); `device.js` decides, and `?device=phone` or `?device=pc` in the address overrules it. `engine/pc/` holds only the files that differ (`clouds.js`, `loft.js`, `gates.js` and `drift.js`, the petals that leave the trees, exist only there) and takes the rest from `engine/`. The PC version on High has crashed a phone, so nothing in `engine/` may import from `engine/pc/`, and a change to a file with a namesake in the other folder may be needed twice.
 

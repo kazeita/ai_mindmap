@@ -51,7 +51,7 @@ function createBus() {
   };
 }
 
-export function createGame(canvas, { debug = false, quality } = {}) {
+export async function createGame(canvas, { debug = false, quality } = {}) {
   const coarse = matchMedia("(pointer: coarse)").matches;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -65,6 +65,8 @@ export function createGame(canvas, { debug = false, quality } = {}) {
     art: ART, story: STORY, events: createBus(), rng: mulberry(20260401), grove: makeGrove(),
     quality: QUALITY.includes(quality) ? quality : guessQuality(renderer.getContext(), coarse),
     view: { yaw: 0, pitch: 0.05 },
+    // Making the world takes a second or two. In between, the page gets a moment for itself: the bar on the title has to keep moving.
+    breathe: () => document.hidden || new Promise((done) => setTimeout(done)),
     // Uniform objects that every shader can use as they are.
     shared: {
       uTime: { value: 0 },
@@ -89,24 +91,28 @@ export function createGame(canvas, { debug = false, quality } = {}) {
 
   ctx.input = createInput(ctx);
   const modules = [];
-  const add = (key, make) => modules.push((ctx[key] = make(ctx)));
-  add("palette", createPalette);
-  add("look", createLook);
-  add("sky", createSky);
-  add("world", createWorld);
-  add("player", createPlayer);
-  add("rules", createRules);
-  add("stage", createStage); // before the wolves and the girl, whom it directs
-  add("wolves", createWolves);
-  add("girl", createGirl);
-  add("follow", createCamera); // ctx.camera is the three.js camera itself
-  add("petals", createPetals);
-  add("trail", createTrail);
-  add("garland", createGarland);
-  add("river", createRiver);
-  add("lake", createLake);
-  add("sound", createSound);
-  add("post", createPost);
+  const add = async (key, make) => { modules.push((ctx[key] = await make(ctx))); await ctx.breathe(); };
+  await add("palette", createPalette);
+  await add("look", createLook);
+  await add("sky", createSky);
+  await add("world", createWorld);
+  await add("player", createPlayer);
+  await add("rules", createRules);
+  await add("stage", createStage); // before the wolves and the girl, whom it directs
+  await add("wolves", createWolves);
+  await add("girl", createGirl);
+  await add("follow", createCamera); // ctx.camera is the three.js camera itself
+  await add("petals", createPetals);
+  await add("trail", createTrail);
+  await add("garland", createGarland);
+  await add("river", createRiver);
+  await add("lake", createLake);
+  await add("sound", createSound);
+  await add("post", createPost);
+
+  // All shaders at once and in the background. The first picture would make them one after the other, and the page would
+  // stand still for as long.
+  let warm = false; ctx.post.warm().finally(() => { warm = true; });
 
   let raf = 0, last = 0;
   const render = () => { ctx.girl.cut(); ctx.lake.reflect(); ctx.post.render(); };
@@ -158,6 +164,7 @@ export function createGame(canvas, { debug = false, quality } = {}) {
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
+    if (!warm) return;
     const real = last ? (now - last) / 1000 : 1 / 60;
     last = now;
     update(Math.min(real, 0.05) * ctx.state.pace);

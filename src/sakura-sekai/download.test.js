@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { receive } from "./download.js";
+import { grab, progress, receive, release } from "./download.js";
 
 const answer = (...parts) => async () => new Response(new ReadableStream({ start(c) { for (const p of parts) c.enqueue(new Uint8Array(p)); c.close(); } }));
 
@@ -19,4 +19,13 @@ test("a wrong or unknown size never shows more than everything, and ends full", 
 
 test("a file that isn't there is an error", async () => {
   await assert.rejects(receive("x", { got: 0, all: 1 }, () => {}, async () => new Response("", { status: 404 })));
+});
+
+test("what was here once stays counted when it is asked for again", async (t) => {
+  t.mock.method(globalThis, "fetch", answer([1, 2], [3]));
+  await grab("model"); release("model");
+  const again = grab("model");
+  assert.deepEqual(progress(), { got: 3, all: 3 });
+  await again;
+  assert.deepEqual(progress(), { got: 3, all: 3 });
 });

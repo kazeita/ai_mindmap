@@ -30,7 +30,7 @@ function Loading() {
   const share = all ? got / all : 0, mb = (bytes) => (bytes / 1e6).toFixed(1), text = STORY.megabytes.replace("{got}", mb(got)).replace("{all}", mb(all));
   return (
     <div className="sakura-load">
-      <p><span>{share < 1 ? STORY.downloading : `${STORY.loading}…`}</span> <b>{text}</b></p>
+      <p><span>{share < 1 ? STORY.downloading : `${STORY.loading}…`}</span> {all > 0 && <b>{text}</b>}</p>
       <div role="progressbar" aria-label={STORY.downloading} aria-valuenow={Math.round(share * 100)} aria-valuetext={text}><i style={{ transform: `scaleX(${share})` }} /></div>
     </div>
   );
@@ -54,7 +54,9 @@ export default function SakuraWolves({ active = true }) {
       const { createGame } = await loadEngine(); // a phone and a PC get different ones
       if (!here) return;
       const canvas = document.createElement("canvas"); canvas.className = "sakura-canvas"; root.current.prepend(canvas);
-      g = createGame(canvas, { debug, quality: level });
+      const made = await createGame(canvas, { debug, quality: level }); // the PC's version is made in small steps
+      if (!here) { made.dispose(); canvas.remove(); return; }
+      g = made;
       off = g.ctx.events.on("phase", setPhase);
       setGame(g);
       g.ready.then(() => here && setReady(true), () => here && setReady(true));
