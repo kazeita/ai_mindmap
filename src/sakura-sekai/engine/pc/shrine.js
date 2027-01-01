@@ -221,7 +221,8 @@ export function createShrine(ctx, ground) {
             if (vWorld.z < -90.0) { // the great gate: its own lanterns shine on it from inside, and the moon wraps round its edges
               float warm = 0.0; ${HUNG.map((l) => `{ vec3 v = vec3(${[GREAT.x + l.x * GREAT.size, l.y * GREAT.size, GREAT.z].map((n) => n.toFixed(2)).join(", ")}) - vWorld; float d = length(v); warm += (0.35 + 0.65 * max(dot(v / d, inverseTransformDirection(normal, viewMatrix)), 0.0)) / (1.0 + d * d * 0.045); }`).join(" ")}
               if (vTone.a < 0.5) outgoingLight += (vTone.rgb + 0.05) * uLamp * warm * 5.0;
-              outgoingLight += uMoon * uMoonPower * pow(edge, 2.6) * 0.22; } }
+              outgoingLight += uMoon * uMoonPower * pow(edge, 2.6) * 0.22; }
+            outgoingLight = max(outgoingLight, vec3(0.0)); } // see the bark in world.js
           #include <opaque_fragment>`);
       // Far out the air would turn it into a ghost.
       s.fragmentShader = s.fragmentShader.replace("gl_FragColor.rgb = atmosphere(gl_FragColor.rgb, vWorld);", "gl_FragColor.rgb = mix(gl_FragColor.rgb, atmosphere(gl_FragColor.rgb, vWorld), vWorld.z < -90.0 ? 0.62 : 1.0);");
