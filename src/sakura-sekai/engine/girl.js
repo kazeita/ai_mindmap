@@ -5,6 +5,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { grab, release } from "../download.js";
 import { createNecklace } from "./necklace.js";
 import { createStrata } from "./strata.js";
+import { createWings } from "./wings.js";
 
 const SIDES = [["left", 1], ["right", -1]], THIGH = 0.353, SHIN = 0.414; // metres
 // Poses in radians. Leg: thigh (minus is forward), knee, foot (plus points the toes).
@@ -37,7 +38,7 @@ export function createGirl(ctx) {
   let vrm = null, gone = false;
 
   const necklace = createNecklace(ctx), strata = createStrata(ctx); // strata: her 80 layers, and the light on her
-  let worn = null, actor = null, fresh = true;
+  let worn = null, wings = null, actor = null, fresh = true;
   const eyes = new THREE.Object3D(); // what she looks at
   scene.add(eyes);
 
@@ -51,6 +52,7 @@ export function createGirl(ctx) {
     vrm.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; strata.add(o); for (const m of [].concat(o.material)) strata.light(m); } });
     vrm.scene.updateMatrixWorld(true);
     worn = necklace.wear(vrm.humanoid.getRawBoneNode("upperChest"));
+    wings = createWings(ctx, vrm.humanoid.getRawBoneNode("upperChest"));
     if (vrm.lookAt) vrm.lookAt.target = eyes;
     body.add(vrm.scene);
     rig();
@@ -192,7 +194,8 @@ export function createGirl(ctx) {
       worn.group.visible = g.necklace && !actor?.bare;
       if (actor?.hold) { const hand = J.sides[1].hand.node; hand.updateWorldMatrix(true, false); hand.localToWorld(grip.set(-0.075, 0.0, 0.012)); }
       worn.update(dt, actor?.hold ? grip : null);
+      wings.update(dt, t);
     },
-    dispose() { gone = true; necklace.dispose(); strata.dispose(); offs.forEach((f) => f?.()); if (vrm) VRMUtils.deepDispose(vrm.scene); },
+    dispose() { gone = true; necklace.dispose(); wings?.dispose(); strata.dispose(); offs.forEach((f) => f?.()); if (vrm) VRMUtils.deepDispose(vrm.scene); },
   };
 }

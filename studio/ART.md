@@ -89,6 +89,8 @@ About twelve, 1.5 m, five and a half heads tall, hands and shoes slightly big. W
 
 **Ten-chan** is drawn by the client, so her textures, colours and shape stay as they are. Only light changes: 80 slices of her, cut anew every frame, let her hair shade her neck and her skirt shade itself. The middle of her hair is dark and its rim glows, because there the moon gets through.
 
+**Her wings** come with the third moon of a run: real feathers in four rows, white only where the moon is on them, lilac at the roots, and the moon's colour at the tips. At the treetop they come golden, in the full colour of the moon, and then turn white: white ones were lost among the white blossom there. After that they rest folded, so that they don't hide the next branch, and open only in a jump.
+
 ## Wolves (005)
 
 Torn pieces of night: lean, wingless, shoulders as high as Mio's head, bounding as if the air were deep snow. Mane, tail and heels tear like paper into black flakes, until the moon is whole. Faint stars show inside; a thin violet edge keeps them readable. Cold white eyes trail light. Lanterns dim as they pass. Before a dive, petals are pulled in and the eyes turn the moon's colour.

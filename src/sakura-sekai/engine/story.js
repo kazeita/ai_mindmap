@@ -90,9 +90,11 @@ export const STORY = {
     gone: "It slipped away. Try another tree.",
   },
 
-  // When a moon has been caught. `first` is for the first one of a run.
+  // When a moon has been caught. `first` is for the first one of a run, `wings` for the
+  // one that gives her wings.
   moon: {
     first: "One moon! Now find another tree.",
+    wings: "Three moons! The moon gave you wings.",
     lines: [
       "Grandma will love this one.",
       "It looks closer from here.",

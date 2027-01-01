@@ -1,6 +1,7 @@
 // FIRST VERSION. What is on screen during a run, touch controls, and the end card.
 import { useEffect, useState } from "react";
 import { STORY } from "./engine/story.js";
+import { TUNE } from "./engine/tune.js";
 
 export default function Hud({ game, phase, levels }) {
   const { state, events, input, coarse } = game.ctx;
@@ -13,7 +14,7 @@ export default function Hud({ game, phase, levels }) {
     const { ring, hints } = STORY;
     let taught = false;
     const offs = [
-      events.on("moon", ({ count, perfect }) => { setMoons(count); shout(perfect ? ring.perfect : ring.caught); tell(count === 1 ? STORY.moon.first : STORY.moon.lines[count % STORY.moon.lines.length]); }),
+      events.on("moon", ({ count, perfect }) => { setMoons(count); shout(perfect ? ring.perfect : ring.caught); tell(count === 1 ? STORY.moon.first : count === TUNE.wings.moons ? STORY.moon.wings : STORY.moon.lines[count % STORY.moon.lines.length]); }),
       events.on("reset", () => { setMoons(0); setGlow(0); setWarn(false); setAtTop(false); tell(STORY.hints.jump); }),
       events.on("glow", ({ step, full }) => { setGlow(step); if (full && !taught) { taught = true; tell(STORY.hints.leap); } }),
       events.on("jump", ({ leap }) => { setAtTop(!!leap); if (leap) { setGlow(0); setSay(coarse ? hints.watch.touch : hints.watch.desktop); } }),
