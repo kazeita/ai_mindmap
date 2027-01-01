@@ -142,8 +142,9 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       o += mix(vec3(1.0, 0.58, 0.64), uMoon, 0.3) * vFx.x * (0.08 + 0.30 * vFx.x) * (1.0 - wood); // the ring of a landing
       // Lanterns: gold turns to peach on the petals, or the trees would burn.
       o += mix(c, uLitC * t.r, 0.30 * (1.0 - wood)) * mix(uLamp, vec3(1.0, 0.60, 0.62), 0.5) * uLampPower * (vFx.w * (0.45 + 0.5 * t.r) + vM.y) * 0.45;
-      // Where the next jump goes the moon is inside the blossom: its colour, and no shade at all. Among pale crowns white alone would get lost.
-      o = mix(o, mix(uDisc, vec3(1.0), 0.30) * (0.22 + 1.75 * t.r * t.r), vM.x * 0.95 * (1.0 - wood) * (1.0 - bush));
+      // Where the next jump goes the moon is inside the blossom: its colour, deeper between the petals. One even glow burns out to plain white.
+      vec3 glow = mix(uDisc, vec3(1.0), 0.22); glow = mix(glow * glow * glow * 0.85, glow * 1.65, smoothstep(0.24, 1.0, t.r * t.r + 0.50 * (lit - 0.40)));
+      o = mix(o, glow, vM.x * 0.95 * (1.0 - wood) * (1.0 - bush));
       gl_FragColor = vec4(o * vClear + vAir, al);
     }`;
   const mat = new THREE.ShaderMaterial({ uniforms: own, vertexShader, fragmentShader, alphaToCoverage: true, defines: fine ? {} : { LOW_LIGHT: "" } });
