@@ -4,7 +4,7 @@ Read [BRIEF.md](BRIEF.md) first, then [ART.md](ART.md) and [STORY.md](STORY.md).
 
 Each engine module exports `createX(ctx)` and returns `{ update(dt, t), resize?(w, h, ratio), dispose?() }`. They run in this order: palette, look, sky, world, player, rules, wolves, girl, stage, follow (`camera.js`), petals, sound, post. On a PC they are made one after the other with a pause in between, and a `createX` may be async: call `await ctx.breathe()` after every 100 ms or so of work, or the bar on the title stands still.
 
-**Two versions.** Phones and tablets run `engine/`, a PC runs `engine/pc/`, the graphics engine called SakuraShiny (2.1); `device.js` decides, and `?device=phone` or `?device=pc` in the address overrules it. `engine/pc/` holds only the files that differ (`clouds.js`, `loft.js`, `gates.js` and `drift.js`, the petals that leave the trees, exist only there) and takes the rest from `engine/`. The PC version on High has crashed a phone, so nothing in `engine/` may import from `engine/pc/`, and a change to a file with a namesake in the other folder may be needed twice.
+**Two versions.** Phones and tablets run `engine/`, a PC runs `engine/pc/`, the graphics engine called SakuraShiny (2.1); `device.js` decides, and `?device=phone` or `?device=pc` in the address overrules it. `engine/pc/` holds only the files that differ (`clouds.js`, `loft.js`, `gates.js` and `drift.js`, the petals that leave the trees, exist only there) and takes the rest from `engine/`. The PC version on High has crashed a phone, so nothing in `engine/` may import from `engine/pc/`, and a change to a file with a namesake in the other folder may be needed twice. Colours always need it: blossom, bark and the glow of the next branch look alike on both.
 
 Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. Models face -z. The moon hangs over the city, toward -z.
 
@@ -16,7 +16,7 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | art-director | `art.js`, `ART.md` |
 | storyteller | `story.js`, `STORY.md` |
 | world-builder | `sky.js`, `clouds.js`, `valley.js`, `lake.js`, `world.js`, `loft.js`, `gates.js`, `blossom.js`, `canopy.js`, `beams.js`, `grove.js`, `props.js`, `ground.js`, `shrine.js`, `house.js` |
-| character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, …) |
+| character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, `wings.js`, …) |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
 | game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `download.js`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
 | petal-and-sound | `petals.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
@@ -91,6 +91,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
 - `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
 - `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
+- `wings.js`: the wings she gets with her third moon (`TUNE.wings`) and keeps until "reset". Both versions use it: 92 feathers in one draw call, placed in JavaScript every frame. They only show; jumps stay the same.
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
 - `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
 - `sound.js` starts with the first click on Start and follows the run by itself; `sound.mute(boolean)` and `sound.muted` are the player's choice (`sakura.sound` in localStorage). The song is `theme.mp3`; `LOOP` in `sound.js` says which part goes round, so a new song needs new numbers there. Without sound it is never downloaded. One-off sounds don't exist yet.

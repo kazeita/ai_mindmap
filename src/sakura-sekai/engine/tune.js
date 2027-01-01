@@ -29,6 +29,7 @@ export const TUNE = {
     tries: 3,
   },
   rest: [2.6, 2.4, 2.2, 2, 1.8, 1.6, 1.5, 1.4, 1.3, 1.2], // head start after a moon
+  wings: { moons: 3, wait: 0.55 },    // after this many moons she gets wings; wait: seconds until the new night has come
   dodge: { close: 0.26, rest: 2.2, pace: 0.32, slow: 0.42 }, // a jump at the last moment: the pack needs longer, time slows for a blink
   wolves: {
     sky: 9,                           // wolves in the sky from the first second

@@ -333,6 +333,10 @@ export function createWorld(ctx) {
             vec3 laid = mix(uBlush * mix(vec3(0.82, 0.62, 0.74), vec3(1.0), f.r), uPetal * mix(uBlush, vec3(1.0), 0.45), smoothstep(0.25, 0.95, f.g) * 0.75);
             diffuseColor.rgb = mix(diffuseColor.rgb, laid * (0.55 + 0.70 * f.r), lie); satin *= 1.0 - lie; }`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(0.88, 0.40, satin);")
+        .replace("#include <aomap_fragment>", /* glsl */ `
+          { // The blossom behind us throws some of the moonlight back, or the side we see would be nearly black.
+            vec3 nw = inverseTransformDirection(normal, viewMatrix);
+            reflectedLight.indirectDiffuse += diffuseColor.rgb * (uBounce * 0.55 + uSky * 0.45) * uSkyPower * (2.2 * max(dot(nw, vec3(-0.62, 0.20, 0.76)), 0.0) + 0.3) * (0.45 + 0.55 * above) * own; }`)
         .replace("#include <opaque_fragment>", /* glsl */ `
           { // Moonlight along every upper edge.
             float edge = 1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), high = smoothstep(-0.1, 0.8, dot(normalize(vUp), uKeyDir));
@@ -340,7 +344,7 @@ export function createWorld(ctx) {
             // The next branch: the petals on it turn the colour of the moon.
             outgoingLight += uDisc * (vWalk.y * (lie * 1.05 + 0.14 * smoothstep(0.0, 0.5, vMid) + 0.05) + vWalk.z * (0.6 + lie * 1.2)) * (0.85 + 0.15 * sin(uTime * 3.0)); }
           #include <opaque_fragment>`);
-    }, { key: "wood4" }),
+    }, { key: "wood5" }),
   });
   // On phones, trees that stand together are one mesh.
   const groups = fine ? woods.map((w) => [w]) : [0, 1, 2, 3, 4, 5].map((k) => woods.filter((w) => Math.floor(((Math.atan2(w.tree.z, w.tree.x) + Math.PI) / TAU) * 5.999) === k)).filter((g) => g.length);
