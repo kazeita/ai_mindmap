@@ -20,7 +20,6 @@ printf 'hw.lcd.width=540\nhw.lcd.height=1170\nhw.lcd.density=220\n' >>"$ANDROID_
 # Every call has a time limit: adb waits forever for an emulator that is gone.
 adb() { timeout "${limit:-60}" "$sdk/platform-tools/adb" "$@"; }
 alive() { limit=15 adb shell true 2>/dev/null; }
-# The mode of drawing graphics: start uses $gpu.
 start() {
   if [ -n "${emulator:-}" ]; then
     pkill -9 -f 'qemu-system.*-avd try'
@@ -36,7 +35,7 @@ start() {
   adb shell input keyevent 82
   sleep 15
 }
-gpu=swiftshader
+gpu=swangle # plain swiftshader freezes on Square Cup and YOASOBI
 start
 
 front() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'; }
@@ -60,16 +59,19 @@ for apk in "$apks"/*.apk; do
   open_app "$apk"; opened=$?
   if ! alive; then
     echo "The emulator froze while $key was open, starting it again"; tail -5 "$shots/emulator.log"
-    gpu=swangle # the other software renderer may cope where this one didn't
     start
     open_app "$apk"; opened=$?
     if ! alive; then
       echo "::warning::$key was not checked: the emulator froze twice"
-      gpu=swiftshader
       start
       continue
     fi
-    echo "$key opened with the other renderer"
+  fi
+  # Google Play services restarts itself a minute after the first boot, and Android then closes the app that was using
+  # its fonts. That is the emulator's doing, so open the app again, but only when the log gives exactly that reason.
+  if adb logcat -d -b events | grep -qE "am_kill.*$id,.*depends on provider com\.google\.android\.gms"; then
+    echo "Play services restarted while $key was open, opening it again"
+    open_app "$apk"; opened=$?
   fi
   [ $opened = 0 ] || { fail "$key: install or screenshot"; continue; }
   if adb logcat -d -b crash | grep -q "$id"; then fail "$key: crashed"; why
