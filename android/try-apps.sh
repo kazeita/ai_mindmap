@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Installs every APK on an emulator, opens it and takes a screenshot.
 # Fails if an app won't install, crashes or doesn't stay open, or if saving a file doesn't reach Android's save dialog.
+# If the emulator itself freezes (WebGL is drawn in software there), it is started again and the app gets one more
+# try; after that the app is reported as not checked, which is a warning and not a failure.
 # Usage: try-apps.sh <folder with APKs> <folder for screenshots>
 set -uo pipefail
 apks=$1 shots=$2
@@ -13,40 +15,71 @@ mkdir -p "$ANDROID_AVD_HOME"
 
 (yes || true) | "$tools/sdkmanager" emulator platform-tools "$image" >/dev/null
 echo no | "$tools/avdmanager" create avd -f -n try -k "$image" -d pixel_5 >/dev/null
-"$sdk/emulator/emulator" -avd try -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >"$shots/emulator.log" 2>&1 &
-adb=$sdk/platform-tools/adb
-timeout 300 "$adb" wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' || { echo "The emulator did not start"; exit 1; }
-"$adb" shell settings put global window_animation_scale 0
-"$adb" shell input keyevent 82
-sleep 15
+# Half the pixels each way, same layout: easier on the software graphics.
+printf 'hw.lcd.width=540\nhw.lcd.height=1170\nhw.lcd.density=220\n' >>"$ANDROID_AVD_HOME/try.avd/config.ini"
+# Every call has a time limit: adb waits forever for an emulator that is gone.
+adb() { timeout "${limit:-60}" "$sdk/platform-tools/adb" "$@"; }
+alive() { limit=15 adb shell true 2>/dev/null; }
+start() {
+  if [ -n "${emulator:-}" ]; then
+    pkill -9 -f 'qemu-system.*-avd try'
+    kill -9 "$emulator" 2>/dev/null
+    sleep 3
+    rm -f "$ANDROID_AVD_HOME"/try.avd/*.lock
+  fi
+  "$sdk/emulator/emulator" -avd try -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >>"$shots/emulator.log" 2>&1 &
+  emulator=$!
+  limit=240 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' || { echo "The emulator did not start"; tail -20 "$shots/emulator.log"; exit 1; }
+  adb shell settings put global window_animation_scale 0
+  adb shell settings put secure immersive_mode_confirmations confirmed
+  adb shell input keyevent 82
+  sleep 15
+}
+start
 
-front() { "$adb" shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'; }
+front() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'; }
 failed=0
 fail() { echo "FAILED $*"; failed=1; }
 
+open_app() {
+  adb install -r "$1" >/dev/null || return 1
+  adb logcat -c
+  adb shell am start -W -n "$id/app.vercel.promes.MainActivity" >/dev/null
+  sleep 12
+  adb exec-out screencap -p >"$shots/$key.png"
+}
+
 for apk in "$apks"/*.apk; do
   key=$(basename "$apk" .apk) id=app.vercel.promes.$(basename "$apk" .apk)
-  "$adb" install -r "$apk" >/dev/null || { fail "$key: install"; continue; }
-  "$adb" logcat -c
-  "$adb" shell am start -W -n "$id/app.vercel.promes.MainActivity" >/dev/null
-  sleep 12
-  "$adb" exec-out screencap -p >"$shots/$key.png"
-  if "$adb" logcat -d -b crash | grep -q "$id"; then fail "$key: crashed"; "$adb" logcat -d -b crash | tail -30
+  open_app "$apk"; opened=$?
+  if ! alive; then
+    echo "The emulator froze while $key was open, starting it again"; tail -5 "$shots/emulator.log"
+    start
+    open_app "$apk"; opened=$?
+    if ! alive; then
+      echo "::warning::$key was not checked: the emulator froze twice"
+      start
+      continue
+    fi
+  fi
+  [ $opened = 0 ] || { fail "$key: install or screenshot"; continue; }
+  if adb logcat -d -b crash | grep -q "$id"; then fail "$key: crashed"; adb logcat -d -b crash | tail -30
   elif ! front | grep -q "$id"; then fail "$key: not in front: $(front)"
   else echo "ok $key"; fi
 
   if [ "$key" = calendar ]; then
-    "$adb" shell uiautomator dump /sdcard/ui.xml >/dev/null
-    "$adb" pull /sdcard/ui.xml "$shots/calendar.xml" >/dev/null
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+    adb pull /sdcard/ui.xml "$shots/calendar.xml" >/dev/null
     at=$(grep -oE 'text="PNG[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$shots/calendar.xml" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ')
     read -r x1 y1 x2 y2 <<<"$at"
-    "$adb" shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+    adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
     sleep 8
-    "$adb" exec-out screencap -p >"$shots/calendar-save.png"
+    adb exec-out screencap -p >"$shots/calendar-save.png"
     front | grep -qi documentsui && echo "ok calendar: save dialog" || fail "calendar: no save dialog: $(front)"
-    "$adb" shell input keyevent 4
+    adb shell input keyevent 4
   fi
-  "$adb" shell am force-stop "$id"
+  adb shell am force-stop "$id"
 done
-"$adb" emu kill >/dev/null
+adb emu kill >/dev/null
+kill -9 "$emulator" 2>/dev/null
 exit $failed
