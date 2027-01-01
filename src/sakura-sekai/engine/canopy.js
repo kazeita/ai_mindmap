@@ -155,8 +155,6 @@ export function createCanopy({ THREE, renderer, quality }, toward) {
     // How much of the moon, and of the whole sky, is left here below all the layers of blossom.
     float moonLeft(vec3 p) { return texture(uMoonLeft, vec3((p.xz - vec2(${lean.x.toFixed(5)}, ${lean.z.toFixed(5)}) * p.y - uLayers.xy) * uLayers.z, p.y * uLayers.w)).r; }
     float skyLeft(vec3 p) { return texture(uSkyLeft, vec3((p.xz - uFloors.xy) * uFloors.z, p.y * uFloors.w)).r; }
-    // The same as printed() below with a single look, where nobody sees the edge.
-    float printedOnce(vec3 p) { vec3 s = (uPrintAt * vec4(p, 1.0)).xyz; return abs(s.x - 0.5) > 0.499 || abs(s.y - 0.5) > 0.499 || s.z > 1.0 ? 1.0 : texture(uPrint, s); }
     // 1 where nothing at all stands between a point and the moon.
     float printed(vec3 p) {
       vec3 s = (uPrintAt * vec4(p, 1.0)).xyz; vec2 e = uPrintPx * 0.75;

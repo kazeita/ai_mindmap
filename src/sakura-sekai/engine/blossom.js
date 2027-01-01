@@ -1,9 +1,8 @@
 // The blossom. Every cluster on every tree is a picture of a real heap of flowers, built
 // from 80 layers that lie one above the other. The picture remembers, for every point, how
-// far it stands out, how many petals lie behind one another there, and how high its
-// neighbours stand on each side. So the flowers throw shadows on each other from
-// wherever the light comes, clusters grow into each other instead of lying flat on top of
-// each other, and moonlight from behind gets dimmer with every petal it has to pass.
+// far it stands out and how high its neighbours stand on each side. So the flowers throw
+// shadows on each other from wherever the light comes, and clusters grow into each other
+// instead of lying flat on top of each other. Its colours are those of pc/blossom.js.
 import { LAYERS, TILE } from "./canopy.js";
 import { mulberry } from "./grove.js";
 
@@ -62,7 +61,7 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
     #ifdef LOW_LIGHT
       uniform highp sampler2D uLampLife;
     #endif
-    varying vec3 vAt, vN, vWorld, vR, vT, vF, vH, vM; varying vec4 vL, vLamp, vFx;
+    varying vec3 vAt, vN, vWorld, vR, vT, vF, vH, vM, vL; varying vec4 vLamp, vFx;
     #define vUv vAt.xy // z: how much of the cluster is there
     void main() {
       vec3 p = aPos.xyz + modelMatrix[3].xyz; float s = aMore.w * 6.28, k = aKind.x, rank = float(gl_InstanceID) * uPer;
@@ -105,22 +104,28 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       #else
         vLamp = lampsAt(vWorld); vLamp *= 4.0 / (6.0 + 3.0 * vLamp.w); // near a lantern it levels off, so that nothing burns orange among violet
       #endif
-      vL = vec4(aMore.y, aKind.y / 255.0, aMore.w, front);
       vec3 leak = (p - uLeak.xyz) * vec3(0.30, 0.42, 0.30);
       vM = vec3(aimed(p, 2.5), uLeak.w * exp(-dot(leak, leak)) * (1.15 - aMore.y), k > 9.5 && k < 10.5 ? 1.0 : 0.0); // last: a bush
+      vL = vec3(0.20 * (aimed(p, 8.0) - vM.x), aKind.y / 255.0, aMore.w); // first: round the next branch the others step back a little
       vFx.xyz = vec3(shine, front * (0.4 + uWind.w), away);
       gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
     }`;
   const fragmentShader = /* glsl */ `
     ${look.glsl.pars}
     uniform vec3 uLitC, uMidC, uShadeC, uThrough, uDisc, uLeaf; uniform sampler2D map, uFace, uRise; uniform float uAtlas; uniform mat4 projectionMatrix;
-    varying vec3 vAt, vN, vWorld, vR, vT, vF, vH, vM; varying vec4 vL, vLamp, vFx;
+    varying vec3 vAt, vN, vWorld, vR, vT, vF, vH, vM, vL; varying vec4 vLamp, vFx;
     #define vUv vAt.xy // z: how much of the cluster is there
-    // How much light from direction l (right, up, out of the picture) gets past the neighbours; rise: how high they stand on each side.
-    float past(vec3 l, vec4 rise) {
-      vec2 a = abs(l.xy) + 1e-3; float wall = ((l.x > 0.0 ? rise.x : rise.z) * a.x + (l.y > 0.0 ? rise.y : rise.w) * a.y) / (a.x + a.y);
-      return smoothstep(wall - 0.30, wall + 0.16, l.z + 0.06);
-    }
+    // MIDDLE: how bright a flower is on average in the picture.
+    #ifdef FACES
+      #define MIDDLE 0.86
+      // How much light from direction l (right, up, out of the picture) gets past the neighbours; rise: how high they stand on each side.
+      float past(vec3 l, vec4 rise) {
+        vec2 a = abs(l.xy) + 1e-3; float wall = ((l.x > 0.0 ? rise.x : rise.z) * a.x + (l.y > 0.0 ? rise.y : rise.w) * a.y) / (a.x + a.y);
+        return smoothstep(wall - 0.30, wall + 0.16, l.z + 0.06);
+      }
+    #else
+      #define MIDDLE 0.64 // the shade between the flowers is in it already
+    #endif
     void main() {
       vec4 t = texture2D(map, vUv, -0.6);
       vec2 dx = dFdx(vUv) * uAtlas, dy = dFdy(vUv) * uAtlas;
@@ -130,9 +135,9 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       if (al < 0.05) discard;
       vec3 V = normalize(vWorld - cameraPosition), P = vWorld;
       #ifdef FACES
-        vec4 f = texture2D(uFace, vUv), rise = texture2D(uRise, vUv); float tall = f.b, petals = f.a * 8.0;
+        vec4 f = texture2D(uFace, vUv), rise = texture2D(uRise, vUv); float tall = f.b;
       #else
-        vec4 rise = vec4(0.3); float tall = 0.6, petals = 2.0;
+        float tall = 0.6;
       #endif
       // A cluster that makes room goes layer by layer, the outermost flowers first. (Shrunk, it would look like a toy.)
       #ifdef FACES
@@ -153,53 +158,45 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
         N = normalize(M + petal * mix(0.95, 0.35, clamp(lod * 0.30, 0.0, 1.0)));
       #endif
 
-      // Four shadows, from large to small: the trees above, the next cluster, the clump itself, the neighbouring flower.
-      vec3 L = vec3(dot(uKeyDir, vR), dot(uKeyDir, vT), dot(uKeyDir, vF));
-      float layers = moonLeft(P + uKeyDir * 0.22), cluster = printedOnce(P + uKeyDir * 0.50), side = smoothstep(-0.30, 0.75, dot(N, uKeyDir)), flower = past(L, rise);
-      float direct = layers * mix(0.42, 1.0, cluster) * side * mix(0.12, 1.0, flower);
-      float nook = 1.0 - dot(rise * rise, vec4(0.25)), ao = nook * nook * (0.45 + 0.55 * vL.x), above = skyLeft(P + vec3(0.0, 0.35, 0.0)), sky = (0.18 + 0.82 * above) * ao * (0.68 + 0.32 * N.y);
-
-      // Violet where only the evening sky reaches, rose at the edge of the moonlight, nearly white in it: light and
-      // shade differ in colour as well as in brightness, so they can be told apart from any distance. Little of the clump lies behind its rim, so light gets round there.
-      float leaf = max(smoothstep(0.2, 0.45, t.b), vM.z), thin = exp(-2.8 * clamp(dot(D, -V), 0.0, 1.0) * min(r, 1.1));
-      float passed = pow(layers + 0.003, 0.30) * (0.40 + 1.20 * thin), lit = direct * 0.72 + (passed * 0.32 + sky * 0.26) * mix(0.50, 1.0, ao) + vFx.x * 0.26 + vFx.y * 0.26 * (0.3 + flower);
-      vec3 c = mix(uShadeC * vec3(0.30, 0.22, 0.74), uShadeC * mix(vec3(1.0), uMidC, 0.80) * vec3(0.80, 0.86, 1.25), smoothstep(0.05, 0.24, lit));
-      c = mix(c, uMidC, smoothstep(0.20, 0.46, lit)); c = mix(c, uLitC, smoothstep(0.40, 1.02, lit));
-      c = mix(c, mix(uShadeC, uLitC, vL.y), abs(vL.y - 0.5) * 0.18); // no two clumps quite alike
-      // In the shade and far away single flowers melt together, so the big shapes stay clear.
-      float calm = smoothstep(0.42, 0.10, lit) * smoothstep(4.5, 15.0, vFx.z) * 0.85, shape = mix(t.r, 0.80, calm);
-      c *= mix(vec3(1.0), vec3(0.98, 0.46, 0.66), min(t.g * (1.0 - calm), 0.8)) * (0.30 + 0.84 * shape); // the heart of a flower is a deeper pink
-      c = mix(c, vec3(1.0, 0.76, 0.36) * 0.9, smoothstep(0.84, 0.95, t.g) * (1.0 - calm));
+      // The same colours as on a PC (pc/blossom.js), from the light that is at hand here: the moon from above, the sky, and what
+      // shines through from behind. Every clump has a light top and its own shade below, and no two are alike.
+      float leaf = smoothstep(0.2, 0.45, t.b), thin = exp(-2.8 * clamp(dot(D, -V), 0.0, 1.0) * min(r, 1.1)), flower = 1.0;
+      float layers = moonLeft(P + uKeyDir * 0.22), above = skyLeft(P + vec3(0.0, 0.35, 0.0)), side = dot(N, uKeyDir) * 0.5 + 0.5;
+      #ifdef FACES
+        flower = past(vec3(dot(uKeyDir, vR), dot(uKeyDir, vT), dot(uKeyDir, vF)), rise); // the shadow of the flower beside it
+      #endif
+      float m1 = max(dot(V, uMoonDir), 0.0), m2 = max(dot(V, uKeyDir), 0.0), through = sqrt(layers) * (0.55 * m1 * m1 * m1 * m1 + 0.45 * m2 * m2) * (0.35 + thin);
+      float here = 0.18 + above * 0.12 + 0.68 * pow(layers + 0.002, 0.7) * (0.10 + 0.62 * side) * mix(0.55, 1.0, flower) + (N.y > 0.0 ? 0.27 : 0.17) * N.y + through * 0.16;
+      float lit = here * mix(0.62, 1.0, smoothstep(0.35, 1.05, r)) + 0.24 * D.y - 0.05 + (t.r - MIDDLE) * 0.50 + (vL.y - 0.5) * 0.22 + vFx.x * 0.24 + vFx.y * 0.08 - vL.x;
+      lit = min(0.5 * (lit + sqrt(lit * lit + 0.02)), 1.0);
+      vec3 c = mix(mix(uShadeC, uLitC, 0.25) * vec3(0.38, 0.24, 0.44), mix(uShadeC, uLitC, 0.35) * vec3(0.80, 0.54, 0.82), smoothstep(0.0, 0.20, lit));
+      c = mix(c, uMidC * vec3(1.02, 0.92, 0.97), smoothstep(0.14, 0.50, lit)); c = mix(c, uLitC, smoothstep(0.34, 0.96, lit));
+      // From afar single flowers melt together, so the big shapes stay clear.
+      float calm = smoothstep(4.5, 15.0, vFx.z) * 0.6, shape = mix(t.r, MIDDLE, calm);
+      c *= mix(vec3(1.0), vec3(0.98, 0.50, 0.68), min(t.g, 0.8) * (1.0 - calm) * (0.45 + 0.45 * lit)) * (0.24 + 0.68 * shape / MIDDLE); // the heart of a flower is a deeper pink
+      c = mix(c, vec3(1.0, 0.76, 0.36) * (0.45 + 0.5 * lit), smoothstep(0.84, 0.95, t.g) * (1.0 - calm));
       // Twigs, young leaves of bronze, old ones of green.
-      vec3 young = mix(vec3(0.42, 0.13, 0.17), vec3(0.72, 0.36, 0.34), t.r), old = mix(uLeaf * vec3(0.42, 0.62, 0.72), uLeaf * vec3(1.9, 1.85, 1.15), t.r * 1.15);
-      c = vM.z > 0.5 ? old : mix(c, mix(vec3(0.24, 0.13, 0.14), young, smoothstep(0.58, 0.70, t.b)), leaf);
-      vec3 o = c * (mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * (0.46 + 0.40 * sky) + uMoon * uMoonPower * (direct * 0.66 + passed * 0.16));
-      // Moonlight from behind: every petal it passes takes its share.
-      float m1 = max(dot(V, uMoonDir), 0.0), m2 = max(dot(V, uKeyDir), 0.0), veil = exp(-0.42 * petals);
-      float glow = pow(layers + 0.002, 0.6) * mix(0.55, 1.0, cluster) * (pow(m1, 5.0) * 0.75 + pow(m2, 2.0) * 0.62) * (0.35 + thin) + vFx.x * 0.40;
-      glow /= 1.0 + 0.55 * glow * veil; // right in front of the moon the petals would burn out
-      o += uThrough * uMoon * uMoonPower * glow * (0.10 + 2.1 * veil) * (0.30 + 0.85 * shape * shape) * (1.0 - 0.8 * leaf) * 0.85;
-      o += mix(vec3(1.0, 0.58, 0.56), uMoon, 0.3) * vFx.x * vFx.x * smoothstep(0.35, 0.95, t.g) * (1.0 - leaf) * 1.5; // the ring of a landing lights their hearts
+      vec3 young = mix(vec3(0.42, 0.13, 0.17), vec3(0.72, 0.36, 0.34), t.r);
+      c = mix(c, mix(vec3(0.24, 0.13, 0.14), young, smoothstep(0.58, 0.70, t.b)) * (0.35 + 0.9 * lit), leaf);
+      vec3 o = c + uThrough * uMoon * through * (0.10 + 0.40 * shape * shape / (MIDDLE * MIDDLE)) * (1.0 - 0.9 * leaf);
+      if (vM.z > 0.5) { leaf = 1.0; c = mix(uLeaf * vec3(0.42, 0.62, 0.72), uLeaf * vec3(1.9, 1.85, 1.15), t.r * 1.15); o = c * (mix(uBounce, uSky, N.y * 0.5 + 0.5) * uSkyPower * (0.46 + 0.40 * above) + uMoon * uMoonPower * layers * side * 0.6); } // a bush
+      o += mix(vec3(1.0, 0.58, 0.64), uMoon, 0.3) * vFx.x * (0.08 + 0.30 * vFx.x) * (1.0 - leaf); // the ring of a landing
       // Lanterns. Their gold turns to peach on the petals, or the trees would burn.
       float warm = vLamp.w;
       #ifdef FACES
         vec3 lampDir = vLamp.xyz / max(vLamp.w, 1e-3); warm *= mix(0.55, 1.35, past(vec3(dot(lampDir, vR), dot(lampDir, vT), dot(lampDir, vF)), rise)) * (0.62 + 0.38 * dot(N, lampDir));
       #endif
-      o += mix(c, uLitC * shape, 0.30 * (1.0 - leaf)) * mix(uLamp, vec3(1.0, 0.60, 0.62), 0.5) * uLampPower * (warm * (0.55 + 0.6 * shape) + vM.y * 1.3 * (0.5 + 0.8 * veil)) * 0.50;
+      o += mix(c, uLitC * shape, 0.30 * (1.0 - leaf)) * mix(uLamp, vec3(1.0, 0.60, 0.62), 0.5) * uLampPower * (warm * (0.45 + 0.5 * shape) + vM.y) * 0.45;
       #ifdef FACES
         // Dew: here and there a drop catches the moon, slowly, one after the other.
         vec2 cell = vUv * uAtlas / 26.0, id = floor(cell); vec3 h = fract(sin(vec3(dot(id, vec2(12.99, 78.23)), dot(id, vec2(39.35, 11.14)), dot(id, vec2(73.16, 52.24))) + vL.z * 7.0) * vec3(4375.85, 2241.17, 3389.52));
         float drop = smoothstep(0.17, 0.03, length(fract(cell) - 0.3 - 0.4 * h.xy)) * step(0.62, h.z) * smoothstep(2.6, 0.8, lod) * (1.0 - leaf);
-        o += mix(uMoon, vec3(1.0), 0.4) * drop * pow(0.5 + 0.5 * sin(uTime * (0.5 + 0.7 * h.x) + h.y * 40.0 + dot(V, vec3(31.0, 23.0, 27.0))), 18.0) * (0.35 + 2.2 * direct + 1.2 * glow + warm) * 4.5;
+        o += mix(uMoon, vec3(1.0), 0.4) * drop * pow(0.5 + 0.5 * sin(uTime * (0.5 + 0.7 * h.x) + h.y * 40.0 + dot(V, vec3(31.0, 23.0, 27.0))), 18.0) * (0.35 + 1.6 * layers * side + 1.2 * through + warm) * 4.5;
       #endif
-      // Where the next jump goes: white blossom, rose in its shade and at its heart, as if the moon were inside it.
-      #ifdef FACES
-        float body = 0.10 + 1.06 * t.r * t.r;
-      #else
-        float body = 0.34 + 0.76 * t.r; // here the shade between the flowers is in the picture already
-      #endif
-      vec3 white = mix(mix(uDisc, vec3(1.0, 0.44, 0.68), 0.70) * 0.92, mix(uDisc, vec3(1.0), 0.45) * 1.25, smoothstep(0.02, 0.95, lit)) * body * mix(vec3(1.0), vec3(1.0, 0.42, 0.62), min(t.g, 0.8)) + uDisc * thin * thin * 0.7;
-      o = mix(o, mix(white, vec3(1.0, 0.72, 0.30) * 1.9, smoothstep(0.78, 0.94, t.g)), vM.x * 0.94 * (1.0 - leaf));
+      // Where the next jump goes the moon is inside the blossom: its colour, deeper between the petals. One even glow burns out to plain white.
+      vec3 glow = mix(uDisc, vec3(1.0), 0.28 - 0.28 * min(uDisc.r, uDisc.b)); float bright = t.r / MIDDLE * 0.8;
+      glow = mix(glow * glow * glow * 0.90, glow * 1.55, smoothstep(0.25, 1.05, bright * bright + 0.50 * (lit - 0.40)));
+      o = mix(o, glow, vM.x * 0.95 * (1.0 - leaf));
       gl_FragColor = vec4(atmosphere(o, P), al);
     }`;
   const make = (defines) => new THREE.ShaderMaterial({ uniforms: own, vertexShader, fragmentShader, alphaToCoverage: true, defines: { ...(!fine && { LOW_LIGHT: "" }), ...(fine && { FACES: "" }), ...defines } });
@@ -264,9 +261,9 @@ export function shapes(THREE, one) {
 }
 
 // The atlas of clusters, painted once from real flowers. `map`: red is light and dark, green the
-// deep pink heart, blue twigs (half) and leaves (full). `face`: which way each point looks, how
-// far it stands out, and how many petals lie behind each other. `rise`: how high the
-// neighbours stand to the right, above, to the left and below.
+// deep pink heart, blue twigs (half) and leaves (full). `face`: which way each point looks and
+// how far it stands out. `rise`: how high the neighbours stand to the right, above, to the left
+// and below.
 function sprays(ctx, size) {
   const { THREE, paint } = ctx, rnd = mulberry(8), range = (a, b) => a + rnd() * (b - a);
   const shape = shapes(THREE, size > 512 ? petalGrid(6, 5, 0.38) : petalGrid(4, 3, 0.38)), lists = { flower: [], bud: [], leaf: [], twig: [], petal: [] };
@@ -337,7 +334,7 @@ function sprays(ctx, size) {
 
   const mode = { value: 0 }, set = new THREE.Scene(), mats = [];
   const mat = (kind) => mats[mats.push(new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { uMode: mode }, defines: { KIND: kind },
+    side: THREE.DoubleSide, blending: THREE.NoBlending, uniforms: { uMode: mode }, defines: { KIND: kind },
     vertexShader: "attribute vec2 aInfo; attribute float aLight; varying vec2 vI; varying vec3 vN; varying float vL, vZ; void main(){ vI = aInfo; vL = aLight; vN = mat3(instanceMatrix) * normal; vec4 p = instanceMatrix * vec4(position, 1.0); vZ = p.z; gl_Position = projectionMatrix * viewMatrix * p; }",
     fragmentShader: /* glsl */ `
       uniform int uMode; varying vec2 vI; varying vec3 vN; varying float vL, vZ;
@@ -345,7 +342,6 @@ function sprays(ctx, size) {
         vec3 n = normalize(vN); if (n.z < 0.0) n = -n;
         if (uMode == 1) { gl_FragColor = vec4(n.xy * 0.5 + 0.5, 0.0, 1.0); return; }
         if (uMode == 2) { gl_FragColor = vec4(clamp((vZ - ${LOW_AT.toFixed(3)}) / ${(HIGH_AT - LOW_AT).toFixed(3)}, 0.0, 1.0), 0.0, 0.0, 1.0); return; }
-        if (uMode == 3) { gl_FragColor = vec4(vec3(KIND == 0 ? (vI.x < 0.0 ? 0.04 : 0.125) : 0.30), 1.0); return; }
         #if KIND == 0
           float t = max(vI.x, 0.0), edge = smoothstep(0.55, 1.0, abs(vI.y)) * smoothstep(0.1, 0.4, t), vein = pow(abs(cos(vI.y * 9.0)), 6.0) * t * (1.0 - t) * 4.0;
           // Pale toward the tip, with fine veins, and a bright line where the rim curls up.
@@ -367,7 +363,7 @@ function sprays(ctx, size) {
     shape[name].setAttribute("aLight", new THREE.InstancedBufferAttribute(Float32Array.from(list, (l) => l[1]), 1));
     mesh.frustumCulled = false; set.add(mesh);
   }
-  const ready = (m) => () => { mode.value = m; for (const x of mats) { x.blending = m === 3 ? THREE.AdditiveBlending : THREE.NoBlending; x.depthTest = x.depthWrite = m !== 3; } };
+  const ready = (m) => () => { mode.value = m; };
   const map = paint.scene(size, set, { empty: [0.78, 0.12, 0], ready: ready(0) });
   const tall = paint.scene(size, set, { empty: [0, 0, 0], ready: ready(2), half: true, small: false });
   // From every point 80 looks at what stands around it, 20 to each side.
@@ -385,8 +381,8 @@ function sprays(ctx, size) {
     paint.free(map, tall, rise);
     return { map: all, face: null, rise: null };
   }
-  const turned = paint.scene(size, set, { empty: [0.5, 0.5, 0], ready: ready(1), small: false }), count = paint.scene(size / 2, set, { ready: ready(3), small: false });
-  const face = paint.shader(size, "uniform sampler2D map, turned, tall, count; void main(){ float a = texture2D(map, vUv).a; gl_FragColor = vec4(texture2D(turned, vUv).rg, a > 0.03 ? texture2D(tall, vUv).r / a : 0.3, texture2D(count, vUv).r); }", { uniforms: { map: { value: map }, turned: { value: turned }, tall: { value: tall }, count: { value: count } } });
-  paint.free(tall, turned, count);
+  const turned = paint.scene(size, set, { empty: [0.5, 0.5, 0], ready: ready(1), small: false });
+  const face = paint.shader(size, "uniform sampler2D map, turned, tall; void main(){ float a = texture2D(map, vUv).a; gl_FragColor = vec4(texture2D(turned, vUv).rg, a > 0.03 ? texture2D(tall, vUv).r / a : 0.3, 1.0); }", { uniforms: { map: { value: map }, turned: { value: turned }, tall: { value: tall } } });
+  paint.free(tall, turned);
   return { map, face, rise };
 }
