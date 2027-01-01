@@ -20,6 +20,7 @@ printf 'hw.lcd.width=540\nhw.lcd.height=1170\nhw.lcd.density=220\n' >>"$ANDROID_
 # Every call has a time limit: adb waits forever for an emulator that is gone.
 adb() { timeout "${limit:-60}" "$sdk/platform-tools/adb" "$@"; }
 alive() { limit=15 adb shell true 2>/dev/null; }
+# The mode of drawing graphics: start uses $gpu.
 start() {
   if [ -n "${emulator:-}" ]; then
     pkill -9 -f 'qemu-system.*-avd try'
@@ -27,7 +28,7 @@ start() {
     sleep 3
     rm -f "$ANDROID_AVD_HOME"/try.avd/*.lock
   fi
-  "$sdk/emulator/emulator" -avd try -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >>"$shots/emulator.log" 2>&1 &
+  "$sdk/emulator/emulator" -avd try -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$gpu" -memory 4096 >>"$shots/emulator.log" 2>&1 &
   emulator=$!
   limit=240 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' || { echo "The emulator did not start"; tail -20 "$shots/emulator.log"; exit 1; }
   adb shell settings put global window_animation_scale 0
@@ -35,11 +36,16 @@ start() {
   adb shell input keyevent 82
   sleep 15
 }
+gpu=swiftshader
 start
 
 front() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'; }
 failed=0
 fail() { echo "FAILED $*"; failed=1; }
+why() {
+  adb logcat -d -b all >"$shots/$key.log"
+  grep -E "$id|am_(crash|kill|proc_died|finish|anr)|wm_(finish|pause|destroy|resume)|ActivityTaskManager|ActivityManager: (Killing|Process|Force)|lowmemorykiller|chromium|Render|DEBUG  *:|AndroidRuntime" "$shots/$key.log" | cut -c1-260 | tail -60
+}
 
 open_app() {
   adb install -r "$1" >/dev/null || return 1
@@ -54,17 +60,20 @@ for apk in "$apks"/*.apk; do
   open_app "$apk"; opened=$?
   if ! alive; then
     echo "The emulator froze while $key was open, starting it again"; tail -5 "$shots/emulator.log"
+    gpu=swangle # the other software renderer may cope where this one didn't
     start
     open_app "$apk"; opened=$?
     if ! alive; then
       echo "::warning::$key was not checked: the emulator froze twice"
+      gpu=swiftshader
       start
       continue
     fi
+    echo "$key opened with the other renderer"
   fi
   [ $opened = 0 ] || { fail "$key: install or screenshot"; continue; }
-  if adb logcat -d -b crash | grep -q "$id"; then fail "$key: crashed"; adb logcat -d -b crash | tail -30
-  elif ! front | grep -q "$id"; then fail "$key: not in front: $(front)"
+  if adb logcat -d -b crash | grep -q "$id"; then fail "$key: crashed"; why
+  elif ! front | grep -q "$id"; then fail "$key: not in front: $(front)"; why
   else echo "ok $key"; fi
 
   if [ "$key" = calendar ]; then
