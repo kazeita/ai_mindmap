@@ -1,3 +1,6 @@
+/* room taken by the tab bar; the Android apps have none */
+:root{--tabs-h:53px}
+:root.in-app{--tabs-h:0px}
 .site-tabs{
   position:sticky;top:0;z-index:40;
   background:rgba(251,251,255,0.86);
@@ -23,14 +26,15 @@
 }
 
 /* the Mindmap fills the viewport below the tab bar instead of adding a scrollbar */
-.site-view > .app{min-height:calc(100vh - 53px)}
+.site-view > .app{min-height:calc(100vh - var(--tabs-h))}
 .site-loading{text-align:center;color:#6b7280;font-size:14px;padding:80px 16px}
 
 /* stories */
-.site-story-frame{display:block;width:100%;height:calc(100vh - 53px);border:0}
+.site-story-frame{display:block;width:100%;height:calc(100vh - var(--tabs-h));border:0}
 /* The game is pinned to the visible part of the screen. On phones 100vh runs under the browser's own bars,
    which would hide its buttons. */
 .site-view.is-game{position:fixed;inset:49px 0 0}
+.in-app .site-view.is-game{inset:0}
 .site-view.is-game .site-story-frame{height:100%}
 @media (max-width:520px){
   .site-tab{padding:8px 12px}

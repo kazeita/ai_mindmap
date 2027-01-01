@@ -19,7 +19,7 @@
   --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  min-height: calc(100vh - 53px);
+  min-height: calc(100vh - var(--tabs-h));
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);

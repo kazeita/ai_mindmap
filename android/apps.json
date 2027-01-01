@@ -1,0 +1,19 @@
+{
+  "site": "https://promes.vercel.app",
+  "apps": [
+    {"key": "mindmap", "path": "/", "label": "Mindmap", "color": "#4F46E5", "fullscreen": false},
+    {"key": "draftboard", "path": "/draft-board", "label": "Draft Board", "color": "#0F766E", "fullscreen": false},
+    {"key": "endlessway", "path": "/endless-way", "label": "Endless Way", "color": "#1E3A5F", "fullscreen": false},
+    {"key": "amberheart", "path": "/amber-heart", "label": "Amber Heart", "color": "#3B2547", "fullscreen": false},
+    {"key": "yoasobi", "path": "/yoasobi", "label": "YOASOBI", "color": "#9D174D", "fullscreen": false},
+    {"key": "fiblab", "path": "/fib-lab", "label": "Fib Lab", "color": "#5B21B6", "fullscreen": false},
+    {"key": "calendar", "path": "/calendar", "label": "Calendar", "color": "#B91C1C", "fullscreen": false},
+    {"key": "today", "path": "/today", "label": "Today", "color": "#C2410C", "fullscreen": false},
+    {"key": "warships", "path": "/two-thousand-metres", "label": "Warships", "color": "#0B2A3F", "fullscreen": true},
+    {"key": "sakurasekai", "path": "/sakura-sekai", "label": "Sakura Sekai", "color": "#BE5683", "fullscreen": true},
+    {"key": "animeguess", "path": "/anime-guess", "label": "Anime Guess", "color": "#1D4ED8", "fullscreen": false},
+    {"key": "nomikaiserifu", "path": "/nomikai-serifu", "label": "飲み会の台詞", "color": "#92400E", "fullscreen": false},
+    {"key": "boatlanes", "path": "/boat-lanes", "label": "Boat Lanes", "color": "#0E7490", "fullscreen": true},
+    {"key": "squarecup", "path": "/square-cup", "label": "Square Cup", "color": "#4C6FBF", "fullscreen": true}
+  ]
+}

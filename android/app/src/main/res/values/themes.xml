@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- isLightTheme is what the page sees as prefers-color-scheme. -->
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:isLightTheme" tools:targetApi="29">true</item>
+        <item name="android:windowBackground">@color/app</item>
+        <item name="android:statusBarColor">@color/app</item>
+        <item name="android:navigationBarColor">@color/app</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/app</item>
+    </style>
+</resources>
