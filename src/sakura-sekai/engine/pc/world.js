@@ -3,7 +3,8 @@
 // stands on it or hangs in the trees, is in props.js.
 import { AXIS, axisAt, mulberry, pointOn } from "../grove.js";
 import { createBeams } from "../beams.js";
-import { createBlossom, petalGrid } from "../blossom.js";
+import { createDrift } from "./drift.js";
+import { createBlossom, petalGrid } from "./blossom.js";
 import { createLoft } from "./loft.js";
 import { createProps } from "./props.js";
 
@@ -61,7 +62,6 @@ export function createWorld(ctx) {
 
   const clouds = [];  // where the blossom is, roughly: {x,y,z, r, h, tree}. For light, the camera and the wolves
   const puffs = [];   // and exactly: small clumps along the twigs {x,y,z, r, h, ox,oy,oz (away from the tree), tree}
-  const hangs = [];   // sprays that hang: {x,y,z, len, tree}
   const puff = (tree, x, y, z, r, h = 0.75) => {
     const m = tree.middle, d = Math.hypot(x - m.x, (y - m.y) * 1.5, z - m.z) || 1;
     puffs.push({ x, y, z, r, h: r * h, ox: (x - m.x) / d, oy: ((y - m.y) * 1.5) / d, oz: (z - m.z) / d, tree: tree.id });
@@ -152,10 +152,7 @@ export function createWorld(ctx) {
           skin(bend(p, { x: (p.x + t.x) / 2, y: p.y + 0.06, z: (p.z + t.z) / 2 }, t, 2, 0.026, 0.009, 0.03), 3, { thin: true }); if (rnd() < 0.7) puff(tree, t.x, t.y, t.z, small() * 0.55);
         }
         for (const [j, g] of [[4, 1], [3, 0.8], [2, 0.6]]) if (rnd() < g) puff(tree, line[j].x + range(-0.15, 0.15), line[j].y + range(-0.05, 0.25), line[j].z + range(-0.15, 0.15), small() * 0.8);
-        if (rnd() < 0.45) hangs.push({ x: line[3].x, y: line[3].y + 0.05, z: line[3].z, len: range(0.7, 1.7), tree: tree.id });
-        if (rnd() < 0.3) hangs.push({ x: b.x, y: b.y + 0.1, z: b.z, len: range(0.6, 1.3), tree: tree.id });
       }
-      for (let i = 0; i < 2; i++) { const o = pointOn(k, range(0.3, 0.98)); hangs.push({ x: o.x + range(-0.3, 0.3), y: o.y - 0.3, z: o.z + range(-0.3, 0.3), len: range(0.6, 1.5), tree: tree.id }); }
       clouds.push({ x: e.x + dx * 0.9, y: e.y + 0.6, z: e.z + dz * 0.9, r: high > 0.6 ? 1.9 : 1.25, h: high > 0.6 ? 1.0 : 0.7, tree: tree.id });
     }
 
@@ -176,7 +173,6 @@ export function createWorld(ctx) {
           const twig = bend(p, { x: (p.x + t.x) / 2, y: p.y + 0.1, z: (p.z + t.z) / 2 }, t, 2, 0.05, 0.015, 0.05);
           if (!firstLook(t.x, t.y, t.z, 0.8)) skin(twig, [3, 4, 5][fine], { thin: true });
           puff(tree, t.x, t.y, t.z, small() * 1.1);
-          if (rnd() < 0.5) hangs.push({ x: t.x, y: t.y, z: t.z, len: range(0.7, 1.9), tree: tree.id });
         }
       }
     }
@@ -212,7 +208,6 @@ export function createWorld(ctx) {
       skin(bend(p, { x: (p.x + e.x) / 2, y: p.y + s * 0.05, z: (p.z + e.z) / 2 }, e, [2, 4, 6][fine], 0.026, 0.01, 0.03), [3, 5, 6][fine], { thin: true });
       puff(guest, e.x, e.y, e.z, small() * 0.62);
       if (rnd() < 0.5) puff(guest, p.x + range(-0.12, 0.12), p.y + range(-0.1, 0.2), p.z, small() * 0.5);
-      if (rnd() < 0.34) hangs.push({ x: e.x, y: e.y, z: e.z, len: range(0.5, 1.25), tree: guest.id });
     }
   }
   const bough = loft.done().geo;
@@ -220,28 +215,23 @@ export function createWorld(ctx) {
   // ---------- blossom ----------
   // Painted cards, turned most of the way to the camera. One mesh per tree: trees
   // out of view cost nothing, and far trees draw fewer, larger cards.
-  const per = [0.5, 1, 1.75][fine], scale = [1.36, 1, 0.86][fine], lamp = {};
+  const per = [0.27, 0.48, 0.70][fine], scale = [1.9, 1.62, 1.42][fine], lamp = {};
   const byTree = [...grove.trees, guest].map(() => []);
   const nearest = (x, y, z) => { let best = 0, d0 = 99; for (let i = 0; i < grove.lamps.length; i++) { const l = grove.lamps[i], d = Math.abs(l.x - x) + Math.abs(l.y - y) + Math.abs(l.z - z); if (d < d0) { d0 = d; best = i; } } return best; };
   const warm = (p) => p / (6 + p * 3); // near a lantern it levels off, so that no single card burns orange among violet ones
   for (const p of puffs) {
-    const count = Math.max(2, Math.round((p.r * p.r * 9.5 + 1.6) * per)), open = 1, tint = rnd(), id = nearest(p.x, p.y, p.z), spin = rnd() * 6, c0 = Math.cos(spin * 1.7), s0 = Math.sin(spin * 1.7);
+    const count = Math.max(2, Math.round((p.r * p.r * 7.5 + 1.6) * per)), open = 1, tint = rnd(), id = nearest(p.x, p.y, p.z), spin = rnd() * 6, c0 = Math.cos(spin * 1.7), s0 = Math.sin(spin * 1.7);
     for (let i = 0; i < count; i++) {
       // Even over the shell, with a few inside so it isn't hollow. Longer than wide, with bumps of two sizes: a clump must never look like a ball.
-      const y = 1 - (2 * (i + 0.5)) / count, an = i * 2.39996 + spin, rr = Math.sqrt(1 - y * y), deep = rnd() < [0.08, 0.1, 0.16][fine] ? range(0.3, 0.7) : range(0.74, 1.12);
+      const y = 1 - (2 * (i + 0.5)) / count, an = i * 2.39996 + spin, rr = Math.sqrt(1 - y * y), deep = (rnd() < 0.2 ? range(0.3, 0.7) : range(0.75, 1.35)) * (fine ? 1 : 0.7); // on Low two cards are a whole clump: they stay close to their twig, or they would float
       const cx = Math.cos(an) * rr, cz = Math.sin(an) * rr, lump = 1 + 0.34 * noise3(cx * 1.6 + p.x, y * 1.6 + p.y, cz * 1.6 + p.z) + 0.24 * noise3(cx * 3.9 + p.z, y * 3.9 + p.x, cz * 3.9 + p.y);
       const long = 0.24 * (cx * c0 + cz * s0), across = -0.14 * (cz * c0 - cx * s0);
       const x = p.x + (cx + c0 * long + s0 * across) * p.r * deep * lump, yy = p.y + y * p.h * deep * lump, z = p.z + (cz + s0 * long - c0 * across) * p.r * deep * lump, size = range(0.36, 0.6) * scale * (p.r < 0.5 ? 0.8 : 1);
       if (inWay(x, yy, z, size * 0.35)) continue;
       v.set(cx * 0.55 + p.ox * 0.7, y * 0.55 + p.oy * 0.7 + 0.12, cz * 0.55 + p.oz * 0.7).normalize();
-      const tile = p.r < 0.46 && rnd() < 0.4 ? 11 + Math.floor(rnd() * 2) : deep > 0.88 && rnd() < 0.68 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4); // 4 and 5 are the loose ones, for the rim
-      byTree[p.tree].push([x, yy, z, tile > 10 ? size * 0.62 : tile > 3 ? size * 1.2 : size, v.x, v.y, v.z, rnd() * 2 - 1, warm(look.lampAt(x, yy, z, lamp).power), Math.min(1, 0.2 + 0.8 * deep) * (0.6 + 0.4 * (y * 0.5 + 0.5)), open, rnd(), tile, tint, id, (x - p.x) / p.r, (yy - p.y) / p.h, (z - p.z) / p.r, p.r]);
+      const tile = p.r < 0.46 && rnd() < 0.3 && fine ? 11 + Math.floor(rnd() * 2) : deep > 0.95 && rnd() < 0.8 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4); // 4 and 5 are the loose ones, for the rim
+      byTree[p.tree].push([x, yy, z, tile > 10 ? size * 0.62 : tile > 3 && tile < 6 ? size * 1.2 : size, v.x, v.y, v.z, rnd() * 2 - 1, warm(look.lampAt(x, yy, z, lamp).power), Math.min(1, 0.2 + 0.8 * deep) * (0.6 + 0.4 * (y * 0.5 + 0.5)), open, rnd(), tile, tint, id, (x - p.x) / p.r, (yy - p.y) / p.h, (z - p.z) / p.r, p.r]);
     }
-  }
-  for (const h of hangs) {
-    if (rnd() > [0.55, 0.85, 1][fine] || inWay(h.x, h.y - h.len * 0.8, h.z, 0.1) || inWay(h.x, h.y - h.len * 0.3, h.z, 0.1)) continue;
-    const open = 1, id = nearest(h.x, h.y - 0.6, h.z);
-    byTree[h.tree].push([h.x, h.y, h.z, h.len / 2, 0, 0.1, 0, rnd() * 2 - 1, look.lampAt(h.x, h.y - h.len * 0.6, h.z, lamp).power / 4, 0.8, open, rnd(), 6 + Math.floor(rnd() * 4), rnd(), id]);
   }
   // Old cherries also flower straight out of the bark: small tufts on trunks and along the sides of branches,
   // never on top, where she walks.
@@ -252,13 +242,13 @@ export function createWorld(ctx) {
     }
   }
   for (const tree of grove.trees) {
-    const H = tree.height, sites = Math.round((tree.id ? 9 : 26) * [0.6, 1, 1.3][fine]);
+    const H = tree.height, sites = Math.round((tree.id ? 3 : 8));
     for (let i = 0; i < sites; i++) {
       const y = lerp(1.0, H * 0.78, (i + rnd()) / sites), an = i * 2.39996 + rnd() * 1.2, p = axisAt(tree, y), r = tree.r * (1 - (0.72 * y) / H) * 1.03;
       tuft(tree.id, p.x + Math.cos(an) * r, tree.y + y, p.z + Math.sin(an) * r, Math.cos(an), 0, Math.sin(an));
     }
     for (const id of tree.branches) {
-      const k = grove.branches[id], dx = (k.b.x - k.a.x) / k.length, dz = (k.b.z - k.a.z) / k.length, many = Math.round(k.length * [0.4, 0.65, 0.8][fine]);
+      const k = grove.branches[id], dx = (k.b.x - k.a.x) / k.length, dz = (k.b.z - k.a.z) / k.length, many = Math.round(k.length * 0.25);
       for (let i = 0; i < many; i++) {
         const t = lerp(0.08, 0.94, (i + rnd()) / many), p = pointOn(k, t), r = lerp(k.ra, k.rb, t), s = i % 2 ? 1 : -1, an = range(-1.15, 0.05), out = Math.cos(an); // from below the branch up to its shoulder
         tuft(tree.id, p.x - dz * s * r * out, p.y - r + Math.sin(an) * r, p.z + dx * s * r * out, -dz * s * out, Math.sin(an), dx * s * out);
@@ -267,6 +257,7 @@ export function createWorld(ctx) {
   }
   // 80 layers of blossom stand between the moon and everything below, see canopy.js. The title's boughs don't count.
   look.canopy.fill(byTree.slice(0, guest.id).flat());
+  const outer = (cards) => cards.filter((k) => k.length > 15 && Math.hypot(k[15], k[16], k[17]) > 0.7); // where a gust finds petals to take, see drift.js
   const beams = createBeams(ctx);
   scene.add(beams);
 
@@ -287,10 +278,10 @@ export function createWorld(ctx) {
     baked: !fine, // from the middle level up every pixel works out its own lantern light
     extra: Object.assign((s) => {
       Object.assign(s.uniforms, aim, { uPetal: { value: color.petal }, uBlush: { value: color.bloomMid }, uMoss: { value: new THREE.Color(art.wood.moss) }, uScatter: { value: scatter } });
-      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute float aWalk, aFold; varying vec3 vWalk; varying vec2 vMid; varying vec3 vUp; ${onAim}`)
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed += normal * min(aWalk, 0.0) * smoothstep(2.2, 0.9, distance(position, cameraPosition)); vec3 land = position - nextAt(uAimB.w); vMid = vec2(max(0.0, aWalk - 1.0), aFold); vWalk = clamp(aWalk, 0.0, 1.0) * vec3(1.0, aimed(position, 1.2), uAimA.w * exp(-2.2 * dot(land, land))); vUp = normal;");
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute float aWalk, aFold; varying vec3 vWalk; varying vec2 vMid; varying vec3 vUp; varying float vThin; ${onAim}`)
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed += normal * min(aWalk, 0.0) * smoothstep(2.2, 0.9, distance(position, cameraPosition)); vThin = smoothstep(0.0, -0.01, aWalk); vec3 land = position - nextAt(uAimB.w); vMid = vec2(max(0.0, aWalk - 1.0), aFold); vWalk = clamp(aWalk, 0.0, 1.0) * vec3(1.0, aimed(position, 1.2), uAimA.w * exp(-2.2 * dot(land, land))); vUp = normal;");
       s.fragmentShader = s.fragmentShader.replace("#include <common>", /* glsl */ `#include <common>
-        uniform vec3 uPetal, uBlush, uMoss, uDisc; uniform sampler2D uScatter; varying vec3 vWalk; varying vec2 vMid; varying vec3 vUp; float lie, satin, fold, nick = 1.0; vec3 mapN;`)
+        uniform vec3 uPetal, uBlush, uMoss, uDisc; uniform sampler2D uScatter; varying vec3 vWalk; varying vec2 vMid; varying vec3 vUp; varying float vThin; float lie, satin, fold, nick = 1.0; vec3 mapN;`)
         .replace("#include <map_fragment>", /* glsl */ `
           fold = vMid.y;
           #ifdef USE_NORMALMAP
@@ -338,10 +329,12 @@ export function createWorld(ctx) {
           { // Moonlight along every upper edge.
             float edge = 1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), high = smoothstep(-0.1, 0.8, dot(normalize(vUp), uKeyDir));
             outgoingLight += (uMoon * uMoonPower * (pow(edge, 3.0) * 0.30 * high * (0.35 + 0.65 * broken) * (1.0 + 0.8 * satin)) * min(1.0, nick) + uBlush * uMoon * uMoonPower * lie * vWalk.x * 0.06) * own;
+            // Thin wood stands in the middle of petals, and their light lies on it from all sides.
+            outgoingLight += mix(uBlush, uPetal, 0.3) * vec3(0.72, 0.60, 0.86) * vThin * (0.10 + 0.16 * above) * own;
             // The next branch: the petals on it turn the colour of the moon.
             outgoingLight += uDisc * (vWalk.y * (lie * 1.05 + 0.14 * smoothstep(0.0, 0.5, vMid.x) + 0.05) + vWalk.z * (0.6 + lie * 1.2)) * (0.85 + 0.15 * sin(uTime * 3.0)); }
           #include <opaque_fragment>`);
-    }, { key: "wood6" }),
+    }, { key: "wood8" }),
   });
   // On phones, trees that stand together are one mesh.
   const groups = fine ? woods.map((w) => [w]) : [0, 1, 2, 3, 4, 5].map((k) => woods.filter((w) => Math.floor(((Math.atan2(w.tree.z, w.tree.x) + Math.PI) / TAU) * 5.999) === k)).filter((g) => g.length);
@@ -372,6 +365,7 @@ export function createWorld(ctx) {
 
   for (const k of byTree[guest.id]) { k[8] = Math.max(k[8], 0.10); k[10] = 1; } // nothing shades them
   const extra = [cardMesh(byTree[guest.id], { x: AXIS, y: 5, z: -32 }).mesh, new THREE.Mesh(fine ? bough : look.bake(bough), woodMat)];
+  const shedding = [...grove.trees.map((t) => ({ ...t.crown, cards: outer(byTree[t.id]) })), { x: AXIS, y: 5, z: -32, cards: outer(byTree[guest.id]), on: false, by: null }], drift = createDrift(ctx, shedding);
   extra.forEach((m) => { m.visible = false; }); scene.add(extra[1]);
 
   // ---------- lanterns ----------
@@ -492,6 +486,7 @@ export function createWorld(ctx) {
     // The boughs in the corners of the title, moved by this much; null hides them.
     frame(by) {
       extra.forEach((m, i) => { m.visible = !!by; if (by) m.position.copy(by); if (by && !i) m.position.add(home); });
+      const k = shedding[guest.id]; k.on = !!by; k.by = by; drift.even.value = by ? 0.8 : 0.35; // behind the title it doesn't wait for a gust
     },
     // How deep inside blossom a point is, 0 to 1.
     canopyAt(x, y, z) {
@@ -514,9 +509,10 @@ export function createWorld(ctx) {
       }
       for (const b of barks) b.near = Math.hypot(eye.x - b.mid.x, eye.y - b.mid.y, eye.z - b.mid.z) < [21, 23, 31][fine];
       showNext(dt);
+      drift.update(dt);
       props.update(dt, t);
     },
-    dispose() { leakMap.dispose(); props.dispose(); },
+    dispose() { leakMap.dispose(); props.dispose(); drift.dispose(); },
   };
   ctx.world = world; // props.js already needs it
   const props = createProps(ctx);
