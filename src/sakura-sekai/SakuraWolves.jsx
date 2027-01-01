@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { loadEngine } from "./device.js";
+import { grab, onProgress, progress } from "./download.js";
+import { isMuted } from "./engine/sound.js";
 import { STORY } from "./engine/story.js";
 import Novel from "./Novel.jsx";
 import Hud from "./Hud.jsx";
@@ -21,6 +23,19 @@ function Graphics({ level, onPick }) {
   );
 }
 
+// How much of the game has arrived, in MB. Once all of it is here the bar stays full while the world is made.
+function Loading() {
+  const [{ got, all }, show] = useState(progress);
+  useEffect(() => onProgress(() => show(progress())), []);
+  const share = all ? got / all : 0, mb = (bytes) => (bytes / 1e6).toFixed(1), text = STORY.megabytes.replace("{got}", mb(got)).replace("{all}", mb(all));
+  return (
+    <div className="sakura-load">
+      <p><span>{share < 1 ? STORY.downloading : `${STORY.loading}…`}</span> <b>{text}</b></p>
+      <div role="progressbar" aria-label={STORY.downloading} aria-valuenow={Math.round(share * 100)} aria-valuetext={text}><i style={{ transform: `scaleX(${share})` }} /></div>
+    </div>
+  );
+}
+
 // The page around the 3D world: title, visual novel, play, and the end card.
 export default function SakuraWolves({ active = true }) {
   const root = useRef(null);
@@ -31,12 +46,15 @@ export default function SakuraWolves({ active = true }) {
 
   useEffect(() => {
     let g = null, off = null, here = true;
+    const debug = new URLSearchParams(window.location.search).has("debug");
+    // The big files travel next to the engine's code, not after it. If one fails, the engine asks again.
+    grab("model").catch(() => {}); if (!debug && !isMuted()) grab("song").catch(() => {});
     // Making the world keeps the browser busy for a while, so let it draw the title first.
     const timer = setTimeout(async () => {
       const { createGame } = await loadEngine(); // a phone and a PC get different ones
       if (!here) return;
       const canvas = document.createElement("canvas"); canvas.className = "sakura-canvas"; root.current.prepend(canvas);
-      g = createGame(canvas, { debug: new URLSearchParams(window.location.search).has("debug"), quality: level });
+      g = createGame(canvas, { debug, quality: level });
       off = g.ctx.events.on("phase", setPhase);
       setGame(g);
       g.ready.then(() => here && setReady(true), () => here && setReady(true));
@@ -78,7 +96,7 @@ export default function SakuraWolves({ active = true }) {
         <div className="sakura-title">
           <h1>{STORY.title}</h1>
           <p>{STORY.goal}</p>
-          {ready ? <button className="sakura-go" onClick={() => game.story()}>{STORY.start}</button> : <p className="sakura-wait">{STORY.loading}…</p>}
+          {ready ? <button className="sakura-go" onClick={() => game.story()}>{STORY.start}</button> : <Loading />}
           {ready && levels}
           <small>{STORY.warning}{built && <><br />{STORY.ui.updated.replace("{date}", built)}</>}</small>
         </div>

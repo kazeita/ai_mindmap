@@ -2,7 +2,7 @@
 // movement: bones are set from state.girl, hair, skirt, wings and tail swing by themselves.
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import modelUrl from "../models/Ten-chan.vrm?url";
+import { grab, release } from "../download.js";
 import { createNecklace } from "./necklace.js";
 import { createStrata } from "./strata.js";
 
@@ -43,7 +43,8 @@ export function createGirl(ctx) {
 
   const loader = new GLTFLoader();
   loader.register((p) => new VRMLoaderPlugin(p));
-  const ready = loader.loadAsync(modelUrl).then((gltf) => {
+  const ready = grab("model").then((file) => loader.parseAsync(file, "")).then((gltf) => {
+    release("model");
     if (gone) return;
     vrm = gltf.userData.vrm;
     VRMUtils.removeUnnecessaryVertices(gltf.scene);

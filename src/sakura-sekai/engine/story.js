@@ -10,7 +10,8 @@ export const STORY = {
   subtitle: "A girl, a necklace and wolves that fly",
   goal: "Catch the moon from as many treetops as you can. Don't let the wolves take your necklace.",
   start: "Start",
-  loading: "Waiting for the moon",
+  loading: "Waiting for the moon", // everything is here, the world is being made
+  downloading: "Downloading", megabytes: "{got} of {all} MB",
   warning: "Scary wolves and loud howls. No blood.",
 
   // The opening. One entry is one text box; the picture changes when `scene`

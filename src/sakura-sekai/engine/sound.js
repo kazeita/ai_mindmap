@@ -1,7 +1,8 @@
 // What can be heard. For now that is the theme song (theme.mp3), which follows the run: softer in the story,
 // hushed at a treetop while the circle closes, a run of high notes for a caught moon, and muffled once the necklace is gone.
 //   sound.mute(boolean)   the player's choice, kept for the next visit
-const THEME = new URL("../theme.mp3", import.meta.url).href;
+import { grab } from "../download.js";
+
 const CHOICE = "sakura.sound", LOUD = 0.75;
 // The song is 16.8 s and stops in the middle of a bar. Its opening is played once, then the eight bars up to
 // `end` go round. `fade` is how long the end melts into the notes before the start of those bars.
@@ -22,14 +23,14 @@ function join(song) {
   return { start: (end - back) / rate, end: end / rate };
 }
 
+export const isMuted = () => { try { return localStorage.getItem(CHOICE) === "off"; } catch { return false; /* storage is off */ } };
+
 export function createSound(ctx) {
   const { events, state, debug } = ctx;
-  let ac = null, master = null, song = null, far = null, file = null, tape = null, voice = null, busy = false, was = null, muted = false;
-  try { muted = localStorage.getItem(CHOICE) === "off"; } catch { /* storage is off */ }
+  let ac = null, master = null, song = null, far = null, tape = null, voice = null, busy = false, was = null, muted = isMuted();
 
   // Someone who plays without sound never downloads the song.
-  const load = () => (file ??= fetch(THEME).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))));
-  if (!muted && !debug) load().catch(() => {});
+  if (!muted && !debug) grab("song").catch(() => {});
 
   // A browser lets a page make sound only after a click, so it starts with the Start button.
   function start() {
@@ -50,12 +51,12 @@ export function createSound(ctx) {
     if (busy || (voice && !again)) return;
     busy = true;
     try {
-      if (!tape) { const buffer = await ac.decodeAudioData((await load()).slice(0)); tape = { buffer, ...join(buffer) }; }
+      if (!tape) { const buffer = await ac.decodeAudioData((await grab("song")).slice(0)); tape = { buffer, ...join(buffer) }; }
       const src = ac.createBufferSource(), g = ac.createGain(), now = ac.currentTime;
       if (voice) { voice.g.gain.setTargetAtTime(0, now, 0.04); voice.src.stop(now + 0.3); }
       src.buffer = tape.buffer; src.loop = true; src.loopStart = tape.start; src.loopEnd = tape.end;
       src.connect(g); g.connect(song); src.start(0, LOOP.from); src.onended = () => g.disconnect(); voice = { src, g };
-    } catch { file = null; } // offline or closed: the next start tries again
+    } catch { /* offline or closed: the next start tries again */ }
     busy = false;
   }
   const loud = () => { if (ac) master.gain.setTargetAtTime(muted ? 0 : LOUD, ac.currentTime, 0.12); };

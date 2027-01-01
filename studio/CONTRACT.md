@@ -18,7 +18,7 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | world-builder | `sky.js`, `clouds.js`, `valley.js`, `lake.js`, `world.js`, `loft.js`, `gates.js`, `blossom.js`, `canopy.js`, `beams.js`, `grove.js`, `props.js`, `ground.js`, `shrine.js`, `house.js` |
 | character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, …) |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
-| game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
+| game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `download.js`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
 | petal-and-sound | `petals.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
 
 Only edit your own files. If you need something from someone else's, tell the producer in your report. Everyone works in the same folder at the same time: save files that load, and if the page breaks in a file that isn't yours, wait a minute and try again. A new file also goes into `domains.json`.
@@ -94,6 +94,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
 - `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
 - `sound.js` starts with the first click on Start and follows the run by itself; `sound.mute(boolean)` and `sound.muted` are the player's choice (`sakura.sound` in localStorage). The song is `theme.mp3`; `LOOP` in `sound.js` says which part goes round, so a new song needs new numbers there. Without sound it is never downloaded. One-off sounds don't exist yet.
+- `download.js` brings the two large files, Ten-chan's model and the song: `grab(name)` starts a download or joins the running one. The page asks for both at once, and the bar on the title shows the MB that have arrived. Their sizes are measured at build time (`__SIZES__` in `vite.config.js`), because a server doesn't always say them.
 
 ## Events
 
