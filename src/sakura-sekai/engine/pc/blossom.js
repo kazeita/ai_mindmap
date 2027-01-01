@@ -143,7 +143,8 @@ export function createBlossom(ctx, { aim, onAim, rnd }) {
       // Lanterns: gold turns to peach on the petals, or the trees would burn.
       o += mix(c, uLitC * t.r, 0.30 * (1.0 - wood)) * mix(uLamp, vec3(1.0, 0.60, 0.62), 0.5) * uLampPower * (vFx.w * (0.45 + 0.5 * t.r) + vM.y) * 0.45;
       // Where the next jump goes the moon is inside the blossom: its colour, deeper between the petals. One even glow burns out to plain white.
-      vec3 glow = mix(uDisc, vec3(1.0), 0.22); glow = mix(glow * glow * glow * 0.85, glow * 1.65, smoothstep(0.24, 1.0, t.r * t.r + 0.50 * (lit - 0.40)));
+      vec3 glow = mix(uDisc, vec3(1.0), 0.28 - 0.28 * min(uDisc.r, uDisc.b)); // a golden moon needs some white, or the glow melts into its clouds
+      glow = mix(glow * glow * glow * 0.90, glow * 1.55, smoothstep(0.25, 1.05, t.r * t.r + 0.50 * (lit - 0.40)));
       o = mix(o, glow, vM.x * 0.95 * (1.0 - wood) * (1.0 - bush));
       gl_FragColor = vec4(o * vClear + vAir, al);
     }`;
