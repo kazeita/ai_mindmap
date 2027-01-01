@@ -1,7 +1,14 @@
+<!-- A road to the horizon at dusk. The sky and the ground fill the whole icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FDE68A" android:pathData="M45,42a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
-    <path android:fillColor="#3B6A96" android:pathData="M30,54H78L74,62H34z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M51,54H57L70,78H38z" />
-    <path android:strokeColor="#1E3A5F" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54,58V62M54,66V71" />
+    <path android:fillColor="#27346B" android:pathData="M0,0H108V108H0z" />
+    <path android:fillColor="#8A4F8F" android:pathData="M0,30H108V108H0z" />
+    <path android:fillColor="#F08A6B" android:pathData="M0,40H108V108H0z" />
+    <path android:fillColor="#1F2A4D" android:pathData="M0,50H108V108H0z" />
+    <path android:fillColor="#F4F1FF" android:pathData="M53,50H55L97,108H11z" />
+    <path android:fillColor="#4A5284" android:pathData="M53.4,50H54.6L91,108H17z" />
+    <path android:fillColor="#FFD66B" android:pathData="M53.50,55.80L54.50,55.80L54.85,59.86L53.15,59.86z" />
+    <path android:fillColor="#FFD66B" android:pathData="M52.75,64.50L55.25,64.50L55.85,71.46L52.15,71.46z" />
+    <path android:fillColor="#FFD66B" android:pathData="M51.60,77.84L56.40,77.84L57.30,88.28L50.70,88.28z" />
+    <path android:fillColor="#FFD66B" android:pathData="M50.00,96.40L58.00,96.40L59.00,108.00L49.00,108.00z" />
 </vector>
