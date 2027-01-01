@@ -79,9 +79,16 @@ for apk in "$apks"/*.apk; do
   else echo "ok $key"; fi
 
   if [ "$key" = calendar ]; then
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null
-    adb pull /sdcard/ui.xml "$shots/calendar.xml" >/dev/null
-    at=$(grep -oE 'text="PNG[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$shots/calendar.xml" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ')
+    # The first look often sees only the empty frame: the page lists its buttons once something has asked for them.
+    at=
+    for look in 1 2 3 4 5 6; do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+      adb pull /sdcard/ui.xml "$shots/calendar.xml" >/dev/null
+      at=$(grep -oE 'text="PNG[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$shots/calendar.xml" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ')
+      [ -n "$at" ] && break
+      sleep 3
+    done
+    [ -n "$at" ] || { fail "calendar: its PNG button never showed up"; continue; }
     read -r x1 y1 x2 y2 <<<"$at"
     adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
     sleep 8
