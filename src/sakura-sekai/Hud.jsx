@@ -20,12 +20,12 @@ export default function Hud({ game, phase, levels }) {
     tell(STORY.hints.jump);
     const shout = (text) => { setBig(text); later(() => setBig((s) => (s === text ? null : s)), 1100); };
     const { ring, hints } = STORY;
-    let taught = false, hops = 0, here = 0; // hops in all, and on this treetop, without a wolf: whoever hops again and again may be looking for the way off
+    let taught = false;
     const offs = [
       events.on("moon", ({ count, perfect }) => { setMoons(count); shout(perfect ? ring.perfect : ring.caught); tell(moonLine(count)); }),
       events.on("reset", () => { setMoons(0); setGlow(0); setWarn(false); setAtTop(false); tell(STORY.hints.jump); }),
       events.on("glow", ({ step, full }) => { setGlow(step); if (full && !taught) { taught = true; tell(STORY.hints.leap); } }),
-      events.on("jump", ({ leap, hop }) => { setAtTop(!!(leap || hop)); if (!hop) here = 0; else if (!state.watch && !state.wolves.some((w) => w.mode === "aim" || w.mode === "dive")) { hops++; here++; if (hops <= 2 || here >= 2) tell(coarse ? hints.off.touch : hints.off.desktop); } if (leap) { setGlow(0); setSay(coarse ? hints.watch.touch : hints.watch.desktop); } }),
+      events.on("jump", ({ leap, hop }) => { setAtTop(!!(leap || hop)); if (leap) { setGlow(0); setSay(coarse ? hints.watch.touch : hints.watch.desktop); } }),
       events.on("miss", ({ kind, tries }) => { shout(ring[kind]); if (tries) setSay(tries === 1 ? ring.left.one : ring.left.many.replace("{n}", tries)); else tell(ring.gone); }),
       events.on("warn", () => { setWarn(true); later(() => setWarn(false), 900); }),
     ];

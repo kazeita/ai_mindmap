@@ -27,7 +27,7 @@ test("heading for the nearest new tree never ends in a circle", () => {
     input.leap = false;
     ctx.view.yaw = Math.atan2(-(goal.x - g.x), -(goal.z - g.z));
     ctx.view.pitch = g.mode === "top" ? -0.5 : 0.05;
-    input.move.y = g.mode === "ground" || g.mode === "top" ? 1 : 0; // at a treetop a jump without a direction is a hop on the spot
+    input.move.y = g.mode === "ground" ? 1 : 0;
     if (g.mode !== "air" && !(g.mode === "top" && state.watch > 0) && (wait -= dt) <= 0) {
       if (g.glow > 0.99 && (g.tree === goal.id || near < 6)) input.leap = true; else input.jump = true;
       wait = 0.35;
@@ -51,24 +51,28 @@ function atTop() {
   return { g, state, grove, input, step, press, seen, crown: grove.trees[2].crown };
 }
 
-test("at a treetop a jump is a hop on the spot that a wolf passes below", () => {
-  const { g, state, step, press, crown } = atTop();
-  state.watched.add(2); step(0.6);
-  press(); assert.equal(g.hop, true); assert.equal(g.tree, 2);
-  let high = 0, clear = 0;
-  step(1.2, () => { high = Math.max(high, g.y - crown.y); if (g.y - crown.y > 1.05) clear += 1 / 60; assert.equal(g.x, crown.x); assert.equal(g.z, crown.z); });
-  assert.ok(high > 2 && clear > 0.5, `${high} m high, ${clear} s out of reach`);
+test("while the moon is still to be caught, a jump at a treetop is a hop on the spot", () => {
+  const { g, step, press, crown } = atTop();
+  step(0.5); press(); assert.equal(g.hop, true); assert.equal(g.tree, 2);
+  let high = 0;
+  step(1.2, () => { high = Math.max(high, g.y - crown.y); assert.equal(g.x, crown.x); assert.equal(g.z, crown.z); });
+  assert.ok(high > 2, `${high} m high`);
   assert.deepEqual([g.mode, g.tree, g.hop], ["top", 2, false]);
   assert.ok(Math.abs(g.y - crown.y) < 1e-6);
 });
 
-test("with a direction held she jumps off the treetop, also out of a hop", () => {
-  for (const first of [false, true]) {
-    const { g, state, input, step, press } = atTop();
-    state.watched.add(2); step(0.6);
-    if (first) { press(); step(0.2); }
-    input.move.y = 1; step(1 / 60); press(); step(3);
-    assert.equal(g.mode, "branch"); assert.notEqual(g.tree, 2);
+test("once the moon is caught or has slipped away, every jump goes off the treetop, without the stick", () => {
+  for (const how of ["caught", "caught in a hop", "slipped away"]) {
+    const { g, state, step, press } = atTop();
+    step(0.6);
+    if (how === "slipped away") { for (let i = 0; i < 6000 && (i < 60 || state.watch); i++) step(1 / 60); assert.equal(state.moons, 0); }
+    else {
+      for (let i = 0; i < 900 && state.ring.match < 0.5; i++) { if (how === "caught in a hop" && state.ring.on && !g.hop && state.ring.size > 2 && !state.ring.open) press(); step(1 / 60); }
+      press(); assert.equal(state.moons, 1);
+      step(0.15); press(); assert.equal(g.tree, 2, "a second tap right after the catch");
+    }
+    step(0.5); press(); assert.equal(g.hop, false, how); step(3);
+    assert.equal(g.mode, "branch", how); assert.notEqual(g.tree, 2);
   }
 });
 
@@ -85,7 +89,7 @@ test("hopping neither spoils the circle nor gives new tries", () => {
   press(); assert.equal(state.moons, 1); assert.equal(state.watched.has(2), true); assert.equal(g.hop, false);
 });
 
-test("a hop at the warning, or a second after it, saves her from a dive", () => {
+test("jumping off a treetop at the warning, or a little later, saves her from a dive", () => {
   for (const react of [null, 0.2, 0.5, 0.8]) {
     let dives = 0, safe = 0;
     for (let seed = 1; seed <= 8; seed++) {

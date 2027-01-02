@@ -81,7 +81,6 @@ export const STORY = {
     leap: "Now jump to the very top.",
     watch: { desktop: "Click when the circle fits the moon.", touch: "Tap when the circle fits the moon." },
     dodge: "When a wolf dives, jump!",
-    off: { desktop: "To jump off, hold W too.", touch: "To jump off, push the stick too." },
   },
 
   // The circle that closes in on the moon.

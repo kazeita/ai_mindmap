@@ -4,7 +4,7 @@
 //   a jump goes to the lit branch (state.aim) and always lands
 //   in the air, jump again: once per flight, straight on to the lit branch
 //   the leap needs a full stone (girl.glow, filled in rules.js)
-//   at a treetop a jump is a hop on the spot; with the stick held it goes to the lit branch
+//   at a treetop a jump is a hop on the spot while the moon is still to be caught; after that it goes to the lit branch
 import { pointOn } from "./grove.js";
 import { alongJump, canReach, pickPeak, pickTarget, planJump, planLeap, walkOf } from "./jump.js";
 import { TUNE } from "./tune.js";
@@ -53,16 +53,15 @@ export function createPlayer(ctx) {
     events.emit("jump", { leap: g.leap, flip: g.flip, chain: g.chain, x: g.x, y: g.y, z: g.z });
   }
 
-  // Straight up and down again, and she floats until a wolf that is after her has passed below. She still counts as being at the treetop.
+  // Straight up and down again. She still counts as being at the treetop.
   function hop() {
-    const { up, float } = TUNE.hop, least = Math.sqrt((8 * up) / TUNE.jump.gravity), from = { x: g.x, y: g.y, z: g.z }, W = TUNE.wolves;
-    let time = least;
-    for (const w of state.wolves) if (w.mode === "aim" || w.mode === "dive") time = Math.max(time, ((w.mode === "aim" ? W.warn - w.time : 0) + Math.hypot(w.x - g.x, w.y - g.y - 1, w.z - g.z) / W.diveSpeed + 0.1) / 0.86);
-    time = Math.min(time, float); g.floor = g.y;
-    plan = { from, to: { ...from }, time, up, flat: 0, rise: 4 * up, fall: 4 * up, hang: 2 + (2.4 * (time - least)) / (float - least), mode: "top", tree: g.tree, t: 0, yaw: g.yaw };
+    const fall = 4 * TUNE.hop, from = { x: g.x, y: g.y, z: g.z };
+    plan = { from, to: { ...from }, time: Math.sqrt((8 * TUNE.hop) / TUNE.jump.gravity), rise: fall, fall, side: 0, flat: 0, mode: "top", tree: g.tree, t: 0, yaw: g.yaw };
     g.mode = "air"; g.air = 0; g.landing = plan.time; g.hop = true; g.leap = g.flip = false; g.jumps++; wantJump = 0;
     events.emit("jump", { leap: false, flip: false, hop: true, chain: g.chain, x: g.x, y: g.y, z: g.z });
   }
+  let calm = 0; // a second tap right after the catch doesn't throw her off
+  events.on("moon", () => { calm = TUNE.moon.settle; });
   // A press that came too early for the moon is still a jump.
   events.on("miss", ({ kind }) => { if (kind === "early" && g.mode === "top") hop(); });
 
@@ -130,8 +129,9 @@ export function createPlayer(ctx) {
       // A jump goes where the stick points, or else where the camera looks.
       if (push > 0.3) { dirX = mx / push; dirZ = mz / push; } else { dirX = -s; dirZ = -k; }
 
-      const up = g.mode === "top" || g.hop, forMoon = up && state.watch > 0 && state.ring?.open, away = push > 0.3 && !state.watch;
-      const pressed = play && input.jump && !forMoon, left = plan ? (1 - g.air) * plan.time : 0;
+      const up = g.mode === "top" || g.hop, forMoon = up && state.watch > 0 && state.ring?.open;
+      const pressed = play && input.jump && !forMoon && calm <= 0, left = plan ? (1 - g.air) * plan.time : 0;
+      calm -= dt;
       wantJump = pressed ? TUNE.buffer : wantJump - dt;
       if (play && input.leap && !up && !g.leap) {
         const soon = g.mode === "air" && g.glow + 1 / TUNE.glow > 0.99; // full as soon as she lands: wait for it
@@ -139,7 +139,7 @@ export function createPlayer(ctx) {
       } else wantLeap -= dt;
 
       if (g.mode === "air") {
-        if (pressed && !g.flip && !g.leap && (!g.hop || away) && left > TUNE.late) jumpTo("flip");
+        if (pressed && !g.flip && !g.leap && (!g.hop || !state.watch) && left > TUNE.late) jumpTo("flip");
         g.air = Math.min(1, g.air + dt / plan.time);
         alongJump(plan, g.air, g);
         // In a leap she turns to the moon while she floats; the moon hangs toward -z.
@@ -184,7 +184,7 @@ export function createPlayer(ctx) {
 
       if (wantLeap > 0 && g.glow > 0.99 && aim.tree >= 0) takeOff({ mode: "top", tree: aim.tree }, grove.trees[aim.tree], "leap");
       else if (g.mode === "top" && since < TUNE.moon.settle) wantJump = 0;
-      else if (wantJump > 0 && g.mode === "top" && !away) hop();
+      else if (wantJump > 0 && g.mode === "top" && state.watch) hop();
       else if (wantJump > 0 && g.mode !== "air") jumpTo("jump");
     },
   };
