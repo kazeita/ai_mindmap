@@ -66,7 +66,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 - `phase`: `title`, `story` (the opening), `play`, `stolen`. Only `rules.js` changes it.
 - `girl {x,y,z (feet), yaw, mode, branch, tree, t, speed, air, leap, necklace}`. `mode` is `ground`, `branch`, `air` or `top`; `t` is 0..1 along the branch; `air` is 0..1 through a jump; `leap` is true during the leap to a treetop; `necklace` is false once stolen.
-- also on `girl`, from the game designer: `chain` 0..1 (speed built up by jumping on without stopping), `glow` 0..1 (light in the stone: every landing adds some, at 1 she can leap to a treetop, and the leap uses it up), `safe` (seconds nothing can catch her), `flip` (a second jump in mid-air), `vy` (vertical speed). `speed` is horizontal, in the air too.
+- also on `girl`, from the game designer: `chain` 0..1 (speed built up by jumping on without stopping), `glow` 0..1 (light in the stone: every landing adds some, at 1 she can leap to a treetop, and the leap uses it up), `safe` (seconds nothing can catch her), `flip` (a second jump in mid-air), `hop` (jumping on the spot at a treetop, `TUNE.hop`: `mode` is "air", but `tree` stays and she still counts as being at the top; `floor` is the height she started from), `vy` (vertical speed). `speed` is horizontal, in the air too.
 - `pace`: 1, or less for a moment of slow motion after a narrow dodge.
 - `aim {branch, t, x, y, z}`: where the next jump lands; `branch` is -1 when there is nowhere.
 - `wolves [{id,x,y,z,yaw,pitch,roll,speed,mode,time,charge,size,necklace}]`. Modes: `roam, chase, aim, dive, recover, howl, carry`. `charge` is 0..1 during the warning before a dive. A howling wolf stops on its side of the ring, seen from the camera never in front of the missing piece (`wolves.test.js`).
@@ -91,7 +91,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
 - `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
 - `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
-- `wings.js`: the wings she gets with her third moon (`TUNE.wings`) and keeps until "reset". Both versions use it: 92 feathers in one draw call, placed in JavaScript every frame. They only show; jumps stay the same.
+- `wings.js`: the wings she gets with her third moon (`TUNE.wings`) and keeps until "reset"; a golden row more for every `TUNE.wings.moons` after that. Both versions use it: 92 feathers in one draw call, placed in JavaScript every frame. They only show; jumps stay the same.
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
 - `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
 - `sound.js` starts with the first click on Start and follows the run by itself; `sound.mute(boolean)` and `sound.muted` are the player's choice (`sakura.sound` in localStorage). The song is `theme.mp3`; `LOOP` in `sound.js` says which part goes round, so a new song needs new numbers there. Without sound it is never downloaded. One-off sounds don't exist yet.
@@ -99,7 +99,7 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 
 ## Events
 
-`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,hit,x,y,z}), `moon`({count,tree,perfect}), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
+`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,hop,chain,x,y,z}), `land`({mode,hop,hit,x,y,z}), `moon`({count,tree,perfect}), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
 
 ## Graphics level and version
 

@@ -89,7 +89,7 @@ About twelve, 1.5 m, five and a half heads tall, hands and shoes slightly big. W
 
 **Ten-chan** is drawn by the client, so her textures, colours and shape stay as they are. Only light changes: 80 slices of her, cut anew every frame, let her hair shade her neck and her skirt shade itself. The middle of her hair is dark and its rim glows, because there the moon gets through.
 
-**Her wings** come with the third moon of a run: real feathers in four rows, white only where the moon is on them, lilac at the roots, and the moon's colour at the tips. At the treetop they come golden, in the full colour of the moon, and then turn white: white ones were lost among the white blossom there. After that they rest folded, so that they don't hide the next branch, and open only in a jump.
+**Her wings** come with the third moon of a run: real feathers in four rows, white only where the moon is on them, lilac at the roots, and the moon's colour at the tips. At the treetop they come golden, in the full colour of the moon, and then turn white: white ones were lost among the white blossom there. After that they rest folded, so that they don't hide the next branch, and open only in a jump. With every third moon after that (6, 9, 12, 15) one more row turns to gold, from the shoulders down to the long ones, and she shows them again. This gold is always the same, whatever colour the night has.
 
 ## Wolves (005)
 

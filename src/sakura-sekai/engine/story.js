@@ -81,6 +81,7 @@ export const STORY = {
     leap: "Now jump to the very top.",
     watch: { desktop: "Click when the circle fits the moon.", touch: "Tap when the circle fits the moon." },
     dodge: "When a wolf dives, jump!",
+    off: { desktop: "To jump off, hold W too.", touch: "To jump off, push the stick too." },
   },
 
   // The circle that closes in on the moon.
@@ -91,10 +92,11 @@ export const STORY = {
   },
 
   // When a moon has been caught. `first` is for the first one of a run, `wings` for the
-  // one that gives her wings.
+  // one that gives her wings, `gold` for every third one after that, a line for each row.
   moon: {
     first: "One moon! Now find another tree.",
     wings: "Three moons! The moon gave you wings.",
+    gold: ["{n} moons! Golden feathers for you.", "{n} moons! Half your wings are gold.", "{n} moons! One more row to go.", "{n} moons! Your wings are all gold."],
     lines: [
       "Grandma will love this one.",
       "It looks closer from here.",

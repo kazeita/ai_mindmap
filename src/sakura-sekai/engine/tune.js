@@ -12,6 +12,9 @@ export const TUNE = {
   flip: { flat: 14, up: 7, down: 22 }, // the second jump, in mid-air
   ground: { flat: 14.5, up: 6.5, stray: 12 }, // from the ground she can always reach some low branch; stray: how far from a tree she may run
   top: { flat: 16, down: 24 },        // jumping off a treetop carries further
+  // At a treetop: how high she jumps on the spot (a wolf needs more than a metre to miss her), and how long at most
+  // she floats up there when one is about to dive, or whoever jumps right at the warning would come down into its jaws.
+  hop: { up: 2.3, float: 1.9 },
   leap: { reach: 24, over: 4.4, time: 1.5, perMetre: 0.018 }, // to a treetop: how far away, how high above it she floats
   run: { ground: 5.2, branch: 5.4, start: 46, stop: 34 }, // speeds, and how fast she gets there
   chain: { step: 0.25, wait: 0.32, fade: 1.6, faster: 0.24, run: 0.3 }, // jumping on within `wait` of landing builds speed
@@ -25,11 +28,12 @@ export const TUNE = {
     from: 1.75,                       // how wide it starts, in moons
     time: [3, 2.8, 2.6, 2.4, 2.2, 2, 1.85, 1.7, 1.6, 1.5, 1.4], // seconds until it fits
     window: [0.107, 0.1, 0.096, 0.091, 0.086, 0.08, 0.075, 0.07, 0.064], // how far off still counts, in moons
+    soon: 0.2,                        // a press while it is still this close to its first size was meant for something else
     perfect: 0.35,                    // share of the window that is perfect: the wolves rest longer
     tries: 3,
   },
   rest: [2.6, 2.4, 2.2, 2, 1.8, 1.6, 1.5, 1.4, 1.3, 1.2], // head start after a moon
-  wings: { moons: 3, wait: 0.55 },    // after this many moons she gets wings; wait: seconds until the new night has come
+  wings: { moons: 3, rows: 4, wait: 0.55 }, // after this many moons she gets wings, and after as many again a golden row, until every row is; wait: seconds until the new night has come
   dodge: { close: 0.26, rest: 2.2, pace: 0.32, slow: 0.42 }, // a jump at the last moment: the pack needs longer, time slows for a blink
   wolves: {
     sky: 9,                           // wolves in the sky from the first second

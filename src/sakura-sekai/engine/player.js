@@ -4,6 +4,7 @@
 //   a jump goes to the lit branch (state.aim) and always lands
 //   in the air, jump again: once per flight, straight on to the lit branch
 //   the leap needs a full stone (girl.glow, filled in rules.js)
+//   at a treetop a jump is a hop on the spot; with the stick held it goes to the lit branch
 import { pointOn } from "./grove.js";
 import { alongJump, canReach, pickPeak, pickTarget, planJump, planLeap, walkOf } from "./jump.js";
 import { TUNE } from "./tune.js";
@@ -26,7 +27,7 @@ export function createPlayer(ctx) {
     plan = null; run = vx = vz = wantJump = wantLeap = 0; since = 9; last = -1;
     Object.assign(g, {
       x, z, y: grove.heightAt(x, z), yaw, mode: "ground", branch: -1, tree: -1, t: 0, speed: 0, vy: 0, air: 0, landing: 0,
-      leap: false, flip: false, chain: 0, glow: 0, jumps: 0, necklace: true,
+      leap: false, flip: false, hop: false, chain: 0, glow: 0, jumps: 0, necklace: true,
     });
     aim.branch = aim.tree = -1;
   }
@@ -48,9 +49,22 @@ export function createPlayer(ctx) {
     plan = Object.assign(kind === "leap" ? planLeap(g, to) : planJump(grove, g, to, g.chain), next);
     plan.yaw = plan.flat > 0.4 ? Math.atan2(-(plan.to.x - g.x), -(plan.to.z - g.z)) : g.yaw;
     g.mode = "air"; g.air = 0; g.landing = plan.time; g.leap = kind === "leap"; g.flip = kind === "flip";
-    g.branch = -1; g.tree = -1; g.jumps++; wantJump = wantLeap = 0; run = vx = vz = 0;
+    g.hop = false; g.branch = -1; g.tree = -1; g.jumps++; wantJump = wantLeap = 0; run = vx = vz = 0;
     events.emit("jump", { leap: g.leap, flip: g.flip, chain: g.chain, x: g.x, y: g.y, z: g.z });
   }
+
+  // Straight up and down again, and she floats until a wolf that is after her has passed below. She still counts as being at the treetop.
+  function hop() {
+    const { up, float } = TUNE.hop, least = Math.sqrt((8 * up) / TUNE.jump.gravity), from = { x: g.x, y: g.y, z: g.z }, W = TUNE.wolves;
+    let time = least;
+    for (const w of state.wolves) if (w.mode === "aim" || w.mode === "dive") time = Math.max(time, ((w.mode === "aim" ? W.warn - w.time : 0) + Math.hypot(w.x - g.x, w.y - g.y - 1, w.z - g.z) / W.diveSpeed + 0.1) / 0.86);
+    time = Math.min(time, float); g.floor = g.y;
+    plan = { from, to: { ...from }, time, up, flat: 0, rise: 4 * up, fall: 4 * up, hang: 2 + (2.4 * (time - least)) / (float - least), mode: "top", tree: g.tree, t: 0, yaw: g.yaw };
+    g.mode = "air"; g.air = 0; g.landing = plan.time; g.hop = true; g.leap = g.flip = false; g.jumps++; wantJump = 0;
+    events.emit("jump", { leap: false, flip: false, hop: true, chain: g.chain, x: g.x, y: g.y, z: g.z });
+  }
+  // A press that came too early for the moon is still a jump.
+  events.on("miss", ({ kind }) => { if (kind === "early" && g.mode === "top") hop(); });
 
   function touchDown() {
     const { mode, branch = -1, tree = -1, t = 0 } = plan, down = plan.leap ? 6 : (2 * plan.fall - plan.rise) / plan.time;
@@ -59,10 +73,11 @@ export function createPlayer(ctx) {
       const flat = (plan.flat / plan.time) * 0.5, d = plan.flat || 1;
       run = clamp((((plan.to.x - plan.from.x) * p.x + (plan.to.z - plan.from.z) * p.z) / d) * flat, -TUNE.run.branch, TUNE.run.branch);
     }
-    Object.assign(g, { mode, branch, tree, t, air: 0, landing: 0, leap: false, flip: false });
-    if (mode === "top") { g.chain = 0; wantJump = 0; last = -1; }
-    plan = null; since = 0;
-    events.emit("land", { mode, x: g.x, y: g.y, z: g.z, hit: clamp((down - 5) / 17, 0, 1) });
+    const hopped = g.hop;
+    Object.assign(g, { mode, branch, tree, t, air: 0, landing: 0, leap: false, flip: false, hop: false });
+    if (mode === "top") { g.chain = 0; last = -1; if (!hopped) wantJump = 0; }
+    plan = null; since = hopped ? 9 : 0;
+    events.emit("land", { mode, hop: hopped, x: g.x, y: g.y, z: g.z, hit: clamp((down - 5) / 17, 0, 1) });
   }
 
   // On the ground she stays near the trees, so that some branch is always in reach.
@@ -87,7 +102,7 @@ export function createPlayer(ctx) {
   // Light the branch she would jump to from `at`.
   let dirX = 0, dirZ = -1;
   function look(from, at, skip, before) {
-    pickTarget(grove, at, { from, dirX, dirZ, pitch: ctx.view.pitch, skip, last: before, leave: from === "top" ? g.tree : -1, done: state.watched }, aim);
+    pickTarget(grove, at, { from, dirX, dirZ, pitch: ctx.view.pitch, skip, last: before, leave: from === "top" || g.hop ? g.tree : -1, done: state.watched }, aim);
   }
 
   return {
@@ -105,7 +120,7 @@ export function createPlayer(ctx) {
     update(dt) {
       const play = state.phase === "play";
       if ((!play && state.phase !== "stolen") || dt <= 0) { aim.branch = aim.tree = -1; return; }
-      if (g.mode !== "air") plan = null; // the test tools may have moved her
+      if (g.mode !== "air") { plan = null; g.hop = false; } // the test tools may have moved her
       was.x = g.x; was.y = g.y; was.z = g.z;
       since += dt;
 
@@ -115,15 +130,16 @@ export function createPlayer(ctx) {
       // A jump goes where the stick points, or else where the camera looks.
       if (push > 0.3) { dirX = mx / push; dirZ = mz / push; } else { dirX = -s; dirZ = -k; }
 
-      const pressed = play && input.jump && !(g.mode === "top" && state.watch > 0), left = plan ? (1 - g.air) * plan.time : 0;
+      const up = g.mode === "top" || g.hop, forMoon = up && state.watch > 0 && state.ring?.open, away = push > 0.3 && !state.watch;
+      const pressed = play && input.jump && !forMoon, left = plan ? (1 - g.air) * plan.time : 0;
       wantJump = pressed ? TUNE.buffer : wantJump - dt;
-      if (play && input.leap && g.mode !== "top" && !g.leap) {
+      if (play && input.leap && !up && !g.leap) {
         const soon = g.mode === "air" && g.glow + 1 / TUNE.glow > 0.99; // full as soon as she lands: wait for it
         if (g.glow > 0.99 || soon) wantLeap = 9; else events.emit("notyet");
       } else wantLeap -= dt;
 
       if (g.mode === "air") {
-        if (pressed && !g.flip && !g.leap && left > TUNE.late) jumpTo("flip");
+        if (pressed && !g.flip && !g.leap && (!g.hop || away) && left > TUNE.late) jumpTo("flip");
         g.air = Math.min(1, g.air + dt / plan.time);
         alongJump(plan, g.air, g);
         // In a leap she turns to the moon while she floats; the moon hangs toward -z.
@@ -162,12 +178,13 @@ export function createPlayer(ctx) {
 
       // The next branch lights up early: in the air it is chosen from where she will land.
       if (g.leap) aim.branch = -1;
-      else if (plan) look("branch", plan.to, plan.branch, last);
+      else if (plan) look(g.hop ? "top" : "branch", plan.to, plan.branch, last);
       else look(g.mode, g, g.branch, last);
-      aim.tree = g.leap || g.mode === "top" ? -1 : pickPeak(grove, g, plan ? plan.tree : g.tree, dirX, dirZ, state.watched);
+      aim.tree = g.leap || g.hop || g.mode === "top" ? -1 : pickPeak(grove, g, plan ? plan.tree : g.tree, dirX, dirZ, state.watched);
 
       if (wantLeap > 0 && g.glow > 0.99 && aim.tree >= 0) takeOff({ mode: "top", tree: aim.tree }, grove.trees[aim.tree], "leap");
       else if (g.mode === "top" && since < TUNE.moon.settle) wantJump = 0;
+      else if (wantJump > 0 && g.mode === "top" && !away) hop();
       else if (wantJump > 0 && g.mode !== "air") jumpTo("jump");
     },
   };

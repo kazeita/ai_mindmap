@@ -70,7 +70,7 @@ export function thinkPack(pack, { girl, moons, resting, hunting, moonDir, time, 
     } else if (w.mode === "aim") {
       w.charge = Math.min(1, w.time / T.warn);
       w.vx *= 1 - Math.min(1, 5 * dt); w.vy *= 1 - Math.min(1, 5 * dt); w.vz *= 1 - Math.min(1, 5 * dt);
-      if (w.time < T.warn - T.lock) { w.tx = girl.x; w.ty = girl.y + 1; w.tz = girl.z; }
+      if (w.time < T.warn - T.lock) { w.tx = girl.x; w.ty = (girl.hop ? girl.floor : girl.y) + 1; w.tz = girl.z; } // jumping on the spot doesn't fool it upward
       if (!hunting || resting) to("chase");
       else if (w.time >= T.warn) {
         const dx = w.tx - w.x, dy = w.ty - w.y, dz = w.tz - w.z, k = T.diveSpeed / (Math.hypot(dx, dy, dz) || 1);

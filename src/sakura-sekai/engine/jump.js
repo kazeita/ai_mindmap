@@ -119,6 +119,7 @@ function roundTrunks(grove, plan) {
 // Where she is, u being 0..1 of the way through.
 export function alongJump(plan, u, out) {
   if (plan.leap) return alongLeap(plan, u, out);
+  if (plan.hang) { out.x = plan.from.x; out.z = plan.from.z; out.y = plan.from.y + plan.up * (1 - Math.abs(2 * u - 1) ** plan.hang); return out; } // on the spot: the more it hangs, the longer she stays up
   const { from, to } = plan, dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz) || 1, bend = 4 * u * (1 - u) * plan.side;
   out.x = from.x + dx * u - (dz / d) * bend;
   out.z = from.z + dz * u + (dx / d) * bend;
