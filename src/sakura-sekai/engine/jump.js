@@ -14,6 +14,8 @@ const LIMITS = {
   top: { flat: TUNE.top.flat, up: TUNE.jump.up, down: TUNE.top.down },
   air: TUNE.flip,
 };
+LIMITS.mirror = LIMITS.ground; // both lie at the height of the water
+LIMITS.first = TUNE.road.reach; // to the first mirror of a road, wherever she jumps from
 export const canReach = (flat, dy, from = "branch") => {
   const l = LIMITS[from];
   return flat <= l.flat && dy <= l.up && dy >= -l.down;
@@ -48,27 +50,37 @@ const DEG = Math.PI / 180;
 //   skip   the branch she is on; `last`: the one she came from, only if nothing else is as good
 //   leave  a tree to get away from: the one whose top she stands on
 //   done   trees that no longer count: a small nudge away from them
+//   mirrors  places of the road on the lake she can go to as well (road.js); `like` is a nudge toward or away from one
+//   only   nothing but those
 // The angle only costs points and never rules a place out: as long as anything
 // is in reach, something is lit, so she can always jump away from a wolf.
-// Writes into `out` and returns it, or sets out.branch to -1 and returns null.
-export function pickTarget(grove, at, { from = "branch", dirX, dirZ, pitch = 0, skip = -1, last = -1, leave = -1, done = null }, out) {
-  const limit = LIMITS[from], top = from === "top", want = top ? -34 * DEG + pitch * 0.8 : 9 * DEG + pitch * 1.25;
+// Writes into `out` and returns it, or sets out.branch and out.mirror to -1 and returns null.
+const NONE = [];
+export function pickTarget(grove, at, { from = "branch", dirX, dirZ, pitch = 0, skip = -1, last = -1, leave = -1, done = null, mirrors = NONE, only = false }, out) {
+  const top = from === "top", want = top ? -34 * DEG + pitch * 0.8 : 9 * DEG + pitch * 1.25, wood = only ? NONE : spotsOf(grove);
   let best = -Infinity, pick = null;
-  for (const s of spotsOf(grove)) {
-    const dx = s.x - at.x, dz = s.z - at.z;
-    if (dx > limit.flat || dx < -limit.flat || dz > limit.flat || dz < -limit.flat || s.branch === skip || s.tree === leave) continue;
+  for (let i = 0; i < wood.length + mirrors.length; i++) {
+    const glass = i >= wood.length, s = glass ? mirrors[i - wood.length] : wood[i], limit = LIMITS[s.mirror === 0 ? "first" : from], dx = s.x - at.x, dz = s.z - at.z;
+    if (dx > limit.flat || dx < -limit.flat || dz > limit.flat || dz < -limit.flat || (!glass && (s.branch === skip || s.tree === leave))) continue;
     const dy = s.y - at.y, flat = Math.hypot(dx, dz);
     if (flat > limit.flat || dy > limit.up || dy < -limit.down) continue;
     const side = Math.acos(Math.max(-1, Math.min(1, (dx * dirX + dz * dirZ) / (flat || 1)))) / (29 * DEG);
     const tilt = (Math.atan2(dy, Math.max(flat, 1.5)) - want) / (38 * DEG);
     let score = -side * side - tilt * tilt - Math.max(0, 2.6 - flat) * 0.9 - Math.max(0, flat - 7) * 0.08;
-    if (s.branch === last) score -= 0.9;
-    if (done?.has(s.tree)) score -= 0.25;
-    if (s.branch === out.branch) score += s.t === out.t ? 0.4 : 0.15; // don't flicker between two good answers
+    // The last line of each: don't flicker between two good answers.
+    if (glass) {
+      score += s.like;
+      if (s.mirror === out.mirror) score += 0.4;
+    } else {
+      if (s.branch === last) score -= 0.9;
+      if (done?.has(s.tree)) score -= 0.25;
+      if (s.branch === out.branch) score += s.t === out.t ? 0.4 : 0.15;
+    }
     if (score > best) { best = score; pick = s; }
   }
-  if (!pick) { out.branch = -1; return null; }
-  out.branch = pick.branch; out.t = pick.t; out.x = pick.x; out.y = pick.y; out.z = pick.z;
+  out.mirror = pick?.mirror ?? -1; out.branch = pick?.branch ?? -1;
+  if (!pick) return null;
+  out.t = pick.t; out.x = pick.x; out.y = pick.y; out.z = pick.z;
   return out;
 }
 

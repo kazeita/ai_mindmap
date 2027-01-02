@@ -245,6 +245,7 @@ export function createGround(ctx) {
   const clear = (x, z, r) => { const i = Math.floor((x + SIZE / 2) * metre), j = Math.floor((z + SIZE / 2) * metre); return i > 0 && j > 0 && i < N && j < N && land[(j * N + i) * 4 + 2] < 0.05 && HOUSE_ROUNDS.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + r * 0.7); };
   const bush = (x, z, r) => {
     if (!clear(x, z, r) || bedAt(x, z) < 0.1) return;
+    grove.bushes.push({ x, z, r });
     const y = heightAt(x, z), n = Math.round((r * r * 13 + 5) * [0.6, 0.85, 1.2][level]), open = look.openAt(x, y + r, z), id = near(x, z), tint = rnd();
     for (let i = 0; i < n; i++) {
       const up = Math.sqrt((i + 0.5) / n), an = i * 2.39996, w = Math.sqrt(1 - (1 - up) ** 2) * r, h = (1 - up) * r * 1.25 + 0.06, nx = Math.cos(an) * w / r, nz = Math.sin(an) * w / r, px = x + Math.cos(an) * w, pz = z + Math.sin(an) * w;

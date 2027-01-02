@@ -2,9 +2,11 @@
 //
 // Real flowers of five petals spring up around her feet, on bark, grass and even on the
 // water. Each one unfolds, shines from its heart for a moment, stays for a few seconds and then
-// lets go. A landing sends a whole ring of them outward. They are kept in one list that is
-// used round and round, so the oldest ones make room for the newest.
+// lets go. A landing sends a whole ring of them outward; on a mirror they open on the water round
+// it, and the glass stays clear. They are kept in one list that is used round and round, so the
+// oldest ones make room for the newest.
 import { flowerShape, FOLD, onBark, PETAL, petalUniforms } from "./flower.js";
+import { TUNE } from "./tune.js";
 
 const STAY = 6.5; // seconds a flower stays open
 
@@ -68,12 +70,13 @@ export function createTrail(ctx) {
 
   const offs = [
     events.on("detail", (v) => { detail = v; }),
-    events.on("land", ({ mode, x, z, hit = 0.4 }) => {
+    events.on("land", ({ mode, x, z, garden, hit = 0.4 }) => {
       if (mode === "top") return;
+      if (garden) self.wave(x, z, 6, MOST * 0.4); // the end of the road: everything round her opens
       lit = 0.6 + 0.6 * hit;
       const g = state.girl, b = grove.branches[g.branch], n = Math.round(RING * detail * (0.6 + 0.4 * hit));
       for (let i = 0; i < n; i++) {
-        const far = 0.22 + 2.6 * ((i + rng()) / n) ** 1.4, size = (0.065 + 0.055 * rng()) * (1.15 - far * 0.16), wait = far / 7 + rng() * 0.08; // small ones far out, and they open last
+        const far = mode === "mirror" ? TUNE.road.r + 0.2 + 1.5 * ((i + rng()) / n) : 0.22 + 2.6 * ((i + rng()) / n) ** 1.4, size = (0.065 + 0.055 * rng()) * (1.15 - far * 0.16), wait = far / 7 + rng() * 0.08; // small ones far out, and they open last
         if (mode === "branch") { const t = g.t + ((i % 2 ? far : -far) / b.length); if (t > 0.02 && t < 1) onBranch(b, t, spread(), size, wait); }
         else { const a = i * 2.39996 + rng() * 0.5; onGround(x + Math.cos(a) * far, z + Math.sin(a) * far, size, wait); }
       }
@@ -83,7 +86,7 @@ export function createTrail(ctx) {
     events.on("begin", () => { wait = reducedMotion ? 0.4 : 1.5; }), // the camera has nearly reached her
   ];
 
-  return {
+  const self = {
     mesh,
     // A wave of n flowers that opens on the water, from a point outward, `reach` metres far. old: seconds since it began.
     wave(x, z, reach, n, old = 0) {
@@ -95,8 +98,8 @@ export function createTrail(ctx) {
     update(dt) {
       const g = state.girl, step = Math.hypot(g.x - was.x, g.z - was.z); was.set(g.x, g.y, g.z);
       lit *= Math.exp(-dt * 1.5); if (state.phase === "play") look.uniforms.uFlower.value.set(g.x, g.y + 0.10, g.z, lit);
-      if (wait > 0 && (wait -= dt) <= 0) { this.wave(g.x, g.z, 8, MOST * 0.55); ctx.lake.ring(g.x, g.z, 1.7); }
-      if (g.mode === "air" || g.mode === "top" || step > 2) return;
+      if (wait > 0 && (wait -= dt) <= 0) { self.wave(g.x, g.z, 8, MOST * 0.55); ctx.lake.ring(g.x, g.z, 1.7); }
+      if ((g.mode !== "branch" && g.mode !== "ground") || step > 2) return;
       // A few at every step, to the left and right of her in turn, so she never treads on them.
       const every = (g.mode === "branch" ? 0.17 : 0.10) / detail, reach = g.mode === "branch" ? 0.30 : 0.60; walked += step;
       while (walked > every) {
@@ -108,4 +111,5 @@ export function createTrail(ctx) {
     },
     dispose() { offs.forEach((f) => f?.()); flower.dispose(); geo.dispose(); mesh.material.dispose(); },
   };
+  return self;
 }

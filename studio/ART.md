@@ -34,7 +34,7 @@ Three things still stand out first: Mio, the wolves and her next branch.
 
 Shadows are violet. Blossom is apricot near a lantern, lilac in shade, pale pink in moonlight.
 
-Three colours mean one thing each. **Red:** the necklace's cord. **Near-black:** wolves; every trunk is lighter. **The moon's colour:** the moon, its stone and the next branch.
+Three colours mean one thing each. **Red:** the necklace's cord. **Near-black:** wolves; every trunk is lighter. **The moon's colour:** the moon, its stone, and the next branch or mirror.
 
 **Every caught moon changes the night.** Not slowly: the old night stands still, a wave of light runs out from her and from the moon, and behind it is another world. The nights must be as different as nights can be, so that the first moment of each is a surprise.
 
@@ -74,9 +74,13 @@ Towering clouds stand on both sides of the moon, never over the gap. They are tr
 
 A modern city stands on the far shore and climbs the slopes behind it (001), so its lights show even on a phone: towers, traffic, wordless signs in cyan, pink and amber. Tower and wheel stand beside the moon, never in front of it.
 
-The moon has seas and craters, but few: it should glow like paper, not like cheese. The missing piece is cut deep, with a bright wall. At a treetop the moon fills half of the frame's height and she sits low, to one side. After the catch the camera draws back until moon and twin are both whole. Nothing covers the gap.
+The moon has seas and craters, but few: it should glow like paper, not like cheese. The missing piece is cut deep, with a bright wall. At a treetop the moon fills half of the frame's height and she sits low, to one side. After the catch the camera draws back until moon and twin are both whole, then rises to show the whole road of mirrors, and comes back to her. Nothing covers the gap.
 
 **The lake** is calm. Ripples are small, far lights stretch into long streaks, petals lie on it in rafts, and every step, landing and low wolf leaves a ring. Paper lanterns float in a stream toward the moon.
+
+**The road of mirrors.** Twelve round mirrors with a thick silver rim, in one long bend from her tree to another garden, so that from above it is a single line with an end. All of them come up in the same moment, each with a soft ring on the water. The glass is calmer and darker than the lake and has the sky and Ten-chan in it. Three states, told apart without reading a word: up is pale silver, about to go is rose and shimmers, under is a thin blue ring below the surface that never goes out. The next one shines white, and only while it is safe. The last one is the goal: it has the moon in its glass, light stands round it, and a ring of light lies on the grass behind it. Flowers open round a mirror, never on it, and lanterns make way.
+
+**The goldfish** is the one warm thing out there: orange and gold with long white fins, big enough to sit on, never red. Its glow comes up first. When she is back it leaps once for joy and is gone.
 
 ## Mio
 
@@ -119,7 +123,7 @@ Dark violet glass, at least 75% solid, slanted ends, a hairline of light. White 
 
 ## Sound
 
-Music: the theme song, `theme.mp3`, 162 beats a minute in D. Every run begins with its opening, then eight bars go round. It is softer in the story, hushed at a treetop while the circle closes, and muffled at once when the necklace is gone. A caught moon rings out in the song's own key.
+Music: the theme song, `theme.mp3`, 162 beats a minute in D. Every run begins with its opening, then eight bars go round. It is softer in the story, hushed at a treetop while the circle closes, and muffled at once when the necklace is gone. A caught moon rings out in the song's own key. On the road every mirror rings one note higher than the last, so a crossing plays a tune that climbs to its end.
 
 Below: wind, creaking wood, a far city hum. Above: near silence and one chord; each moon adds a voice. A wolf is breath and a low note on its side.
 

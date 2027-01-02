@@ -40,6 +40,7 @@
 .sakura-keys{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:92vw;padding:6px 24px;text-align:center;font-size:14px}
 .sakura-say{padding:8px 28px;position:absolute;left:50%;bottom:20%;transform:translateX(-50%);width:max-content;max-width:86vw;text-align:center;font-size:20px}
 .sakura-say.is-touch{top:16px;bottom:auto;max-width:52vw;font-size:18px} /* at the top: thumbs and Ten-chan are further down */
+.sakura-say.is-high{top:16px;bottom:auto;max-width:52vw} /* the mirrors are further down too */
 @media (max-width:640px){.sakura-say.is-touch{top:62px;max-width:92vw}}
 .sakura-warn{white-space:nowrap;position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:clamp(40px,9vw,72px);font-weight:800;color:#ffe9b8}
 .sakura-warn.is-low{top:52%}

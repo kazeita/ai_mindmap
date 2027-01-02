@@ -491,7 +491,7 @@ export function createWorld(ctx) {
   events.on("reset", () => { leaks.fill(1); leakMap.needsUpdate = true; });
 
   const world = {
-    clouds, cardMesh, scatter, blossom, beams,
+    clouds, puffs, cardMesh, scatter, blossom, beams,
     // The boughs in the corners of the title, moved by this much; null hides them.
     frame(by) {
       extra.forEach((m, i) => { m.visible = !!by; if (by) m.position.copy(by); if (by && !i) m.position.add(home); });

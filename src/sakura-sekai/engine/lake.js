@@ -4,6 +4,7 @@
 // where she steps and lands, and paper lanterns float on it toward the moon.
 import { MAP_SIZE, SHORE } from "./ground.js";
 import { AXIS, mulberry } from "./grove.js";
+import { TUNE } from "./tune.js";
 import { SKY } from "./valley.js";
 
 export function createLake(ctx) {
@@ -145,7 +146,8 @@ export function createLake(ctx) {
 
   // ---------- floating lanterns ----------
   // A stream of them winds through the grove and out to the moon. With every moon she
-  // catches more of them leave the water and rise.
+  // catches more of them leave the water and rise. Mirrors and the goldfish push them aside.
+  const push = Array.from({ length: TUNE.road.mirrors + 1 }, () => new THREE.Vector3()); // x, z and how far from there they stay; the last one is the goldfish
   const COUNT = [90, 200, 340][level], rnd = mulberry(913), lamp = new THREE.InstancedBufferGeometry(), where = new Float32Array(COUNT * 4), more = new Float32Array(COUNT * 4);
   {
     const box = new THREE.BoxGeometry(0.30, 0.38, 0.30).translate(0, 0.25, 0), board = new THREE.BoxGeometry(0.38, 0.05, 0.38).translate(0, 0.035, 0), P = [], N = [], U = [], I = [];
@@ -163,13 +165,14 @@ export function createLake(ctx) {
     lamp.setAttribute("aWhere", new THREE.InstancedBufferAttribute(where, 4)); lamp.setAttribute("aMore", new THREE.InstancedBufferAttribute(more, 4)); lamp.instanceCount = COUNT;
   }
   const boats = new THREE.Mesh(lamp, new THREE.ShaderMaterial({
-    uniforms: { ...uniforms, uNums: sky.own.uNums, uPaper: { value: new THREE.Color(art.lamp.paper) }, uBright: { value: art.lamp.power } },
+    uniforms: { ...uniforms, uNums: sky.own.uNums, uPush: { value: push }, uPaper: { value: new THREE.Color(art.lamp.paper) }, uBright: { value: art.lamp.power } },
     vertexShader: /* glsl */ `
-      attribute vec4 aWhere, aMore; attribute vec3 aFace; uniform float uTime; uniform vec4 uWind, uNums; varying vec3 vWorld, vN, vFace; varying float vBurn;
+      attribute vec4 aWhere, aMore; attribute vec3 aFace; uniform float uTime; uniform vec4 uWind, uNums; uniform vec3 uPush[${push.length}]; varying vec3 vWorld, vN, vFace; varying float vBurn;
       void main() {
         float a = aWhere.z * 6.28, up = clamp((uNums.w - aMore.x * 0.76) / 0.24, 0.0, 1.0), rise = up * up * (3.0 - 2.0 * up), t = uTime * (0.5 + 0.3 * aMore.y) + a * 7.0;
         vec3 p = vec3(aWhere.x, 0.012 * sin(t * 1.3), aWhere.y);
         p.xz += vec2(sin(uTime * 0.05 + a), cos(uTime * 0.043 + a * 1.7)) * 0.7;
+        for (int i = 0; i < ${push.length}; i++) { vec2 o = p.xz - uPush[i].xy; float l = length(o); p.xz += o / max(l, 0.01) * max(0.0, uPush[i].z - l); }
         p += vec3(6.0 * sin(uTime * 0.11 + a) * aMore.w, 5.0 + 46.0 * aMore.y * aMore.y + 2.5 * sin(uTime * 0.19 + a * 2.0), -9.0 * aMore.w) * rise;
         float far = length(p - cameraPosition), size = aWhere.w * max(1.0, far * 0.0085) * (1.0 + 0.5 * rise), turn = a + 0.25 * sin(t * 0.4), c = cos(turn), s = sin(turn), lean = 0.05 * sin(t);
         vec3 q = position * size; q.x += lean * q.y; q.xz = mat2(c, s, -s, c) * q.xz; vN = normal; vN.xz = mat2(c, s, -s, c) * vN.xz;
@@ -197,7 +200,7 @@ export function createLake(ctx) {
   let stride = 0, drop = 0, side = 1;
   const wakes = [];
   return {
-    ring, reflect,
+    ring, reflect, push, mirror: { uMirror: { value: picture.texture }, uMirrorAt: at }, // for mirrors.js, which shows the same picture
     resize(w, h, ratio) { const k = ratio * [0.5, 0.5, 0.62][level]; picture.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); },
     update(dt) {
       if (g.mode === "ground" && g.speed > 0.6 && (stride += dt * (0.8 + g.speed * 0.45)) > 1) { // one ring for every step

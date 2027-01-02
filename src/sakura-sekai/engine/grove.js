@@ -168,6 +168,6 @@ export function makeGrove(seed = 176) {
     return p;
   };
 
-  // She starts on the ground, facing the old tree with the moon behind it.
-  return { seed, radius: RADIUS, trees, branches, lamps, islets: ISLETS, islands: land, house: HOUSE, blocks, heightAt, bedAt, collide, spawn: { x: AXIS, z: -29, yaw: 0 } };
+  // She starts on the ground, facing the old tree with the moon behind it. ground.js writes down in `bushes` where it plants them.
+  return { seed, radius: RADIUS, trees, branches, lamps, islets: ISLETS, islands: land, house: HOUSE, blocks, bushes: [], heightAt, bedAt, collide, spawn: { x: AXIS, z: -29, yaw: 0 } };
 }

@@ -36,6 +36,8 @@ export function createRules(ctx) {
     events.emit("glow", { step, of: TUNE.glow, full: step === TUNE.glow });
   });
 
+  events.on("land", ({ garden }) => { if (garden) state.rest = Math.max(state.rest, TUNE.road.arrive); });
+
   events.on("jump", ({ leap }) => {
     if (leap) g.glow = 0;
     if (state.phase !== "play") return;
@@ -97,6 +99,8 @@ export function createRules(ctx) {
         state.pace = 1 - (1 - TUNE.dodge.pace) * Math.min(1, slow / 0.16);
       }
       state.rest = Math.max(0, state.rest - dt);
+      // One danger at a time: while the mirrors dip under her, and on the goldfish, no wolf starts a dive.
+      if (g.safe || (g.mirror > 0 && g.mirror < state.road.mirrors.length - 1)) state.rest = Math.max(state.rest, TUNE.road.safe);
       if (g.mode !== "top") { ring.on = false; ring.tries = TUNE.ring.tries; pause = TUNE.ring.wait; spent = -1; }
       state.watch = g.mode === "top" && !state.watched.has(g.tree) && spent !== g.tree ? 1 : 0; // the wolves howl as long as this lasts
       if (state.watch) closeIn(dt);
