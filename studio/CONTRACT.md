@@ -78,6 +78,7 @@ A caught moon brings up twelve mirrors on the lake, from her tree to another gar
 
 - `phase`: `title`, `story` (the opening), `play`, `stolen`. Only `rules.js` changes it.
 - `girl {x,y,z (feet), yaw, mode, branch, tree, t, speed, air, leap, necklace}`. `mode` is `ground`, `branch`, `air`, `top`, `mirror`, `sink` or `ride`; `t` is 0..1 along the branch; `air` is 0..1 through a jump; `leap` is true during the leap to a treetop; `necklace` is false once stolen.
+- `girl.branches`: branches landed on since the last treetop. After `TUNE.leap.auto` of them the next jump is a leap by itself (`auto` in the `jump` event), if the stone is full and a treetop that still counts is in reach. A jump onto a mirror stays one, and so does every jump while a wolf lines up or dives.
 - also on `girl`, from the game designer: `chain` 0..1 (speed built up by jumping on without stopping), `glow` 0..1 (light in the stone: every landing adds some, at 1 she can leap to a treetop, and the leap uses it up), `safe` (seconds nothing can catch her), `flip` (a second jump in mid-air), `vy` (vertical speed). `speed` is horizontal, in the air too.
 - `pace`: 1, or less for a moment of slow motion after a narrow dodge.
 - `girl.mirror`: the mirror she is on or came from, else -1.
@@ -114,7 +115,7 @@ A caught moon brings up twelve mirrors on the lake, from her tree to another gar
 
 ## Events
 
-`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,mirror,garden,hit,x,y,z}; `garden` is true at the end of a road), `moon`({count,tree,perfect}), `road`(the road: its mirrors come up), `fall`({mirror,x,z,hit}), `ride`(the way back), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
+`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,auto,flip,chain,x,y,z}), `land`({mode,mirror,garden,hit,x,y,z}; `garden` is true at the end of a road), `moon`({count,tree,perfect}), `road`(the road: its mirrors come up), `fall`({mirror,x,z,hit}), `ride`(the way back), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `peak`(boolean: the leap to a treetop can be made now, or no longer), `rises`(boolean: the next jump is such a leap, or no longer), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
 
 ## Graphics level and version
 

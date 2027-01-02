@@ -29,12 +29,13 @@ export function createPlayer(ctx) {
   let since = 9;             // seconds since she landed
   let last = -1;             // the branch she came from
   let wantJump = 0, wantLeap = 0;
+  let rises = false;         // the next jump goes to a treetop by itself
 
   function place({ x, z, yaw }) {
     plan = null; run = vx = vz = wantJump = wantLeap = 0; since = 9; last = -1;
     Object.assign(g, {
       x, z, y: grove.heightAt(x, z), yaw, mode: "ground", branch: -1, tree: -1, t: 0, speed: 0, vy: 0, air: 0, landing: 0,
-      leap: false, flip: false, chain: 0, glow: 0, jumps: 0, necklace: true, mirror: -1, safe: false,
+      leap: false, flip: false, chain: 0, glow: 0, jumps: 0, branches: 0, necklace: true, mirror: -1, safe: false,
     });
     aim.branch = aim.tree = aim.mirror = -1;
   }
@@ -50,7 +51,7 @@ export function createPlayer(ctx) {
     return out;
   }
 
-  function takeOff(next, to, kind) {
+  function takeOff(next, to, kind, auto = false) {
     const jumpedOn = since <= TUNE.chain.wait && g.mode !== "air";
     if (jumpedOn && kind === "jump") g.chain = Math.min(1, g.chain + TUNE.chain.step);
     if (g.mode === "branch") last = g.branch;
@@ -58,7 +59,7 @@ export function createPlayer(ctx) {
     plan.yaw = plan.flat > 0.4 ? Math.atan2(-(plan.to.x - g.x), -(plan.to.z - g.z)) : g.yaw;
     g.mode = "air"; g.air = 0; g.landing = plan.time; g.leap = kind === "leap"; g.flip = kind === "flip";
     g.branch = -1; g.tree = -1; g.mirror = next.mirror ?? -1; g.jumps++; wantJump = wantLeap = 0; run = vx = vz = 0; // mirror: the one she stands on or jumps to
-    events.emit("jump", { leap: g.leap, flip: g.flip, chain: g.chain, x: g.x, y: g.y, z: g.z });
+    events.emit("jump", { leap: g.leap, auto, flip: g.flip, chain: g.chain, x: g.x, y: g.y, z: g.z });
   }
 
   function touchDown() {
@@ -70,7 +71,8 @@ export function createPlayer(ctx) {
       run = clamp((((plan.to.x - plan.from.x) * p.x + (plan.to.z - plan.from.z) * p.z) / d) * flat, -TUNE.run.branch, TUNE.run.branch);
     }
     Object.assign(g, { mode, branch, tree, t, mirror, air: 0, landing: 0, leap: false, flip: false, safe: false });
-    if (mode === "top") { g.chain = 0; wantJump = 0; last = -1; }
+    if (mode === "branch" && branch !== last) g.branches++; // since the last treetop; a hop on the spot is none
+    if (mode === "top") { g.branches = 0; g.chain = 0; wantJump = 0; last = -1; }
     plan = null; since = 0;
     events.emit("land", { mode, mirror, garden, x: g.x, y: g.y, z: g.z, hit: clamp((down - 5) / 17, 0, 1) });
   }
@@ -178,7 +180,7 @@ export function createPlayer(ctx) {
       wantJump = pressed ? TUNE.buffer : dark ? 0 : wantJump - dt;
       if (play && input.leap && g.mode !== "top" && !g.leap && !g.safe) {
         const soon = g.mode === "air" && g.glow + 1 / TUNE.glow > 0.99; // full as soon as she lands: wait for it
-        if (g.glow > 0.99 || soon) wantLeap = 9; else events.emit("notyet");
+        if (g.glow > 0.99 || soon) wantLeap = left + 1; else events.emit("notyet");
       } else wantLeap -= dt;
 
       if (g.mode === "air") {
@@ -243,7 +245,14 @@ export function createPlayer(ctx) {
       else look(g.mode, g, g.branch, last);
       aim.tree = g.leap || g.mode === "top" ? -1 : pickPeak(grove, g, plan ? plan.tree : g.tree, dirX, dirZ, state.watched);
 
-      if (wantLeap > 0 && g.glow > 0.99 && aim.tree >= 0) takeOff({ mode: "top", tree: aim.tree }, grove.trees[aim.tree], "leap");
+      // Whoever jumps from branch to branch for long and never goes up is taken there by the next jump.
+      // No branch is lit then, because she doesn't go there. With a wolf on its way a jump stays a jump: it has to be quick.
+      const up = g.mode === "branch" && g.branches >= TUNE.leap.auto && g.glow > 0.99 && aim.mirror < 0 && aim.tree >= 0
+        && !state.watched.has(aim.tree) && !state.wolves.some((w) => w.mode === "aim" || w.mode === "dive");
+      if (up !== rises) events.emit("rises", (rises = up));
+      if (up) aim.branch = -1;
+      const auto = up && wantLeap <= 0 && wantJump > 0;
+      if ((wantLeap > 0 || auto) && g.glow > 0.99 && aim.tree >= 0) takeOff({ mode: "top", tree: aim.tree }, grove.trees[aim.tree], "leap", auto);
       else if (g.mode === "top" && since < TUNE.moon.settle) wantJump = 0;
       else if (wantJump > 0 && g.mode !== "air") jumpTo("jump");
     },
