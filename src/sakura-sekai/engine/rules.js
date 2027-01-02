@@ -15,6 +15,7 @@ export function createRules(ctx) {
   const ring = (state.ring = { on: false, size: TUNE.ring.from, show: 0, hit: 0, match: 0, tries: TUNE.ring.tries });
   let pause = 0, spent = -1;                    // spent: the treetop where every try is used up
   let calm = false;                             // she has come over the mirrors to a garden and not gone up a tree since
+  let peak = false, gone = 0;                   // whether the leap is offered, and how long no treetop has been in reach
   state.best = load();
   state.pace = 1;
 
@@ -22,7 +23,7 @@ export function createRules(ctx) {
   function reset() {
     state.moons = 0; state.watch = 0; state.rest = 0; state.record = false; state.pace = 1; slow = 0;
     state.watched.clear(); diving.clear(); narrow.clear();
-    ring.on = false; ring.show = ring.hit = ring.match = 0; spent = -1; calm = false;
+    ring.on = false; ring.show = ring.hit = ring.match = 0; spent = -1; calm = peak = false; gone = 0;
     events.emit("reset");
   }
   events.on("story", () => { reset(); to("story"); });
@@ -100,6 +101,10 @@ export function createRules(ctx) {
         state.pace = 1 - (1 - TUNE.dodge.pace) * Math.min(1, slow / 0.16);
       }
       state.rest = Math.max(0, state.rest - dt);
+      // The screen offers the leap only while the key would do something. A short gap doesn't count, or it would flicker.
+      gone = state.aim.tree >= 0 ? 0 : gone + dt;
+      const can = g.glow > 0.99 && (peak ? gone < 0.3 : gone === 0);
+      if (can !== peak) events.emit("peak", (peak = can));
       // One danger at a time. On the road that is the water, so no wolf starts a dive while the camera shows it, while she
       // is on it, or in the garden at its end: there she walks about, and goes up a tree when the player likes. The head
       // start that the moon gives her begins when she leaves.

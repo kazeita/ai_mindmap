@@ -12,7 +12,7 @@ export const TUNE = {
   flip: { flat: 14, up: 7, down: 22 }, // the second jump, in mid-air
   ground: { flat: 14.5, up: 6.5, stray: 12 }, // from the ground she can always reach some low branch; stray: how far from a tree she may run
   top: { flat: 16, down: 24 },        // jumping off a treetop carries further
-  leap: { reach: 24, over: 4.4, time: 1.5, perMetre: 0.018 }, // to a treetop: how far away, how high above it she floats
+  leap: { auto: 20, reach: 24, over: 4.4, time: 1.5, perMetre: 0.018 }, // to a treetop: after this many branches without one the next jump goes there by itself; how far away, how high above it she floats
   run: { ground: 5.2, branch: 5.4, start: 46, stop: 34 }, // speeds, and how fast she gets there
   chain: { step: 0.25, wait: 0.32, fade: 1.6, faster: 0.24, run: 0.3 }, // jumping on within `wait` of landing builds speed
   buffer: 0.45,                       // a press this long before landing still counts

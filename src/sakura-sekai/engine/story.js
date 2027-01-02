@@ -69,7 +69,7 @@ export const STORY = {
     move: { does: "Walk", desktop: "W A S D or arrows", touch: "Left thumb" },
     look: { does: "Look around", desktop: "Drag the mouse", touch: "Right thumb" },
     jump: { does: "Jump to the branch you face", desktop: "Space", touch: "Jump" },
-    leap: { does: "Jump to the very top", desktop: "E", touch: "Top" },
+    leap: { does: "Jump to the very top", desktop: "E", touch: "Top", ready: "Press {key} to jump to the top", short: "{key} · Top" }, // ready: on a PC while the stone is full, short: once the player knows it
     pause: { does: "Pause", desktop: "Esc", touch: "Pause" },
     mute: { does: "Sound on or off", desktop: "M", touch: "Sound" },
   },
@@ -78,7 +78,8 @@ export const STORY = {
   // `dodge` while the first wolf is still circling: a dive comes too fast to read.
   hints: {
     jump: "Face a branch and jump. You can't miss.",
-    leap: "Now jump to the very top.",
+    leap: "Now jump to the very top.", // on touch screens; a PC shows controls.leap.ready
+    rises: "Next jump: to the very top!", // after many branches, when the next jump goes up by itself
     watch: { desktop: "Click when the circle fits the moon.", touch: "Tap when the circle fits the moon." },
     dodge: "When a wolf dives, jump!",
     mirrors: "Jump when the next one glows.", // on the first mirror
