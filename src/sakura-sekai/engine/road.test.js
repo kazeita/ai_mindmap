@@ -126,7 +126,18 @@ test("a jump to a mirror that is lit always lands, and whoever lands on one that
       assert.ok(mirrorAt(i, n, t + flight, beat).holds, `mirror ${i} at ${t.toFixed(2)} s: lit, but gone when she gets there`);
       let window = 0;
       for (let p = t; mirrorAt(i, n, p, beat).holds && p < t + T.cycle; p += 0.02) if (mirrorAt(i + 1, n, p + flight, beat).holds) window += 0.02;
-      assert.ok(window > 0.65, `beat ${beat}, mirror ${i} at ${t.toFixed(2)} s: only ${window.toFixed(2)} s`);
+      assert.ok(window > (i === 1 ? 1 : 0.65), `beat ${beat}, mirror ${i} at ${t.toFixed(2)} s: only ${window.toFixed(2)} s`);
+    }
+  }
+});
+
+test("whenever she steps onto the road, whoever keeps to the beat gets across dry", () => {
+  const n = T.mirrors, flight = 0.55;
+  for (const beat of T.next) for (let start = 1.4; start < T.first + 2 * T.cycle; start += 0.05) {
+    for (let t = start, i = 0; i < n - 1; t += flight, i++) {
+      if (!mirrorAt(i, n, t, beat).holds) assert.fail(`beat ${beat}, on the road after ${start.toFixed(2)} s: mirror ${i + 1} is gone when she gets there`);
+      for (let stay = 0; stay < beat - flight || !mirrorAt(i + 1, n, t, beat).ready; stay += 0.01, t += 0.01)
+        if (!mirrorAt(i, n, t, beat).holds) assert.fail(`beat ${beat}, on the road after ${start.toFixed(2)} s: mirror ${i + 1} dips ${stay.toFixed(2)} s after she landed`);
     }
   }
 });
@@ -184,6 +195,29 @@ test("every road can be crossed from the treetop to the garden, and from there s
     input.jump = true; game.step(); while (g.mode === "air") game.step();
     assert.equal(g.mode, "branch");
   }
+});
+
+test("the rim holds her: on foot she only gets back from the first mirror, and from the last one into the garden", () => {
+  let back = 0;
+  for (const tree of grove.trees) for (const turn of [-0.7, 0, 0.7]) {
+    const game = play(), { g, road, state, input, ctx } = game, name = `road from ${tree.id}`;
+    const push = (angle, seconds = 0.6) => { const m = road.mirrors[g.mirror], next = road.spots[g.mirror + 1]; ctx.view.yaw = Math.atan2(m.x - next.x, m.z - next.z) + angle; input.move.y = 1; game.step(seconds); input.move.y = 0; };
+    game.moon(tree.id); while (road.age < 0) game.step();
+    game.board();
+    for (const angle of [0, 0.8, 1.6, -0.8, -1.6]) { push(angle); game.step(0.3); assert.deepEqual([g.mode, g.mirror], ["mirror", 0], `${name}: she slides off the first one`); }
+    game.cross(11);
+    for (const angle of [1.9, 3, -1.9]) { push(angle); game.step(0.3); assert.deepEqual([g.mode, g.mirror], ["mirror", 11], `${name}: she slides off the last one`); }
+    push(turn); while (g.mode === "air") game.step();
+    assert.equal(g.mode, "ground", `${name}: the stick alone doesn't take her into the garden`);
+    assert.ok(flat(g, road.garden) < 0.5 && !game.log.includes("fall"), name);
+    game.step(5); assert.ok(state.rest > 1, `${name}: no peace in the garden`);
+    // and from the first one back, if the lake is shallow there
+    const other = play(); other.moon(tree.id); while (other.road.age < 0) other.step();
+    other.board();
+    const [one, two] = other.road.mirrors; other.ctx.view.yaw = Math.atan2(two.x - one.x, two.z - one.z); other.input.move.y = 1; other.step(0.6);
+    if (other.g.mode === "ground") back++; else assert.deepEqual([other.g.mode, other.g.mirror], ["mirror", 0], name);
+  }
+  assert.ok(back > 20, `back on foot from ${back} of 60`);
 });
 
 test("mashing jump still lands her in the garden first", () => {
@@ -259,11 +293,41 @@ test("the goldfish has water under it and starts where she fell", () => {
   }
 });
 
-test("no wolf dives while the mirrors dip under her", () => {
-  const game = play(), { g, road, state } = game;
-  game.moon(15); while (road.age < 0) game.step();
-  game.board();
-  game.step(3);
-  assert.equal(state.rest, 0, "the first mirror is no place to hide");
-  for (let t = 0; t < 30 && g.mode !== "ground"; t += DT) { game.cross(g.mirror + 1); if (g.mirror > 0 && g.mirror < 11) { game.step(0.1); assert.ok(state.rest > 0); } if (g.mirror === 11) break; }
+test("whoever taps twice by habit gets across too: in the air a press counts only while the mirror after that is lit", () => {
+  for (const tree of grove.trees) for (const again of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+    const game = play(), { g, road, input } = game, name = `road from ${tree.id}, second tap after ${again} s`;
+    game.moon(tree.id); while (road.age < 0) game.step();
+    if (tree.id % 2) road.beat = T.next.at(-1); // a late road
+    game.board();
+    for (let t = 0, tap = -1; t < 40 && g.mode !== "ground"; t += DT, tap -= DT) {
+      const next = road.mirrors[g.mirror + 1];
+      if (g.mode === "mirror") { game.face(next ?? road.garden); if (next?.ready !== false) { input.jump = true; tap = again; } }
+      if (g.mode === "air" && tap > 0 && tap <= DT) input.jump = true;
+      game.step();
+    }
+    assert.ok(!game.log.includes("fall"), `${name}: fell in`);
+    assert.equal(g.mode, "ground", name);
+  }
+});
+
+test("no wolf comes while the road is shown, on the road and in its garden, however long she takes", () => {
+  const game = play(), { g, road, state, ctx, input } = game, head = (moons) => TUNE.rest[moons - 1], calm = (where) => assert.ok(state.rest > head(1) - 0.1, `${where}: ${state.rest}`);
+  game.moon(15);
+  ctx.view.road = true; game.step(5); calm("the camera shows the road");
+  ctx.view.road = false; game.step(head(1) + 0.1);
+  assert.equal(state.rest, 0, "a treetop is no place to hide");
+  game.board(); game.step(5); calm("on the first mirror");
+  game.cross(2); calm("on the third one");
+  while (g.mode === "mirror") game.step();
+  while (g.safe) { game.step(); calm("in the water and on the goldfish"); }
+  game.step(5); calm("back on the first one");
+  game.cross(); assert.equal(g.mode, "ground");
+  game.step(8); calm("in the garden");
+  input.move.y = 1; ctx.view.yaw += 1.6; game.step(0.5); input.move.y = 0; game.step(3); calm("walking about in it");
+  game.face(grove.trees[road.to]); game.step(); input.jump = true; game.step(); while (g.mode === "air") game.step();
+  assert.equal(g.mode, "branch");
+  game.step(head(1)); assert.equal(state.rest, 0, "a branch is no place to hide either");
+  // A new run starts like every other one, even if the last one ended while the road was shown.
+  ctx.view.road = true; ctx.events.emit("begin"); game.step();
+  assert.equal(state.rest, 0);
 });

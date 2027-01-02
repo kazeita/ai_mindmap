@@ -83,6 +83,7 @@ export const STORY = {
     dodge: "When a wolf dives, jump!",
     mirrors: "Jump when the next one glows.", // on the first mirror
     fish: "The goldfish brings you back. Try as often as you like.", // when she falls in for the first time
+    garden: "No wolf comes here. Climb when you like.", // in the first garden she crosses to
   },
 
   // The circle that closes in on the moon.

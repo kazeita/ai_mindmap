@@ -167,6 +167,7 @@ export function pickRoad(grove, id, watched) {
 // ---------- the rhythm ----------
 // Mirror i of n, t seconds after they came up: how far down it is (0 up, 1 under), how near it is to going
 // under (0..1), whether it holds her, and whether it still will when a jump that starts now gets there (ready).
+// The second one, which she can wait for, is ready only while it also stays up long enough to go on from there.
 // They come up together and stay a moment; then the dips run along the road like waves, `beat` seconds from one
 // mirror to the next. The first and the last never move.
 export function mirrorAt(i, n, t, beat, out = {}) {
@@ -178,7 +179,7 @@ export function mirrorAt(i, n, t, beat, out = {}) {
     out.holds = u < T.kind || u > T.under - T.kind;
     out.warn = 1 - smooth(T.sink * 0.5, T.sink, u);
   } else out.warn = smooth(T.cycle - T.warn, T.cycle - T.warn * 0.6, u);
-  out.ready = out.holds && out.warn < 0.5;
+  out.ready = out.holds && out.warn < 0.5 && (i > 1 || u < T.cycle - T.start);
   return out;
 }
 

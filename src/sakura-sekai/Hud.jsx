@@ -12,14 +12,18 @@ export default function Hud({ game, phase, levels }) {
     tell(STORY.hints.jump);
     const shout = (text) => { setBig(text); later(() => setBig((s) => (s === text ? null : s)), 1100); };
     const { ring, hints } = STORY;
-    let taught = false, crossed = false, fell = false;
+    let taught = false, crossed = false, fell = false, arrived = false;
     const offs = [
       events.on("moon", ({ count, perfect }) => { setMoons(count); setRoad(true); shout(perfect ? ring.perfect : ring.caught); tell(count === 1 ? STORY.moon.first : count === TUNE.wings.moons ? STORY.moon.wings : STORY.moon.lines[count % STORY.moon.lines.length]); }),
       events.on("reset", () => { setMoons(0); setGlow(0); setWarn(false); setAtTop(false); setRoad(false); tell(STORY.hints.jump); }),
       events.on("glow", ({ step, full }) => { setGlow(step); if (full && !taught) { taught = true; tell(STORY.hints.leap); } }),
       events.on("jump", ({ leap }) => { setAtTop(!!leap); if (leap) { setGlow(0); setSay(coarse ? hints.watch.touch : hints.watch.desktop); } }),
       events.on("miss", ({ kind, tries }) => { shout(ring[kind]); if (tries) setSay(tries === 1 ? ring.left.one : ring.left.many.replace("{n}", tries)); else tell(ring.gone); }),
-      events.on("land", ({ mode, mirror, garden }) => { setRoad(mode === "mirror"); if (garden) shout(STORY.road.across); if (mode === "mirror" && mirror === 0 && !crossed) { crossed = true; tell(hints.mirrors); } }),
+      events.on("land", ({ mode, mirror, garden }) => {
+        setRoad(mode === "mirror" || garden);
+        if (mode === "mirror" && mirror === 0 && !crossed) { crossed = true; tell(hints.mirrors); }
+        if (garden) { shout(STORY.road.across); if (!arrived) { arrived = true; tell(hints.garden); } }
+      }),
       events.on("fall", () => { if (!fell) { fell = true; tell(hints.fish); } }),
       events.on("warn", () => { setWarn(true); later(() => setWarn(false), 900); }),
     ];

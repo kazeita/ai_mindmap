@@ -14,6 +14,7 @@ export function createRules(ctx) {
   // The circle round the moon: size in moons, how visible, its burst when caught, and how well it fits.
   const ring = (state.ring = { on: false, size: TUNE.ring.from, show: 0, hit: 0, match: 0, tries: TUNE.ring.tries });
   let pause = 0, spent = -1;                    // spent: the treetop where every try is used up
+  let calm = false;                             // she has come over the mirrors to a garden and not gone up a tree since
   state.best = load();
   state.pace = 1;
 
@@ -21,7 +22,7 @@ export function createRules(ctx) {
   function reset() {
     state.moons = 0; state.watch = 0; state.rest = 0; state.record = false; state.pace = 1; slow = 0;
     state.watched.clear(); diving.clear(); narrow.clear();
-    ring.on = false; ring.show = ring.hit = ring.match = 0; spent = -1;
+    ring.on = false; ring.show = ring.hit = ring.match = 0; spent = -1; calm = false;
     events.emit("reset");
   }
   events.on("story", () => { reset(); to("story"); });
@@ -36,7 +37,7 @@ export function createRules(ctx) {
     events.emit("glow", { step, of: TUNE.glow, full: step === TUNE.glow });
   });
 
-  events.on("land", ({ garden }) => { if (garden) state.rest = Math.max(state.rest, TUNE.road.arrive); });
+  events.on("land", ({ mode, garden }) => { if (garden) calm = true; else if (mode !== "ground") calm = false; });
 
   events.on("jump", ({ leap }) => {
     if (leap) g.glow = 0;
@@ -99,8 +100,10 @@ export function createRules(ctx) {
         state.pace = 1 - (1 - TUNE.dodge.pace) * Math.min(1, slow / 0.16);
       }
       state.rest = Math.max(0, state.rest - dt);
-      // One danger at a time: while the mirrors dip under her, and on the goldfish, no wolf starts a dive.
-      if (g.safe || (g.mirror > 0 && g.mirror < state.road.mirrors.length - 1)) state.rest = Math.max(state.rest, TUNE.road.safe);
+      // One danger at a time. On the road that is the water, so no wolf starts a dive while the camera shows it, while she
+      // is on it, or in the garden at its end: there she walks about, and goes up a tree when the player likes. The head
+      // start that the moon gives her begins when she leaves.
+      if (state.road?.on && (ctx.view.road || g.mirror >= 0 || (calm && g.mode === "ground"))) state.rest = Math.max(state.rest, byMoons(TUNE.rest, state.moons - 1));
       if (g.mode !== "top") { ring.on = false; ring.tries = TUNE.ring.tries; pause = TUNE.ring.wait; spent = -1; }
       state.watch = g.mode === "top" && !state.watched.has(g.tree) && spent !== g.tree ? 1 : 0; // the wolves howl as long as this lasts
       if (state.watch) closeIn(dt);

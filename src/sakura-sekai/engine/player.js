@@ -172,8 +172,10 @@ export function createPlayer(ctx) {
       steers = push > 0.3;
       if (steers) { dirX = mx / push; dirZ = mz / push; } else { dirX = -s; dirZ = -k; }
 
-      const pressed = play && input.jump && !g.safe && !plan?.garden && !(g.mode === "top" && state.watch > 0), left = plan ? (1 - g.air) * plan.time : 0;
-      wantJump = pressed ? TUNE.buffer : wantJump - dt;
+      // On the road a press in the air counts only while the mirror after that is lit: a quick double tap must not drown her.
+      const dark = plan !== null && road.mirrors[aim.mirror]?.ready === false;
+      const pressed = play && input.jump && !g.safe && !plan?.garden && !dark && !(g.mode === "top" && state.watch > 0), left = plan ? (1 - g.air) * plan.time : 0;
+      wantJump = pressed ? TUNE.buffer : dark ? 0 : wantJump - dt;
       if (play && input.leap && g.mode !== "top" && !g.leap && !g.safe) {
         const soon = g.mode === "air" && g.glow + 1 / TUNE.glow > 0.99; // full as soon as she lands: wait for it
         if (g.glow > 0.99 || soon) wantLeap = 9; else events.emit("notyet");
@@ -213,8 +215,14 @@ export function createPlayer(ctx) {
         vx = toward(vx, mx * TUNE.run.ground, step); vz = toward(vz, mz * TUNE.run.ground, step);
         g.x += vx * dt; g.z += vz * dt;
         const off = Math.hypot(g.x - m.x, g.z - m.z);
-        if (off > rim && m.end && ashore()) { g.mode = "ground"; g.mirror = -1; } // from either end she can walk ashore
-        else if (off > rim) { g.x = m.x + ((g.x - m.x) / off) * rim; g.z = m.z + ((g.z - m.z) / off) * rim; } // from the others nobody falls by accident
+        if (off > rim) {
+          // The rim holds her, so nobody leaves a mirror by accident. She only can at the two ends: from the first one on
+          // foot, back toward her tree where the lake is shallow, and from the last one she hops into the garden.
+          const next = road.spots[g.mirror + 1], dx = next.x - m.x, dz = next.z - m.z, way = (mx * dx + mz * dz) / Math.hypot(dx, dz); // the push along the road, 1: on, -1: back
+          if (g.mirror === 0 && way < -0.5 && ashore()) { g.mode = "ground"; g.mirror = -1; }
+          else { g.x = m.x + ((g.x - m.x) / off) * rim; g.z = m.z + ((g.z - m.z) / off) * rim; }
+          if (g.mirror === road.mirrors.length - 1 && way > 0.5) wantJump = TUNE.buffer;
+        }
         g.y = m.y;
         if (push > 0.1) g.yaw = turn(g.yaw, Math.atan2(-mx, -mz), 1 - Math.exp(-dt * 14));
         if (g.mode === "mirror" && !m.holds) fallIn(4);

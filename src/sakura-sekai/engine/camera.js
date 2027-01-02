@@ -358,7 +358,7 @@ export function createCamera(ctx) {
       idle = input.look.x || input.look.y ? 0 : idle + dt;
       linger -= dt;
       caught += dt;
-      if (!seen && road.on && shot !== "over") for (let n = Math.ceil(((PLACES.length - tried) * dt) / Math.max(dt, 0.7 - caught)); n > 0; n--) tryOne(PLACES[tried++]);
+      if (!seen && road.on && shot !== "over") for (let n = Math.ceil(((PLACES.length - tried) * dt) / Math.max(dt, 0.7 - caught)); n > 0 && tried < PLACES.length; n--) tryOne(PLACES[tried++]);
       if (state.phase === "play") {
         if (input.zoom) nearer = clamp(nearer * Math.exp(-input.zoom), 0.55, 1.9);
         if (!g.safe) { view.yaw = wrap(view.yaw - input.look.x); view.pitch = clamp(view.pitch - input.look.y, -1.15, 0.95); }

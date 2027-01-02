@@ -19,7 +19,7 @@ Everyone here loves the moon. The wolves are frightening, but they are not evil.
 
 - The stone pulls toward the moon. That is why Ten-chan can jump so high, and why the run ends when she loses it.
 - The gap pulls too. Above the blossom petals rise, and with each moon more of the city's lights float up toward it. Nobody mentions it.
-- Every caught moon lays a road of mirrors on the still water, to another garden. If she falls in, a goldfish takes her back to its beginning. Nobody explains either.
+- Every caught moon lays a road of mirrors on the still water, to another garden. No wolf goes near it. If she falls in, a goldfish takes her back to its beginning. Nobody explains any of this.
 - While Ten-chan watches the moon, the wolves cannot help it: they stop and howl.
 - Then they see the gap again. So each moon makes them bolder.
 - They watch the stone, not her. A wolf snaps the cord and goes. She is never hurt.

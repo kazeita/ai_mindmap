@@ -41,12 +41,13 @@ export const TUNE = {
     // Who is slower than the beat is overtaken by the dips sooner or later: that makes the later roads harder.
     cycle: 4.4, under: 1.4,           // one round, and how long of it she would fall in
     next: [1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1],
-    first: 1.8, warn: 0.8, sink: 0.3, // until the first dips, how long a mirror shimmers before one, how fast it goes down and up
+    // The first dip comes when someone who has watched the whole road lands on its first mirror. There she can wait, so
+    // the second is lit only while it stays up for `start` seconds more: nobody runs into a dip with the first step.
+    first: 4, start: 1.75,
+    warn: 0.8, sink: 0.3,             // how long a mirror shimmers before it dips, how fast it goes down and up
     kind: 0.1,                        // it still holds her this long after it starts to sink, and this long before it is quite up
     // Fallen in: under water, then on the goldfish (from the nearest mirror, from the farthest), then a hop off its back.
     fall: 0.36, ride: [0.95, 1.5], beside: 2.5, seat: 0.35, // it swims this far beside the mirrors, its back this far above the water
-    safe: 0.9,                        // back on her feet nothing catches her for this long
-    arrive: 1.5,                      // in the garden the wolves give her time to look round. 3 made runs twice as long
   },
   wings: { moons: 3, wait: 0.55 },    // after this many moons she gets wings; wait: seconds until the new night has come
   dodge: { close: 0.26, rest: 2.2, pace: 0.32, slow: 0.42 }, // a jump at the last moment: the pack needs longer, time slows for a blink
