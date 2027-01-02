@@ -81,6 +81,9 @@ export const STORY = {
     leap: "Now jump to the very top.",
     watch: { desktop: "Click when the circle fits the moon.", touch: "Tap when the circle fits the moon." },
     dodge: "When a wolf dives, jump!",
+    mirrors: "Jump when the next one glows.", // on the first mirror
+    fish: "The goldfish brings you back. Try as often as you like.", // when she falls in for the first time
+    garden: "No wolf comes here. Climb when you like.", // in the first garden she crosses to
   },
 
   // The circle that closes in on the moon.
@@ -93,7 +96,7 @@ export const STORY = {
   // When a moon has been caught. `first` is for the first one of a run, `wings` for the
   // one that gives her wings.
   moon: {
-    first: "One moon! Now find another tree.",
+    first: "One moon! Follow the mirrors to the next garden.",
     wings: "Three moons! The moon gave you wings.",
     lines: [
       "Grandma will love this one.",
@@ -104,6 +107,9 @@ export const STORY = {
     ],
     seen: "This one is done. Find another tree.", // back at a treetop that has counted
   },
+
+  // The road of mirrors: she lands in the garden at its end.
+  road: { across: "Made it across!" },
 
   wolf: {
     warn: "Jump!", // a wolf is lining up to dive; one word, because there is only a second

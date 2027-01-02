@@ -65,7 +65,7 @@ export function thinkPack(pack, { girl, moons, resting, hunting, moonDir, time, 
     if (w.mode === "carry") {
       steer(w, w.x + moonDir.x * 50, w.y + 14, w.z + moonDir.z * 50, 15, 1.5, dt);
     } else if (w.mode === "dive") {
-      if (d < T.grab && hunting && !thief) { thief = w; w.necklace = true; to("carry"); }
+      if (d < T.grab && hunting && !thief && !girl.safe) { thief = w; w.necklace = true; to("carry"); }
       else if (w.time > 0.95) to("recover");
     } else if (w.mode === "aim") {
       w.charge = Math.min(1, w.time / T.warn);

@@ -186,7 +186,7 @@ export function createGirl(ctx) {
       group.rotation.y = g.yaw;
       necklace.glow.value = 0.22 + 0.9 * (actor?.glow ?? g.glow ?? 0);
       if (!vrm) return;
-      fresh = last.distanceToSquared(group.position) > 9 && g.mode !== "air"; last.copy(group.position); // a cut: no easing, and her hair must not whip
+      fresh = last.distanceToSquared(group.position) > 9 && g.mode !== "air" && g.mode !== "ride"; last.copy(group.position); // a cut: no easing, and her hair must not whip
       if (fresh) group.updateMatrixWorld(true);
       animate(dt, t);
       if (fresh) { vrm.humanoid.update(); group.updateMatrixWorld(true); vrm.springBoneManager?.reset(); }

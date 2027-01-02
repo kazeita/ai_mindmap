@@ -99,6 +99,7 @@ export const ART = {
   lamp: { paper: 0xff9048, rim: 0x3a2026, power: 4 }, // power: brightness of the paper itself, for bloom
   wolf: { body: 0x07080f, fur: 0x1a1e38, rim: 0xa48cff },
   cord: { color: 0xe23a2e, shade: 0x8c1c2c },
+  goldfish: { gold: 0xff9a2c, cream: 0xffecc8 },
   stone: { color: 0xfff3dc, power: 3.2 },
   mio: {
     jacket: 0x4f6aca, jacketShade: 0x545fb4, trim: 0xf0f2fa, lining: 0xd4bcf4, liningShade: 0xb49ce0,

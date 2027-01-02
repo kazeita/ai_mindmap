@@ -2,7 +2,7 @@
 
 Read [BRIEF.md](BRIEF.md) first, then [ART.md](ART.md) and [STORY.md](STORY.md). Plain ES modules and three.js. Models, textures and sound are made in code, with one exception: the heroine, Ten-chan, is a model the client drew (see [Ten-chan](#ten-chan)). The game runs from day one; you replace the insides of your files and keep their edges.
 
-Each engine module exports `createX(ctx)` and returns `{ update(dt, t), resize?(w, h, ratio), dispose?() }`. They run in this order: palette, look, sky, world, player, rules, wolves, girl, stage, follow (`camera.js`), petals, sound, post. On a PC they are made one after the other with a pause in between, and a `createX` may be async: call `await ctx.breathe()` after every 100 ms or so of work, or the bar on the title stands still.
+Each engine module exports `createX(ctx)` and returns `{ update(dt, t), resize?(w, h, ratio), dispose?() }`. They run in this order: palette, look, sky, world, road, player, rules, stage, wolves, girl, follow (`camera.js`), petals, trail, garland, river, lake, mirrors, goldfish, sound, post. On a PC they are made one after the other with a pause in between, and a `createX` may be async: call `await ctx.breathe()` after every 100 ms or so of work, or the bar on the title stands still.
 
 **Two versions.** Phones and tablets run `engine/`, a PC runs `engine/pc/`, the graphics engine called SakuraShiny (2.1); `device.js` decides, and `?device=phone` or `?device=pc` in the address overrules it. `engine/pc/` holds only the files that differ (`clouds.js`, `loft.js`, `gates.js` and `drift.js`, the petals that leave the trees, exist only there) and takes the rest from `engine/`. The PC version on High has crashed a phone, so nothing in `engine/` may import from `engine/pc/`, and a change to a file with a namesake in the other folder may be needed twice. Colours always need it: blossom, bark and the glow of the next branch look alike on both.
 
@@ -15,10 +15,10 @@ Metres and seconds, y up. Yaw 0 faces -z; forward is `(-sin yaw, 0, -cos yaw)`. 
 | producer | `index.js`, `palette.js`, `look.js`, `post.js`, `ten.js` (loads her), `studio/*.md` and tools |
 | art-director | `art.js`, `ART.md` |
 | storyteller | `story.js`, `STORY.md` |
-| world-builder | `sky.js`, `clouds.js`, `valley.js`, `lake.js`, `world.js`, `loft.js`, `gates.js`, `blossom.js`, `canopy.js`, `beams.js`, `grove.js`, `props.js`, `ground.js`, `shrine.js`, `house.js` |
-| character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, `wings.js`, …) |
+| world-builder | `sky.js`, `clouds.js`, `valley.js`, `lake.js`, `mirrors.js`, `world.js`, `loft.js`, `gates.js`, `blossom.js`, `canopy.js`, `beams.js`, `grove.js`, `props.js`, `ground.js`, `shrine.js`, `house.js` |
+| character-artist | `girl.js` and what it needs (`girlMoves.js`, `strata.js`, `wings.js`, …), `goldfish.js` |
 | wolf-maker | `wolfModel.js`, `wolves.js`, `wolfBrain.js` |
-| game-designer | `tune.js`, `player.js`, `jump.js`, `camera.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `download.js`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
+| game-designer | `tune.js`, `player.js`, `jump.js`, `road.js`, `camera.js`, `overlook.js`, `input.js`, `rules.js`, `SakuraWolves.jsx`, `download.js`, `Hud.jsx`, `sakura.css`, `studio/sim.mjs` |
 | petal-and-sound | `petals.js`, `river.js`, `flower.js`, `trail.js`, `garland.js`, `sound.js`, and the opening: `stage.js`, `Novel.jsx`, `novel.css` |
 
 Only edit your own files. If you need something from someone else's, tell the producer in your report. Everyone works in the same folder at the same time: save files that load, and if the page breaks in a file that isn't yours, wait a minute and try again. A new file also goes into `domains.json`.
@@ -53,6 +53,18 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 - Expressions: `happy angry sad relaxed surprised`, the mouth `aa ih ou ee oh`, `blink blinkLeft blinkRight`.
 - The game waits for her: `game.ready`.
 
+## The road of mirrors
+
+A caught moon brings up twelve mirrors on the lake, from her tree to another garden, which is what the client calls the grass round a tree. From the last one she jumps onto that grass and is on foot: the road never ends in a tree. All numbers are in `TUNE.road`.
+
+- **Where it goes.** `road.js` finds the roads from a tree (`roadsFrom`, `pickRoad`): every gap in reach of her normal jump, mirror 1 in reach of the treetop and of her lower branches, clear of trunks, rocks and islands, and all of it to be seen from one place. Of these it takes one to a tree that still counts, or as near to such a tree as it can: following the roads from the tree she starts beside brings a dozen fresh ones in a row. The search is a generator that runs a few steps at a time while she stands at the treetop. `road.test.js` checks the roads from all twenty trees.
+- **When.** `mirrorAt(i, n, t, beat, out)` is the whole rhythm of mirror `i`: up, shimmer (`warn`), under (`down`), up again. The first and the last never go under. `beat` is the time from one mirror to the next, and gets a little shorter with every moon. `ready` means that a jump which starts now still lands; only then does the next mirror glow, so **a glowing mirror is always safe**. The second one glows only while it also stays up long enough to go on from it (`start`): on the first she can wait, so nobody falls in with the first step.
+- **On foot.** The rim of every mirror holds her, so nobody leaves one by accident. Only at the two ends she can: from the first back toward her tree, where the lake is shallow, and on the last a push toward the garden makes her hop onto the grass, as the jump button does.
+- **Falling.** Modes `sink`, then `ride`: the goldfish takes her back to mirror 1 in about two seconds, along `planRide`. Input is off until she stands. She keeps the moon and everything else, as often as she falls. In the air a press counts only while the mirror after that is lit, or a quick double tap would drown her.
+- **Wolves stay away** while the camera shows the road, on all of it, and in the garden at its end for as long as she is on foot there. So she can try again and walk about as long as she likes, and the road is the safe way to the next tree. The head start a moon gives her (`TUNE.rest`) begins when she goes up a tree.
+- **Who draws it.** `mirrors.js` the glass, its rim, the ripples, the light that rises from the next mirror and the ring of light in the garden. The glass shows `lake.mirror`, the picture the lake draws anyway, so there is no second reflection. `goldfish.js` the fish, the splash and the spray. Together they add about 9k triangles and 3 draw calls on mid, and 11k and 3 more during a ride.
+- **The camera** shows the whole road once, from a place behind and above the treetop (`over` in `camera.js`, looked for with `overlook.js`), then goes back to her. Blossom, trunks and branches in front of a mirror count fully against a place, most of all for the last mirror; the river of petals, which only dims what is behind it, counts a little. While `view.road` is true, a jump without a direction goes to mirror 1.
+
 ## ctx
 
 - `THREE, renderer, scene, camera, canvas, events, quality ('low'|'mid'|'high'), coarse (touch device), reducedMotion, debug`
@@ -65,41 +77,44 @@ Work in linear light. three.js converts hex colours by itself; don't tone map or
 ## ctx.state
 
 - `phase`: `title`, `story` (the opening), `play`, `stolen`. Only `rules.js` changes it.
-- `girl {x,y,z (feet), yaw, mode, branch, tree, t, speed, air, leap, necklace}`. `mode` is `ground`, `branch`, `air` or `top`; `t` is 0..1 along the branch; `air` is 0..1 through a jump; `leap` is true during the leap to a treetop; `necklace` is false once stolen.
+- `girl {x,y,z (feet), yaw, mode, branch, tree, t, speed, air, leap, necklace}`. `mode` is `ground`, `branch`, `air`, `top`, `mirror`, `sink` or `ride`; `t` is 0..1 along the branch; `air` is 0..1 through a jump; `leap` is true during the leap to a treetop; `necklace` is false once stolen.
 - also on `girl`, from the game designer: `chain` 0..1 (speed built up by jumping on without stopping), `glow` 0..1 (light in the stone: every landing adds some, at 1 she can leap to a treetop, and the leap uses it up), `safe` (seconds nothing can catch her), `flip` (a second jump in mid-air), `vy` (vertical speed). `speed` is horizontal, in the air too.
 - `pace`: 1, or less for a moment of slow motion after a narrow dodge.
-- `aim {branch, t, x, y, z}`: where the next jump lands; `branch` is -1 when there is nowhere.
+- `girl.mirror`: the mirror she is on or came from, else -1.
+- `aim {branch, mirror, t, x, y, z}`: where the next jump lands; `branch` and `mirror` are -1 when it is neither. `mirror` 12 is the garden at the end of the road.
+- `road {on, age, beat, from, to, side, garden {x,y,z}, mirrors [{x,y,z,down,warn,holds,ready,since,end}], spots}`: `on` from the catch until the next one, `age` seconds since the mirrors came up (below 0: not yet). `spots` are the places a jump can aim at, the garden last.
 - `wolves [{id,x,y,z,yaw,pitch,roll,speed,mode,time,charge,size,necklace}]`. Modes: `roam, chase, aim, dive, recover, howl, carry`. `charge` is 0..1 during the warning before a dive. A howling wolf stops on its side of the ring, seen from the camera never in front of the missing piece (`wolves.test.js`).
 - `moons`, `best`, `record`, `watch` 1 while she can catch the moon, `ring {on, size, show, hit, match, tries}` the circle that closes in on it (size 1 fits), `rest` seconds the wolves still hold back, `watched` set of tree ids.
 
 ## grove
 
-`trees [{id,x,y,z,height,r,lean,crown{x,y,z},branches[ids]}]`, `branches [{id,tree,length,a,b,ra,rb}]` (a at the trunk, b at the tip), `lamps [{x,y,z,top,branch,power}]`, `heightAt(x,z)`, `collide(p, r)`, `radius`, `spawn`. The surface of the lake is height 0 and she walks on it: `heightAt` is never below 0, `bedAt(x, z)` goes on down to the bed. `islands` and `islets` are the land, `house` and `blocks` Grandma's house and big props. `AXIS` is the line on which she starts, with the great gate and the moon straight ahead. `axisAt(tree, y)` gives the middle of the bending trunk. Branches arch and wind, so always use `pointOn(branch, t)` for a place on one, never a straight line from a to b. No crown hides the moon from any treetop. `grove.test.js` proves that every branch can be reached. What you draw must match: feet are never more than 8 cm from the wood.
+`trees [{id,x,y,z,height,r,lean,crown{x,y,z},branches[ids]}]`, `branches [{id,tree,length,a,b,ra,rb}]` (a at the trunk, b at the tip), `lamps [{x,y,z,top,branch,power}]`, `bushes [{x,z,r}]` (filled in by `ground.js`), `heightAt(x,z)`, `collide(p, r)`, `radius`, `spawn`. The surface of the lake is height 0 and she walks on it: `heightAt` is never below 0, `bedAt(x, z)` goes on down to the bed. `islands` and `islets` are the land, `house` and `blocks` Grandma's house and big props. `AXIS` is the line on which she starts, with the great gate and the moon straight ahead. `axisAt(tree, y)` gives the middle of the bending trunk. Branches arch and wind, so always use `pointOn(branch, t)` for a place on one, never a straight line from a to b. No crown hides the moon from any treetop. `grove.test.js` proves that every branch can be reached. What you draw must match: feet are never more than 8 cm from the wood.
 
 ## Between modules
 
-- `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is. `world.cardMesh(cards, middle)` turns a list of blossom cards into a mesh, see `blossom.js`.
+- `world.canopyAt(x,y,z)` 0..1: how deep inside blossom a point is. `world.puffs [{x,y,z,r}]`: every clump of it. `world.cardMesh(cards, middle)` turns a list of blossom cards into a mesh, see `blossom.js`.
 - `petals.burst(x, y, z, strength, dx, dy, dz)`: throws petals. Anyone may call it.
 - `petals.spiral(x, y, z, t, dt)`: two ribbons of petals that wind upward, for the title.
 - `trail.wave(x, z, reach, n)`: `n` flowers open on the water, from the middle outward. `garland.js` holds the buds along the branches; "land" opens those she lands on, "reset" closes all of them. Both use the one flower in `flower.js`.
 - `river.js` is the stream of petals from the old tree to the moon. It pours on "moon" and steps back while the circle closes. `river.course.at(u, out)` is a point on it, `u` from 0 to 1.
 - `loft.js` draws a skin over cross-sections along a curve: `skin(line, sides, options)`, then `done()` gives the geometry and its light version. Every trunk, root, bough, gate and stone lantern is made with it.
 - `petals.pull(x, y, z, strength)`: call it every frame while a wolf gathers itself; petals nearby stream toward the point.
+- `lake.push [vec3(x, z, reach)]`: floating lanterns stay that far away, one entry for every mirror and the last for the goldfish. `lake.mirror`: uniforms for anything that shows the reflection.
 - `lake.ring(x, z, power)`: a ring on the water. The lake draws the world a second time from below its surface (`lake.reflect()`, before `post.render()`). **Layers:** what is on layer 0 is mirrored, what is on layer 1 only the real camera sees; put small and many things on layer 1. `shared.mirrored` is true during that pass.
 - `post.freeze(x, y, z)`: keeps the picture on screen, and a wave of light from there wipes it away; `palette.js` calls it on "moon" and then changes the night at once. `shared.uWave` is the wave's middle and how far it has come (below 0: none).
 - `world.frame(by)`: the two boughs in the corners of the title, null hides them.
 - `post.focus(distance, amount)`: depth of field. `post.flash`, `post.fade`: 0..1.
-- `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole.
+- `sky.gap.value`: 1 while the moon has its gap, 0 when it is whole. `sky.face`, `sky.bead`: the textures of the moon's face and of the missing piece, used again for the moon in the last mirror.
 - `girl.act({ pose, left, right, look, face, talk, tilt, bare, hold, glow } | null)`: the stage moves her like an actor; null gives her back to the player. What each one means is written above `act` in `girl.js`. `girl.necklace` (`necklace.js`) makes the stone and the cord.
 - `wings.js`: the wings she gets with her third moon (`TUNE.wings`) and keeps until "reset". Both versions use it: 92 feathers in one draw call, placed in JavaScript every frame. They only show; jumps stay the same.
 - `wolves.act(index, { x, y, z, yaw, pitch, mode, mood } | null)`: one wolf as an actor in the opening. Moods from `STORY.cast.wolf.moods`.
 - `stage.set(i)`: box `i` of the opening is on screen. `stage.shot(camera, dt)` places the camera during `title` and `story`, and returns true if it did. During `story` the stage moves `state.girl` and the wolves; "reset" puts everything back.
-- `sound.js` starts with the first click on Start and follows the run by itself; `sound.mute(boolean)` and `sound.muted` are the player's choice (`sakura.sound` in localStorage). The song is `theme.mp3`; `LOOP` in `sound.js` says which part goes round, so a new song needs new numbers there. Without sound it is never downloaded. One-off sounds don't exist yet.
+- `sound.js` starts with the first click on Start and follows the run by itself; `sound.mute(boolean)` and `sound.muted` are the player's choice (`sakura.sound` in localStorage). The song is `theme.mp3`; `LOOP` in `sound.js` says which part goes round, so a new song needs new numbers there. Without sound it is never downloaded. One-off sounds are made in code, in the song's own key: the caught moon, the mirrors coming up, a note for every mirror that rises with each one, the splash, the bubbles, the chord in the garden.
 - `download.js` brings the two large files, Ten-chan's model and the song: `grab(name)` starts a download or joins the running one. The page asks for both at once, and the bar on the title shows the MB that have arrived. Their sizes are measured at build time (`__SIZES__` in `vite.config.js`), because a server doesn't always say them.
 
 ## Events
 
-`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,hit,x,y,z}), `moon`({count,tree,perfect}), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
+`story`, `begin`, `title` (asked for by the page); `reset`, `phase`(name), `jump`({leap,flip,chain,x,y,z}), `land`({mode,mirror,garden,hit,x,y,z}; `garden` is true at the end of a road), `moon`({count,tree,perfect}), `road`(the road: its mirrors come up), `fall`({mirror,x,z,hit}), `ride`(the way back), `miss`({kind,tries}), `warn`({wolf}), `stolen`({wolf}), `glow`({step,of,full}), `notyet`() (the leap was asked for too early), `dodge`({wolf,close}), `detail`(0.5 to 1: the device is slow, draw that share of your instances). Add your own and tell the producer.
 
 ## Graphics level and version
 

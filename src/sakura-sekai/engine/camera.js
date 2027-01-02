@@ -1,12 +1,15 @@
-// The camera. Four shots: `follow` behind Mio, `leap` round her and up through
-// the blossom, `moon` for the picture at a treetop, `theft` after the wolf. When
-// the shot changes, what is left of the old one fades out, so it never cuts.
+// The camera. Five shots: `follow` behind Mio, `leap` round her and up through
+// the blossom, `moon` for the picture at a treetop, `over` for the whole road of
+// mirrors that a caught moon brings up, `theft` after the wolf. When the shot
+// changes, what is left of the old one fades out, so it never cuts.
 // Writes ctx.view, which player.js uses to know what "forward" means.
 //
 // Angles: yaw 0 looks toward -z, plus is left; pitch plus is up. Places on the
 // screen are -1..1 from the middle, x to the right and y up.
 import { axisAt, pointOn } from "./grove.js";
 import { trunkAt } from "./jump.js";
+import { fitAll, hiddenFrom, PLACES, placeAt, woodOf } from "./overlook.js";
+import { alongRoad } from "./road.js";
 
 const DEG = Math.PI / 180;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -120,8 +123,8 @@ export function createCamera(ctx) {
     return placeFor(x, y + 1.15, z, view.yaw + turn, view.pitch, fov, 0, mix(-0.2, -0.62, up), d * (1 - 0.26 * up), out);
   }
   function follow(dt) {
-    const top = g.mode === "top";
-    lag(foot.x, g.x, 13, dt, 1.7); lag(foot.z, g.z, 13, dt, 1.7); lag(foot.y, g.y, g.mode === "air" ? 8 : 11, dt, g.vy < -9 ? 2.6 : 1.5);
+    const top = g.mode === "top", riding = g.mode === "ride"; // the goldfish swims toward the camera, and very fast
+    lag(foot.x, g.x, 13, dt, riding ? 0.4 : 1.7); lag(foot.z, g.z, 13, dt, riding ? 0.4 : 1.7); lag(foot.y, g.y, g.mode === "air" ? 8 : 11, dt, g.vy < -9 ? 2.6 : 1.5);
     spring(fast, clamp(g.chain * 0.7 + (g.speed + Math.max(0, -g.vy) * 0.6) / 30, 0, 1), 3.2, dt);
     const hunted = state.wolves.some((w) => w.mode === "aim" || w.mode === "dive");
     spring(lining, hunted ? 1 : 0, 4, dt);
@@ -129,7 +132,7 @@ export function createCamera(ctx) {
     spring(cosy, still > 3 ? 0.80 : 1, still > 3 ? 0.9 : 4, dt);
     const base = lens(), fov = base + (reducedMotion ? 0 : fast.x * 9 + lining.x * 6);
     // Close behind her while she walks or stands; back again when she is fast or hunted and must see where to go.
-    spring(dist, (top ? 6.4 : aspect < 1 ? 4.7 : 3.9) * nearer * cosy.x + fast.x * 2.8 + lining.x * 1.7, 4, dt);
+    spring(dist, (top ? 6.4 : aspect < 1 ? 4.7 : 3.9) * nearer * cosy.x + fast.x * 2.8 + lining.x * 1.7 + (riding ? 1.2 : 0), 4, dt);
 
     // Trunks and branches in the way: move to whichever side is clear, now and where she will be in a moment.
     if ((wait -= dt) <= 0) {
@@ -219,6 +222,33 @@ export function createCamera(ctx) {
     view.yaw = want.yaw; view.pitch = want.pitch;
   }
 
+  // ---------- the whole road ----------
+  // She has caught the moon and the mirrors come up: seen once from above her treetop, all of them
+  // in one picture, the last one clear of everything. The place is looked for while the moon's own
+  // picture still stands, a few at a time, so that no frame takes long.
+  const road = state.road, chosen = { pos: V(), yaw: 0, pitch: 0, fov: 0, cost: Infinity }, eye = V(), top = V();
+  let tried = 0, seen = true, caught = 9; // places tried, whether the road has been shown, seconds since the catch
+  const test = {}, lost = [];
+  let things = null, veil = null; // all that can hide a mirror; and the river of petals, which only dims it
+  function tryOne(place) {
+    things ??= [...ctx.world.puffs, ...woodOf(grove)];
+    veil ??= Array.from({ length: 360 }, (_, i) => Object.assign(ctx.river.course.at((i / 359) * ctx.river.course.gate, V()), { r: 1.6 }));
+    const n = road.mirrors.length;
+    fitAll(placeAt(place, top, road.mirrors[n >> 1], eye), road.mirrors, aspect, test);
+    const fov = (2 / DEG) * Math.atan(test.tan), moonOff = Math.abs(wrap(test.yaw + Math.atan2(moonDir.x, -moonDir.z)));
+    let cost = test.over * 14 + (fov - 50) * 0.02 + Math.max(0, -0.85 - test.pitch) * 2 + Math.abs(place.turn) * 0.25 + (place.up + place.back) * 0.02 + moonOff * 0.3;
+    for (const [what, much] of [[things, 1], [veil, 0.4]]) if (cost < chosen.cost) hiddenFrom(eye, what, road.mirrors, lost).forEach((h, i) => { cost += h * much * (i === n - 1 ? 4 : i ? 1 : 0.5); }); // the last one counts most
+    if (cost < chosen.cost) { chosen.cost = cost; chosen.pos.copy(eye); chosen.yaw = test.yaw; chosen.pitch = test.pitch; chosen.fov = fov; }
+  }
+  function beginSearch() { caught = 0; tried = 0; chosen.cost = Infinity; seen = !road.on; top.set(g.x, g.y, g.z); }
+  function over() {
+    const creep = reducedMotion ? 0 : Math.max(0, road.age) * 0.35; // never quite still
+    want.pos.copy(chosen.pos).addScaledVector(ahead(chosen.yaw, chosen.pitch, v1), creep); want.yaw = chosen.yaw; want.pitch = chosen.pitch; want.fov = chosen.fov;
+    view.yaw = want.yaw; view.pitch = want.pitch;
+  }
+  // Which way the road goes on from a mirror.
+  const onward = (i) => { const a = road.mirrors[i], b = road.mirrors[i + 1] ?? road.garden; return Math.atan2(a.x - b.x, a.z - b.z); };
+
   // ---------- the leap ----------
   const ride = { yaw: 0, by: 0, bump: 0, d: 6, h: 0, top: {} }, end = { pos: V(), yaw: 0, pitch: 0, fov: 0 };
   function beginLeap() {
@@ -282,20 +312,35 @@ export function createCamera(ctx) {
   }
 
   // ---------- running the shots ----------
-  const SHOTS = { follow, leap, moon, theft };
-  const FADE = { follow: 0.75, leap: 0.4, moon: 0.7, theft: 1 };
+  const SHOTS = { follow, leap, moon, over, theft };
+  const FADE = { follow: 0.75, leap: 0.4, moon: 0.7, over: 0.8, theft: 1 };
   function choose() {
     if (state.phase === "stolen") return "theft";
     if (g.leap) return "leap";
     const busy = idle < 2.2 || input.move.x || input.move.y; // she has other plans: hand the camera over at once
+    // The road is shown once after every catch. Whoever wants to go on can, as soon as it is there to see.
+    if (g.mode === "top" && !state.watch && !seen && road.on && caught > 0.75) {
+      if (road.age < 0.7 || (road.age < 2.7 && !(idle < road.age || input.move.x || input.move.y))) return "over";
+      seen = true; linger = 0;
+    }
     if (g.mode === "top" && (state.watch > 0 || (linger > 0 && !busy))) return "moon";
     return "follow";
   }
   const quat = (yaw, pitch, out) => out.setFromEuler(euler.set(pitch, yaw, 0));
+  let stood = 0, on = -1; // seconds on this mirror, and which one it is
+  // The way the road goes where she is now, looking toward its end.
+  const p1 = {}, p2 = {};
+  function along(at) {
+    let near = 0, least = Infinity;
+    for (let v = 0; v <= road.mirrors.length - 1; v += 0.25) { alongRoad(road.mirrors, v, p1); const d = (p1.x - at.x) ** 2 + (p1.z - at.z) ** 2; if (d < least) { least = d; near = v; } }
+    alongRoad(road.mirrors, Math.max(0, near - 0.5), p1); alongRoad(road.mirrors, Math.min(road.mirrors.length - 1, near + 0.5), p2);
+    return Math.atan2(p1.x - p2.x, p1.z - p2.z);
+  }
 
-  events.on("reset", () => { view.yaw = grove.spawn.yaw; view.pitch = 0.06; shot = ""; shake = 0; linger = 0; idle = 9; });
-  events.on("moon", () => { linger = 4.6; });
+  events.on("reset", () => { view.yaw = grove.spawn.yaw; view.pitch = 0.06; shot = ""; shake = 0; linger = 0; idle = 9; seen = true; });
+  events.on("moon", () => { linger = 4.6; beginSearch(); });
   events.on("land", ({ hit }) => { if (!reducedMotion) dip.v -= 0.5 + 2.4 * hit; });
+  events.on("fall", () => { if (!reducedMotion) dip.v -= 2; });
   events.on("dodge", ({ close: narrow }) => { shake = Math.max(shake, narrow ? 0.8 : 0.45); });
   events.on("stolen", () => { shake = 1; });
 
@@ -312,12 +357,21 @@ export function createCamera(ctx) {
       }
       idle = input.look.x || input.look.y ? 0 : idle + dt;
       linger -= dt;
+      caught += dt;
+      if (!seen && road.on && shot !== "over") for (let n = Math.ceil(((PLACES.length - tried) * dt) / Math.max(dt, 0.7 - caught)); n > 0 && tried < PLACES.length; n--) tryOne(PLACES[tried++]);
       if (state.phase === "play") {
         if (input.zoom) nearer = clamp(nearer * Math.exp(-input.zoom), 0.55, 1.9);
-        view.yaw = wrap(view.yaw - input.look.x);
-        view.pitch = clamp(view.pitch - input.look.y, -1.15, 0.95);
-        // Nobody is steering the view: let it drift round behind her as she jumps on.
-        if (idle > 1.1 && g.mode === "air" && !g.leap) {
+        if (!g.safe) { view.yaw = wrap(view.yaw - input.look.x); view.pitch = clamp(view.pitch - input.look.y, -1.15, 0.95); }
+        // On the road it turns to where the road goes on, and on the goldfish it keeps looking down the road,
+        // so that she is set down facing the next mirror. Steering it stops that until the next landing.
+        stood = g.mode === "mirror" && g.mirror === on ? stood + dt : 0; on = g.mirror;
+        const onRoad = g.mode === "sink" || g.mode === "ride" || (g.mirror >= 0 && (g.mode === "mirror" || g.mode === "air"));
+        if (onRoad && (g.safe || idle > Math.max(0.6, stood))) {
+          let to = g.mirror >= 0 && g.mirror < road.mirrors.length ? onward(g.safe && g.mode === "air" ? 0 : g.mirror) : view.yaw;
+          if (g.mode === "ride") to = along(g);
+          view.yaw = wrap(view.yaw + wrap(to - view.yaw) * (1 - Math.exp(-dt * (g.safe ? 5 : 3))));
+          view.pitch += ((aspect < 1 ? -0.30 : -0.22) - view.pitch) * (1 - Math.exp(-dt * 2.5));
+        } else if (idle > 1.1 && g.mode === "air" && !g.leap) { // nobody is steering the view: let it drift round behind her as she jumps on
           const off = wrap(g.yaw - view.yaw);
           if (Math.abs(off) < 2.3) view.yaw = wrap(view.yaw + off * (1 - Math.exp(-dt * 1.5)));
           view.pitch += (0.02 - view.pitch) * (1 - Math.exp(-dt * 0.8));
@@ -325,12 +379,17 @@ export function createCamera(ctx) {
       }
 
       const next = choose(), first = !shot;
+      view.road = g.mode === "top" && !state.watch && !seen; // from the catch until the road has been shown
       if (next !== shot) {
         if (first) { beginFollow(); gather(g.x, g.y, g.z); }
         if (next === "leap") beginLeap();
         if (next === "theft") beginTheft();
         if (next === "moon") { chooseSide(g); zoom = 0; }
-        if (next === "follow" && !first) { beginFollow(); if (g.mode === "top" && idle > 2.2) view.pitch = -0.1; }
+        if (next === "follow" && !first) {
+          beginFollow();
+          if (g.mode === "top" && shot === "over") { const m = road.mirrors[0]; view.yaw = Math.atan2(g.x - m.x, g.z - m.z); view.pitch = -0.42; } // down to where the road begins
+          else if (g.mode === "top" && idle > 2.2) view.pitch = -0.1;
+        }
       }
       SHOTS[next](dt);
       quat(want.yaw, want.pitch, qa);
@@ -344,6 +403,7 @@ export function createCamera(ctx) {
         if (rest.q.w < 0) rest.q.set(-rest.q.x, -rest.q.y, -rest.q.z, -rest.q.w);
         rest.fov = now.fov - want.fov;
         rest.t = 0; rest.time = first ? (reducedMotion ? 0.01 : 3.2) : FADE[next];
+        if (!first && (next === "over" || shot === "over")) rest.time += Math.min(0.6, rest.pos.length() * 0.012); // a long way takes longer
         shot = next;
       }
 

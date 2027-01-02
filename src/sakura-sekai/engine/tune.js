@@ -18,7 +18,7 @@ export const TUNE = {
   buffer: 0.45,                       // a press this long before landing still counts
   late: 0.15,                         // pressed closer to landing than this, it is the next jump, not a flip
   glow: 3,                            // landings that fill the stone. Never more: it must not become a chore
-  moon: { settle: 0.45 },             // at first jump presses are ignored, or mashing throws her off again
+  moon: { settle: 0.45 },             // at first, and again after the catch, jump presses are ignored, or mashing throws her off
   // Catching the moon: a circle closes in on it, and she presses when it fits.
   ring: {
     wait: 0.9, again: 0.7,            // seconds before the first circle, and after a miss
@@ -29,6 +29,26 @@ export const TUNE = {
     tries: 3,
   },
   rest: [2.6, 2.4, 2.2, 2, 1.8, 1.6, 1.5, 1.4, 1.3, 1.2], // head start after a moon
+  // The road of mirrors a caught moon brings up on the lake (road.js). Every gap is an ordinary jump.
+  road: {
+    mirrors: 12, gap: [4.8, 7.2],     // how many, and metres from one to the next: every road its own, the same all along it
+    reach: { flat: 17, up: 4.6, down: 30 }, // onto the first one she can jump from this far, so that it is in reach from all over her tree
+    r: 1.4, top: 0.05, deep: 0.36,    // their size, how far they lie above the water, and how far they sink
+    last: 2.4,                        // how much further out than it has to the last one lies, or the other tree's crown would hide it
+    wait: 1.25,                       // seconds from the catch until all of them come up at once; sooner if she jumps off
+    // Every mirror but the first and the last goes round like this, `next` seconds behind the one before it. So the
+    // dips run along the road toward its end, and someone who keeps to the beat always has the next one up in time.
+    // Who is slower than the beat is overtaken by the dips sooner or later: that makes the later roads harder.
+    cycle: 4.4, under: 1.4,           // one round, and how long of it she would fall in
+    next: [1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1],
+    // The first dip comes when someone who has watched the whole road lands on its first mirror. There she can wait, so
+    // the second is lit only while it stays up for `start` seconds more: nobody runs into a dip with the first step.
+    first: 4, start: 1.75,
+    warn: 0.8, sink: 0.3,             // how long a mirror shimmers before it dips, how fast it goes down and up
+    kind: 0.1,                        // it still holds her this long after it starts to sink, and this long before it is quite up
+    // Fallen in: under water, then on the goldfish (from the nearest mirror, from the farthest), then a hop off its back.
+    fall: 0.36, ride: [0.95, 1.5], beside: 2.5, seat: 0.35, // it swims this far beside the mirrors, its back this far above the water
+  },
   wings: { moons: 3, wait: 0.55 },    // after this many moons she gets wings; wait: seconds until the new night has come
   dodge: { close: 0.26, rest: 2.2, pace: 0.32, slow: 0.42 }, // a jump at the last moment: the pack needs longer, time slows for a blink
   wolves: {

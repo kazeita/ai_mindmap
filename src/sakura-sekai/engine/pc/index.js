@@ -12,6 +12,7 @@ import { createPalette } from "../palette.js";
 import { createLook } from "../look.js";
 import { createSky } from "./sky.js";
 import { createWorld } from "./world.js";
+import { createRoad } from "../road.js";
 import { createPlayer } from "../player.js";
 import { createRules } from "../rules.js";
 import { createWolves } from "../wolves.js";
@@ -23,6 +24,8 @@ import { createTrail } from "../trail.js";
 import { createGarland } from "../garland.js";
 import { createRiver } from "../river.js";
 import { createLake } from "../lake.js";
+import { createMirrors } from "../mirrors.js";
+import { createGoldfish } from "../goldfish.js";
 import { createSound } from "../sound.js";
 import { createPost } from "../post.js";
 
@@ -96,6 +99,7 @@ export async function createGame(canvas, { debug = false, quality } = {}) {
   await add("look", createLook);
   await add("sky", createSky);
   await add("world", createWorld);
+  await add("road", createRoad); // before her: she has to know which mirrors are up
   await add("player", createPlayer);
   await add("rules", createRules);
   await add("stage", createStage); // before the wolves and the girl, whom it directs
@@ -107,6 +111,8 @@ export async function createGame(canvas, { debug = false, quality } = {}) {
   await add("garland", createGarland);
   await add("river", createRiver);
   await add("lake", createLake);
+  await add("mirrors", createMirrors);
+  await add("goldfish", createGoldfish);
   await add("sound", createSound);
   await add("post", createPost);
 
@@ -194,8 +200,8 @@ export async function createGame(canvas, { debug = false, quality } = {}) {
     // Put her on a branch, or on top of a tree when branch is -1.
     game.perch = (branch, t = 0.55, tree = 0) => {
       const g = ctx.state.girl;
-      if (branch < 0) Object.assign(g, ctx.grove.trees[tree].crown, { mode: "top", tree, branch: -1, air: 0, leap: false });
-      else { Object.assign(g, { mode: "branch", branch, t, tree: ctx.grove.branches[branch].tree, air: 0, leap: false }); pointOn(ctx.grove.branches[branch], t, g); }
+      if (branch < 0) Object.assign(g, ctx.grove.trees[tree].crown, { mode: "top", tree, branch: -1, mirror: -1, air: 0, leap: false });
+      else { Object.assign(g, { mode: "branch", branch, t, tree: ctx.grove.branches[branch].tree, mirror: -1, air: 0, leap: false }); pointOn(ctx.grove.branches[branch], t, g); }
     };
     window.__sakura = game;
   }

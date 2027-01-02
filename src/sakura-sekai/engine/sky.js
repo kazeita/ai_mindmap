@@ -196,7 +196,7 @@ export function createSky(ctx) {
   // A night can change in a moment (palette.js), but light takes its time to rise from the city.
   let lift = 0;
   return {
-    gap, own, moonSize,
+    gap, own, moonSize, face, bead: beadTex,
     update(dt) {
       lift = num.lift < lift ? num.lift : Math.min(num.lift, lift + dt * 0.045);
       own.uNums.value.set(num.stars, num.cityPower, moonSize(), lift);
