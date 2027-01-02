@@ -4,6 +4,7 @@
 // shorter ones that cover their roots. Every frame each feather gets its place from how far the
 // wing is open and how high it is raised. They rest half folded so that they don't hide the way,
 // beat when she jumps and stay open until she lands. Feathers grow from her back to the tips.
+// With every third moon after that another row turns to gold, from the shoulders down to the long ones.
 import { mulberry } from "./grove.js";
 import { TUNE } from "./tune.js";
 
@@ -40,20 +41,20 @@ export function createWings(ctx, chest) {
     const t = i / (row.n - 1);
     feathers.push({ m, t, row, r, along: mix(...row.at, t), long: mix(...row.long, r ? Math.sin(t * Math.PI) * 0.6 + t * 0.4 : Math.sin((0.2 + 0.62 * t) * Math.PI)), own: rnd() - 0.5, lift: row.back + i * 0.0012 });
   }
-  const geo = featherShape(THREE), shine = { value: 0 };
+  const geo = featherShape(THREE), shine = { value: 0 }, gold = { value: new THREE.Vector4() }; // gold: how far each row is, the long ones first
   geo.setAttribute("aKind", new THREE.InstancedBufferAttribute(new Float32Array(feathers.flatMap((f) => [f.t, f.r / 3, f.own])), 3));
   const mat = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...look.uniforms, uShine: shine, uDisc: { value: palette.color.disc } }, defines: look.low ? { LOW_LIGHT: "" } : {},
+    side: THREE.DoubleSide, uniforms: { ...look.uniforms, uShine: shine, uGold: gold, uDisc: { value: palette.color.disc } }, defines: look.low ? { LOW_LIGHT: "" } : {},
     vertexShader: `
-      attribute vec3 aKind; varying vec3 vN, vWorld, vKind; varying vec2 vAt;
+      attribute vec3 aKind; uniform vec4 uGold; varying vec3 vN, vWorld, vKind; varying vec2 vAt; varying float vGold;
       void main() {
         mat4 m = modelMatrix * instanceMatrix; vec4 p = m * vec4(position, 1.0);
         vN = mat3(m) * (normal / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz)));
-        vWorld = p.xyz; vKind = aKind; vAt = uv; gl_Position = projectionMatrix * viewMatrix * p;
+        vWorld = p.xyz; vKind = aKind; vAt = uv; vGold = uGold[int(aKind.y * 3.0 + 0.5)]; gl_Position = projectionMatrix * viewMatrix * p;
       }`,
     fragmentShader: /* glsl */ `
       ${look.glsl.pars}
-      uniform float uShine; uniform vec3 uDisc; varying vec3 vN, vWorld, vKind; varying vec2 vAt;
+      uniform float uShine; uniform vec3 uDisc; varying vec3 vN, vWorld, vKind; varying vec2 vAt; varying float vGold;
       void main() {
         vec3 V = normalize(cameraPosition - vWorld), N = normalize(vN); if (dot(N, V) < 0.0) N = -N;
         float side = abs(vAt.x), light = smoothstep(-0.35, 0.75, dot(N, uKeyDir)) * (0.45 + 0.55 * moonLeft(vWorld));
@@ -66,6 +67,10 @@ export function createWings(ctx, chest) {
         c *= 1.0 - 0.45 * smoothstep(0.80, 1.0, side) * smoothstep(1.0, 0.8, vAt.y); // a fine line between feathers
         c += uDisc * smoothstep(0.10, 0.0, side) * 0.07;                          // the quill
         c += uDisc * 0.16 * behind * smoothstep(0.25, 1.0, vAt.y);
+        // Gold: deep in the shade, bright where light meets it, with a glint that runs along as she moves.
+        float glint = pow(max(dot(reflect(-V, N), uKeyDir), 0.0), 14.0);
+        vec3 metal = mix(vec3(0.34, 0.11, 0.05), vec3(0.98, 0.56, 0.13), smoothstep(0.12, 0.62, lit)); metal = mix(metal, vec3(1.15, 0.90, 0.46), smoothstep(0.55, 1.0, lit)) * (1.0 - 0.5 * smoothstep(0.75, 1.0, side)) + vec3(1.0, 0.78, 0.40) * glint * 0.7;
+        c = mix(c, metal, smoothstep(0.0, 0.25, vGold * 1.25 - vAt.y));
         // When they come they are made of moonlight, in its full colour: white ones would be lost among the white blossom.
         c = mix(c, uDisc * mix(vec3(1.0), uDisc, 0.15 + 0.6 * (1.0 - lit)) * (0.50 + 0.95 * lit) * (1.0 - 0.6 * smoothstep(0.70, 1.0, side)), uShine);
         gl_FragColor = vec4(atmosphere(c, vWorld), 1.0);
@@ -77,10 +82,15 @@ export function createWings(ctx, chest) {
   group.add(mesh); chest.updateWorldMatrix(true, false);
   group.matrixAutoUpdate = false; group.matrix.copy(chest.matrixWorld).invert(); chest.add(group); // from here on places are those of the drawn pose
 
-  let age = -1, open = 0, openTo = 0, raise = 0, speed = 0, beat = 9; // age: seconds since they came, below 0 without wings
+  let age = -1, open = 0, openTo = 0, raise = 0, speed = 0, beat = 9, news = 9, rows = 0; // age: seconds since they came, below 0 without wings; news: since they came or got a row
   const offs = [
-    events.on("moon", ({ count }) => { if (count >= TUNE.wings.moons && age < 0) { age = 0; open = raise = speed = 0; } }),
-    events.on("reset", () => { age = -1; }),
+    events.on("moon", ({ count }) => {
+      const { moons, rows: all } = TUNE.wings, now = Math.min(all, Math.floor(count / moons) - 1);
+      if (now < 0) return;
+      if (age < 0) { age = news = 0; open = raise = speed = 0; }
+      if (now > rows) { rows = now; news = 0; }
+    }),
+    events.on("reset", () => { age = -1; news = 9; rows = 0; gold.value.set(0, 0, 0, 0); }),
     events.on("jump", () => { beat = 0; }),
   ];
 
@@ -107,16 +117,17 @@ export function createWings(ctx, chest) {
     mesh,
     update(dt, t) {
       mesh.visible = age >= 0; if (age < 0) return;
-      const g = state.girl, air = g.mode === "air", before = age; age += dt; beat += dt;
-      const fresh = age - TUNE.wings.wait, show = smooth(fresh / 0.5) * (1 - smooth((fresh - 2.6) / 0.9)); // at first she shows them
-      if (before < TUNE.wings.wait && age >= TUNE.wings.wait) ctx.petals?.burst(g.x, g.y + 1.1, g.z, 1, 0, 1, 0);
+      const g = state.girl, air = g.mode === "air", before = news; age += dt; news += dt; beat += dt;
+      const fresh = news - TUNE.wings.wait, show = smooth(fresh / 0.5) * (1 - smooth((fresh - 2.6) / 0.9)); // she shows what is new
+      for (let r = 0; r < 4; r++) if (fresh > 0 && r > 3 - rows) gold.value.setComponent(r, Math.min(1, gold.value.getComponent(r) + dt / 1.2));
+      if (before < TUNE.wings.wait && news >= TUNE.wings.wait) ctx.petals?.burst(g.x, g.y + 1.1, g.z, 1, 0, 1, 0);
       openTo = Math.max(show, air ? 1 : g.mode === "top" ? 0.45 : 0.10);
       open += (openTo - open) * (1 - Math.exp(-dt * (openTo > open ? 11 : 4.5)));
       // A jump is one strong beat: up, then down. Falling, the air holds them up.
       const strong = beat < 0.62 && !reducedMotion ? Math.sin(Math.min(1, beat / 0.14) * 1.57) * 0.55 * (1 - smooth((beat - 0.14) / 0.16)) - 0.50 * smooth((beat - 0.14) / 0.16) * (1 - smooth((beat - 0.34) / 0.28)) : 0;
       const want = strong + (air && beat > 0.4 ? 0.30 * unit(-(g.vy || 0) / 5) : 0) + (reducedMotion ? 0 : Math.sin(t * 2.1) * 0.03 + show * (0.30 + 0.20 * Math.sin(fresh * 7))), was = raise;
       raise += (want - raise) * (1 - Math.exp(-dt * 22)); if (dt > 0) speed += ((raise - was) / dt - speed) * 0.5;
-      shine.value = fresh > 0 ? 1 - smooth((fresh - 1.4) / 2.2) : 0;
+      shine.value = fresh > 0 ? smooth(fresh / (rows ? 0.5 : 0.01)) * (1 - smooth((fresh - 1.4) / 2.2)) * (rows ? 0.6 : 1) : 0;
       place(t);
     },
     dispose() { offs.forEach((f) => f?.()); geo.dispose(); mat.dispose(); mesh.dispose(); },

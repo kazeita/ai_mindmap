@@ -126,7 +126,7 @@ export function createPetals(ctx) {
   let next = 0, detail = 1, swept = 0, owed = 0; // detail drops below 1 on a slow device
   ctx.events.on("detail", (v) => { detail = v; });
   const wind = shared.uWind.value;
-  ctx.events.on("land", ({ mode, x, y, z }) => petals.burst(x, y + 0.1, z, mode === "top" ? 1 : 0.35));
+  ctx.events.on("land", ({ mode, hop, x, y, z }) => petals.burst(x, y + 0.1, z, mode === "top" && !hop ? 1 : 0.35));
   ctx.events.on("jump", ({ leap, x, y, z }) => petals.burst(x, y + 0.1, z, leap ? 1 : 0.25, 0, leap ? 5 : 0, 0));
   const throwOne = (x, y, z, vx, vy, vz, lift = 0) => { from[next * 4] = x; from[next * 4 + 1] = y; from[next * 4 + 2] = z; from[next * 4 + 3] = ctx.state.time; vel[next * 4] = vx; vel[next * 4 + 1] = vy; vel[next * 4 + 2] = vz; vel[next * 4 + 3] = lift; next = (next + 1) % SPARKS; };
   const petals = {

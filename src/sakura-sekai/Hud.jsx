@@ -3,6 +3,14 @@ import { useEffect, useState } from "react";
 import { STORY } from "./engine/story.js";
 import { TUNE } from "./engine/tune.js";
 
+// What is said about a caught moon: every third one brings her something.
+function moonLine(count) {
+  const { first, wings, gold, lines } = STORY.moon, row = count / TUNE.wings.moons - 1;
+  if (count === 1) return first;
+  if (row === 0) return wings;
+  return gold[row - 1]?.replace("{n}", count) ?? lines[count % lines.length];
+}
+
 export default function Hud({ game, phase, levels }) {
   const { state, events, input, coarse } = game.ctx;
   const [moons, setMoons] = useState(state.moons), [glow, setGlow] = useState(0), [say, setSay] = useState(null), [warn, setWarn] = useState(false), [big, setBig] = useState(null), [atTop, setAtTop] = useState(false);
@@ -14,10 +22,10 @@ export default function Hud({ game, phase, levels }) {
     const { ring, hints } = STORY;
     let taught = false;
     const offs = [
-      events.on("moon", ({ count, perfect }) => { setMoons(count); shout(perfect ? ring.perfect : ring.caught); tell(count === 1 ? STORY.moon.first : count === TUNE.wings.moons ? STORY.moon.wings : STORY.moon.lines[count % STORY.moon.lines.length]); }),
+      events.on("moon", ({ count, perfect }) => { setMoons(count); shout(perfect ? ring.perfect : ring.caught); tell(moonLine(count)); }),
       events.on("reset", () => { setMoons(0); setGlow(0); setWarn(false); setAtTop(false); tell(STORY.hints.jump); }),
       events.on("glow", ({ step, full }) => { setGlow(step); if (full && !taught) { taught = true; tell(STORY.hints.leap); } }),
-      events.on("jump", ({ leap }) => { setAtTop(!!leap); if (leap) { setGlow(0); setSay(coarse ? hints.watch.touch : hints.watch.desktop); } }),
+      events.on("jump", ({ leap, hop }) => { setAtTop(!!(leap || hop)); if (leap) { setGlow(0); setSay(coarse ? hints.watch.touch : hints.watch.desktop); } }),
       events.on("miss", ({ kind, tries }) => { shout(ring[kind]); if (tries) setSay(tries === 1 ? ring.left.one : ring.left.many.replace("{n}", tries)); else tell(ring.gone); }),
       events.on("warn", () => { setWarn(true); later(() => setWarn(false), 900); }),
     ];

@@ -120,7 +120,7 @@ export function createCamera(ctx) {
     return placeFor(x, y + 1.15, z, view.yaw + turn, view.pitch, fov, 0, mix(-0.2, -0.62, up), d * (1 - 0.26 * up), out);
   }
   function follow(dt) {
-    const top = g.mode === "top";
+    const top = g.mode === "top" || g.hop;
     lag(foot.x, g.x, 13, dt, 1.7); lag(foot.z, g.z, 13, dt, 1.7); lag(foot.y, g.y, g.mode === "air" ? 8 : 11, dt, g.vy < -9 ? 2.6 : 1.5);
     spring(fast, clamp(g.chain * 0.7 + (g.speed + Math.max(0, -g.vy) * 0.6) / 30, 0, 1), 3.2, dt);
     const hunted = state.wolves.some((w) => w.mode === "aim" || w.mode === "dive");
@@ -213,9 +213,10 @@ export function createCamera(ctx) {
     pick.x = top.x; pick.z = top.z;
   }
   let linger = 0, zoom = 0;
+  const seat = () => (g.hop ? grove.trees[g.tree].crown : g); // she may jump on the spot, the picture stays
   function moon(dt) {
     zoom = state.watch > 0 ? 0 : Math.min(1, zoom + dt / 4.4); // still while the circle closes and the new night spreads, then slowly back
-    frameMoon(g, smooth(0.36, 1, zoom), want);
+    frameMoon(seat(), smooth(0.36, 1, zoom), want);
     view.yaw = want.yaw; view.pitch = want.pitch;
   }
 
@@ -288,7 +289,7 @@ export function createCamera(ctx) {
     if (state.phase === "stolen") return "theft";
     if (g.leap) return "leap";
     const busy = idle < 2.2 || input.move.x || input.move.y; // she has other plans: hand the camera over at once
-    if (g.mode === "top" && (state.watch > 0 || (linger > 0 && !busy))) return "moon";
+    if ((g.mode === "top" || g.hop) && (state.watch > 0 || (linger > 0 && !busy))) return "moon";
     return "follow";
   }
   const quat = (yaw, pitch, out) => out.setFromEuler(euler.set(pitch, yaw, 0));
@@ -317,7 +318,7 @@ export function createCamera(ctx) {
         view.yaw = wrap(view.yaw - input.look.x);
         view.pitch = clamp(view.pitch - input.look.y, -1.15, 0.95);
         // Nobody is steering the view: let it drift round behind her as she jumps on.
-        if (idle > 1.1 && g.mode === "air" && !g.leap) {
+        if (idle > 1.1 && g.mode === "air" && !g.leap && !g.hop) {
           const off = wrap(g.yaw - view.yaw);
           if (Math.abs(off) < 2.3) view.yaw = wrap(view.yaw + off * (1 - Math.exp(-dt * 1.5)));
           view.pitch += (0.02 - view.pitch) * (1 - Math.exp(-dt * 0.8));
@@ -329,7 +330,7 @@ export function createCamera(ctx) {
         if (first) { beginFollow(); gather(g.x, g.y, g.z); }
         if (next === "leap") beginLeap();
         if (next === "theft") beginTheft();
-        if (next === "moon") { chooseSide(g); zoom = 0; }
+        if (next === "moon") { chooseSide(seat()); zoom = 0; }
         if (next === "follow" && !first) { beginFollow(); if (g.mode === "top" && idle > 2.2) view.pitch = -0.1; }
       }
       SHOTS[next](dt);
